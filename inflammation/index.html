@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04080a">
+<title>炎症风暴 · 双轴资源策略</title>
+<!--
+  《炎症风暴》v0.2-v1
+  单文件 · 离线可跑 · 手机竖屏（360–430px）
+  设计依据：../免疫系统游戏立项/02_炎症风暴_双轴资源策略.md
+  v0.2-v1：Treg 炎值 −8 → −6（炎症轴全程带电：标准解不再零净增，必须用「休息」把炎症稳在 40–69 加速带）；
+           后期波次加压；炎症预测行直接显示下回合数值与所在带。
+  玩法：医疗监护仪风格的双轴资源策略。感染负荷（所有存活病原 HP 之和）vs 炎症值（0–100）。
+        每 2 秒结算 1 回合（心跳）；4 条通道（入口→器官：心/肺/肝/肾），每条 3 格可部署，7 种免疫细胞。
+        炎症 40–70 攻速 +20%；70–90 伤害 +40% 但所有器官每回合 −1 HP；≥90 细胞因子风暴。
+        三件刹车：Treg 细胞 / 抗炎针（每关 3 次）/ 休息回合。15 波，每 5 波 Boss。
+  标注「自定」的地方是设计文档没写明、由实现补全的细节（写在各处注释里）。
+-->
+<style>
+  :root{
+    --bg:#04080a;
+    --panel:#0a1418;
+    --panel2:#0d1c21;
+    --line:rgba(110,255,200,.13);
+    --line2:rgba(110,255,200,.3);
+    --ink:#e6fff6;
+    --dim:#73968c;
+    --dim2:#48635d;
+    --green:#3dffa2;
+    --red:#ff3b5c;
+    --amber:#ffb224;
+    --cyan:#38d9ff;
+    --violet:#c77dff;
+    --blue:#6ea8ff;
+    --pink:#ff7ad9;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-user-select:none; user-select:none; -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;color:inherit}
+  .num{font-family:"Cascadia Mono","SFMono-Regular",Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums}
+
+  /* ---------- 背景 ---------- */
+  #bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:radial-gradient(120% 85% at 50% 0%, #0c2521 0%, #061013 46%, #03070a 100%);}
+  #bg .grid{position:absolute;inset:-2px;
+    background-image:linear-gradient(rgba(80,255,200,.045) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(80,255,200,.045) 1px, transparent 1px);
+    background-size:26px 26px;
+    -webkit-mask-image:radial-gradient(85% 70% at 50% 32%, #000 0%, transparent 88%);
+    mask-image:radial-gradient(85% 70% at 50% 32%, #000 0%, transparent 88%);}
+  #bg .scan{position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(140,255,220,.022) 0 1px, transparent 1px 3px);}
+  #bg .glow{position:absolute;width:320px;height:320px;border-radius:50%;filter:blur(80px);opacity:.5;
+    background:#0f8a5e;left:50%;top:-160px;transform:translateX(-50%)}
+
+  #app{position:relative;z-index:1;height:100vh;height:100dvh;max-width:480px;margin:0 auto;overflow:hidden;}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;
+    padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));}
+  .screen.show{display:flex;animation:screenIn .28s ease both;}
+  @keyframes screenIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- 标题页 ---------- */
+  #scrTitle{align-items:center;justify-content:center;text-align:center;padding-left:22px;padding-right:22px;}
+  .t-wrap{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;position:relative}
+  .t-kicker{font-size:10.5px;letter-spacing:.24em;color:var(--green);opacity:.78}
+  .t-kicker i{font-style:normal;opacity:.5;margin:0 3px}
+  .t-title{margin:6px 0 0;font-size:clamp(46px,14vw,62px);font-weight:900;letter-spacing:.14em;line-height:1.06;padding-left:.14em;
+    color:#eafff6;
+    text-shadow:0 0 18px rgba(61,255,162,.55), 0 0 56px rgba(61,255,162,.22), 0 2px 0 rgba(0,0,0,.5);}
+  .t-sub{margin-top:8px;font-size:11px;letter-spacing:.26em;color:var(--dim)}
+  .t-sub span{opacity:.5;margin:0 4px}
+  .ecg{width:100%;height:62px;margin:10px 0 2px;overflow:visible}
+  .ecg path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+  .ecg .eb{stroke:rgba(61,255,162,.2);stroke-width:1.6}
+  .ecg .eg{stroke:var(--green);stroke-width:2.4;filter:drop-shadow(0 0 5px rgba(61,255,162,.9));
+    stroke-dasharray:110 520;stroke-dashoffset:110;animation:ecgRun 2.6s linear infinite;}
+  @keyframes ecgRun{to{stroke-dashoffset:-520}}
+  .t-lead{margin:4px 0 0;font-size:13.5px;line-height:1.9;color:#bfe3d6}
+  .t-lead b{color:var(--amber);font-weight:800}
+  .t-actions{width:100%;margin-top:22px;display:flex;flex-direction:column;gap:9px}
+  .t-row{display:flex;gap:9px}
+  .t-row .btn{flex:1}
+  .t-rec{margin-top:16px;font-size:11px;color:var(--dim);letter-spacing:.02em;line-height:1.7}
+  .t-rec b{color:var(--green);font-weight:700}
+  .ver{position:absolute;font-size:10px;color:rgba(255,255,255,.32);letter-spacing:.06em;pointer-events:none}
+  #verTitle{right:14px;bottom:10px}
+
+  /* ---------- 通用按钮 ---------- */
+  .btn{border:none;border-radius:13px;padding:12px 16px;font-size:14.5px;font-weight:700;cursor:pointer;
+    min-height:46px;width:100%;letter-spacing:.02em;transition:transform .12s ease, opacity .2s}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(135deg,#3dffa2,#20d7c4);color:#04261c;
+    box-shadow:0 8px 26px rgba(61,255,162,.2)}
+  .btn.big{font-size:17px;padding:15px 18px;min-height:54px}
+  .btn.ghost{background:rgba(255,255,255,.035);border:1px solid var(--line2);color:var(--ink)}
+  .btn.ghost:active{background:rgba(61,255,162,.1)}
+  .btn.small{font-size:12.5px;min-height:42px;padding:9px 12px}
+
+  /* ---------- 游戏页 ---------- */
+  #scrGame{gap:5px}
+  #statbar{display:flex;align-items:center;gap:6px;height:26px;flex:none;font-size:11.5px;color:var(--dim);white-space:nowrap}
+  .sb b{font-size:15px;color:var(--ink);font-weight:800;font-family:"Cascadia Mono","SFMono-Regular",Consolas,monospace}
+  .sb-wave b{color:var(--green)}
+  .sb-load b{color:var(--red)}
+  .sb-atp b{color:var(--green)}
+  .sb-atp small{font-size:10px;color:var(--dim)}
+  .sb-load{margin-left:auto}
+  .sb-atp{margin-left:auto}
+  #phaseTag{font-style:normal;font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(61,255,162,.14);color:var(--green);margin-left:2px;vertical-align:1px}
+  #phaseTag.inter{background:rgba(255,178,36,.16);color:var(--amber)}
+  #phaseTag.pause{background:rgba(255,59,92,.16);color:var(--red)}
+  .ver-inline{font-size:8.5px;color:rgba(255,255,255,.28);letter-spacing:.03em;margin-left:2px}
+
+  /* 顶部：器官 + 炎症表 */
+  #topbar{display:grid;grid-template-columns:1fr 130px 1fr;gap:5px;flex:none;height:70px}
+  .orgcol{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .oc{flex:1;display:flex;align-items:center;gap:4px;padding:2px 5px;border-radius:8px;min-width:0;
+    border:1px solid rgba(255,110,130,.24);background:rgba(255,59,92,.06);cursor:pointer;transition:opacity .2s}
+  .oc:active{opacity:.7}
+  .oc-l{display:flex;flex-direction:column;line-height:1.05;flex:none}
+  .oc-l b{font-size:14px;font-weight:800;color:#ffdbe2}
+  .oc-l i{font-style:normal;font-size:7.5px;color:#c98b96;letter-spacing:-.02em;white-space:nowrap}
+  .oc-r{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+  .oc-hp{font-size:12px;font-weight:800;color:#ffdbe2;line-height:1;font-family:"Cascadia Mono",Consolas,monospace}
+  .oc-bar{width:100%;height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+  .oc-bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#ff7b8f,#ff3b5c);transition:width .3s ease}
+  .oc.low{animation:lowBlink .8s ease-in-out infinite}
+  .oc.low .oc-hp{color:var(--red)}
+  @keyframes lowBlink{50%{border-color:rgba(255,59,92,.85);background:rgba(255,59,92,.16)}}
+  .oc.dead{opacity:.42;filter:grayscale(.7);border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+  .oc.dead .oc-l i{color:#8fa6a0}
+
+  #inflBox{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    border:1px solid var(--line2);border-radius:10px;background:rgba(10,22,26,.72);padding:3px 6px 3px;overflow:hidden}
+  .ib-head{display:flex;align-items:center;gap:5px;font-size:9.5px;letter-spacing:.16em;color:var(--dim);line-height:1}
+  .ib-head em{font-style:normal;font-size:9.5px;letter-spacing:0;font-weight:800;padding:1px 4px;border-radius:4px;
+    background:rgba(56,217,255,.14);color:var(--cyan)}
+  #ibNum{font-size:25px;font-weight:900;line-height:1.05;font-family:"Cascadia Mono",Consolas,monospace;letter-spacing:-.02em;
+    color:var(--cyan);text-shadow:0 0 14px rgba(56,217,255,.5)}
+  #inflBox.band-fast #ibNum{color:var(--amber);text-shadow:0 0 14px rgba(255,178,36,.55)}
+  #inflBox.band-fast .ib-head em{background:rgba(255,178,36,.16);color:var(--amber)}
+  #inflBox.band-rage #ibNum{color:var(--red);text-shadow:0 0 16px rgba(255,59,92,.65)}
+  #inflBox.band-rage .ib-head em,#inflBox.band-storm .ib-head em{background:rgba(255,59,92,.2);color:var(--red)}
+  #inflBox.band-rage{border-color:rgba(255,59,92,.5)}
+  .ib-bar{position:relative;width:100%;height:7px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden}
+  .ib-bar i{display:block;height:100%;width:0%;border-radius:4px;background:var(--cyan);transition:width .35s ease, background .3s}
+  #inflBox.band-fast .ib-bar i{background:var(--amber)}
+  #inflBox.band-rage .ib-bar i{background:var(--red)}
+  .ib-bar u{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.6)}
+  .ib-bar .t40{left:40%}.ib-bar .t70{left:70%}.ib-bar .t90{left:90%}
+  .ib-fc{font-size:9px;line-height:1.1;color:var(--dim);letter-spacing:.01em;white-space:nowrap}
+  .ib-fc.warn{color:var(--amber)}
+  .ib-fc.danger{color:var(--red);font-weight:800}
+  #inflBox.danger{animation:shakeX .28s linear infinite;border-color:var(--red)}
+  @keyframes shakeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}
+
+  /* 战场 */
+  #field{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+  #tickbar{flex:none;height:3px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden;margin-bottom:4px}
+  #tickbar i{display:block;height:100%;width:0%;background:var(--green);opacity:.75}
+  #tickbar.inter i{background:var(--amber)}
+  #lanes{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .lane{display:flex;flex-direction:column;gap:3px;min-height:0;min-width:0}
+  .entry{position:relative;flex:none;height:24px;border-radius:6px;border:1px dashed rgba(110,255,200,.16);
+    display:flex;align-items:center;justify-content:center;font-size:8.5px;letter-spacing:.18em;color:var(--dim2)}
+  .cell{position:relative;flex:1;min-height:0;border-radius:9px;border:1px solid rgba(110,255,200,.12);
+    background:rgba(120,255,210,.025);display:flex;align-items:center;justify-content:center;transition:border-color .15s, background .15s}
+  .cell.can{border-color:rgba(61,255,162,.6);background:rgba(61,255,162,.07);cursor:pointer;animation:canPulse 1.1s ease-in-out infinite}
+  .cell.pick{border-color:var(--amber);background:rgba(255,178,36,.12);box-shadow:0 0 0 1px var(--amber) inset;cursor:pointer}
+  .cell .ut{cursor:pointer}
+  .cell.can .plus{font-size:19px;color:rgba(61,255,162,.75);font-weight:300;line-height:1}
+  @keyframes canPulse{50%{box-shadow:0 0 0 2px rgba(61,255,162,.22) inset}}
+
+  .pdots{display:flex;align-items:center;justify-content:center;gap:2px;pointer-events:none}
+  .cell>.pdots,.entry>.pdots{position:absolute;left:0;right:0;bottom:3px}
+  .pd{position:relative;display:flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ff8a9c, #e11d3c 70%);box-shadow:0 0 6px rgba(255,59,92,.75);
+    font-style:normal;font-size:8px;font-weight:900;color:#fff;line-height:1;font-family:Consolas,monospace}
+  .pd u{position:absolute;left:0;bottom:-4px;height:2px;border-radius:2px;background:#ffdbe2}
+  .pd.boss{width:21px;height:21px;background:radial-gradient(circle at 35% 30%, #e8b5ff, #8b2fd6 72%);box-shadow:0 0 11px rgba(199,125,255,.9);
+    border:1px solid #f1d4ff}
+  .pd.boss::after{content:"☠";font-size:10px}
+  .pd.mk{outline:2px solid #7ff5e0;outline-offset:1px}
+  .pdots s{text-decoration:none;font-size:9px;color:#ff9aac;font-weight:800;margin-left:1px}
+
+  .ut{position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;
+    border:2px solid var(--uc);background:#0b1618;color:#f2fffb;font-weight:900;font-size:11px;letter-spacing:-.03em;
+    box-shadow:0 0 9px -1px var(--uc);transform:translateY(-6px);animation:popIn .22s ease}
+  @keyframes popIn{from{transform:translateY(-6px) scale(.6);opacity:0}to{transform:translateY(-6px) scale(1);opacity:1}}
+  .ut .ulife{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);font-size:6.5px;letter-spacing:.5px;
+    color:var(--uc);white-space:nowrap;font-weight:700;text-shadow:0 0 4px #000}
+  .u-n{--uc:#ffb224}.u-m{--uc:#3dffa2}.u-k{--uc:#38d9ff}.u-d{--uc:#c77dff}
+  .u-b{--uc:#6ea8ff}.u-t{--uc:#ff7ad9}.u-r{--uc:#63f0d6}
+
+  .organ{position:relative;flex:none;height:52px;border-radius:9px;border:1px solid rgba(255,110,130,.3);
+    background:linear-gradient(180deg, rgba(255,59,92,.12), rgba(255,59,92,.035));
+    padding:4px 6px 3px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+  .organ.dead{filter:grayscale(.85);opacity:.4;border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+  .og-top{display:flex;justify-content:space-between;align-items:baseline;line-height:1}
+  .og-top b{font-size:14px;font-weight:900;color:#ffe1e7}
+  .og-top span{font-size:12px;font-weight:800;color:#ffd0d9;font-family:"Cascadia Mono",Consolas,monospace}
+  .og-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+  .og-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7b8f,#ff3b5c);transition:width .3s ease}
+  .organ .pdots{flex:1;align-items:center;justify-content:flex-start}
+
+  /* 底部操作区 */
+  #dock{flex:none;display:flex;flex-direction:column;gap:5px}
+  #cards{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .uc{position:relative;border-radius:10px;border:1px solid rgba(110,255,200,.16);background:rgba(13,30,34,.86);
+    padding:4px 4px 4px 5px;min-height:51px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;
+    transition:transform .1s ease, border-color .15s, background .15s}
+  .uc:active{transform:scale(.96)}
+  .uc-top{display:flex;align-items:center;gap:4px;min-width:0}
+  .uc-g{flex:none;display:flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;
+    border:1.5px solid var(--uc);color:var(--uc);font-style:normal;font-weight:900;font-size:8.5px;line-height:1;background:rgba(0,0,0,.35)}
+  .uc-n{font-size:10.5px;font-weight:800;color:var(--ink);white-space:nowrap;letter-spacing:-.02em}
+  .uc-s{display:flex;justify-content:space-between;gap:1px;font-size:9px;line-height:1;font-family:"Cascadia Mono",Consolas,monospace;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  .c-atp{color:var(--green)}.c-atk{color:var(--amber)}.c-inf{color:#ff8a9c}
+  .uc.na{opacity:.42}
+  .uc.sel{border-color:var(--green);background:rgba(61,255,162,.12);box-shadow:0 0 0 1px var(--green), 0 0 16px rgba(61,255,162,.22)}
+  .uc.shake{animation:cardShake .25s linear}
+  @keyframes cardShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  .u-anti{--uc:#9be8ff;border-color:rgba(155,232,255,.3);background:rgba(20,40,46,.85)}
+  .c-cnt{color:var(--ink);font-weight:800}
+
+  #acts{display:flex;gap:5px}
+  #btnRest{flex:1;border-radius:10px;border:1px solid rgba(110,255,200,.22);background:rgba(13,30,34,.86);
+    padding:4px 10px;min-height:44px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left}
+  #btnRest b{font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.15}
+  #btnRest i{font-style:normal;font-size:9px;color:var(--dim);line-height:1.1}
+  #btnRest.on{border-color:var(--amber);background:rgba(255,178,36,.14);box-shadow:0 0 0 1px var(--amber)}
+  #btnRest.on b{color:var(--amber)}
+  #btnRest.na{opacity:.5}
+  .ibtn{flex:none;width:44px;min-height:44px;border-radius:10px;border:1px solid rgba(110,255,200,.22);background:rgba(13,30,34,.86);
+    font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .ibtn.on{color:var(--amber);border-color:var(--amber)}
+  .ibtn.off{color:var(--dim2);text-decoration:line-through;opacity:.7}
+
+  /* 波间闸门 & 横幅 */
+  #gate{position:absolute;left:8px;right:8px;top:50%;transform:translateY(-46%);z-index:5;
+    border:1px solid rgba(255,178,36,.45);border-radius:14px;background:rgba(6,14,16,.94);
+    box-shadow:0 14px 40px rgba(0,0,0,.6);padding:12px 12px 10px;display:none;flex-direction:column;gap:7px;text-align:center}
+  #gate.show{display:flex;animation:popIn .2s ease}
+  #gate .g-title{font-size:15px;font-weight:900;color:var(--green);letter-spacing:.04em}
+  #gate .g-next{font-size:12px;line-height:1.55;color:#cfe9df}
+  #gate .g-next b{color:var(--amber)}
+  #gate .g-cd{font-size:10.5px;color:var(--dim);font-family:"Cascadia Mono",Consolas,monospace}
+  #gate button{margin-top:2px;border:1px solid var(--amber);background:rgba(255,178,36,.16);color:var(--amber);
+    border-radius:10px;min-height:44px;font-size:14px;font-weight:800;cursor:pointer}
+  #gate button:active{transform:scale(.97)}
+  #gate.boss{border-color:rgba(255,59,92,.6)}
+  #gate.boss .g-next b{color:var(--red)}
+
+  #banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.96);z-index:8;pointer-events:none;
+    max-width:94%;padding:9px 13px;border-radius:12px;border:1px solid var(--line2);background:rgba(4,12,14,.92);
+    font-size:12px;line-height:1.55;text-align:center;color:var(--ink);opacity:0;transition:opacity .16s ease, transform .16s ease;
+    box-shadow:0 10px 30px rgba(0,0,0,.55)}
+  #banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #banner.storm{border-color:var(--red);background:rgba(40,4,10,.94);animation:stormPulse .5s ease-in-out infinite alternate}
+  #banner.storm b{display:block;font-size:19px;font-weight:900;color:var(--red);letter-spacing:.06em;margin-bottom:3px;
+    text-shadow:0 0 16px rgba(255,59,92,.8)}
+  #banner.storm span{font-size:11.5px;color:#ffd0d9}
+  #banner.warn{border-color:var(--red);color:#ffd0d9}
+  #banner.good{border-color:var(--green);color:var(--green)}
+  @keyframes stormPulse{from{box-shadow:0 0 0 rgba(255,59,92,.0), 0 10px 30px rgba(0,0,0,.55)}to{box-shadow:0 0 34px rgba(255,59,92,.55), 0 10px 30px rgba(0,0,0,.55)}}
+
+  /* ---------- 弹层 ---------- */
+  .ov{position:fixed;inset:0;z-index:30;background:rgba(2,6,8,.8);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    display:none;align-items:center;justify-content:center;padding:14px}
+  .ov.show{display:flex}
+  .ov-card{position:relative;width:100%;max-width:430px;max-height:88dvh;overflow-y:auto;border-radius:16px;padding:18px 15px 16px;
+    background:#081316;border:1px solid rgba(61,255,162,.24);box-shadow:0 22px 60px rgba(0,0,0,.65)}
+  .ov-x{position:absolute;right:9px;top:9px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);
+    background:rgba(255,255,255,.05);color:var(--ink);font-size:14px;cursor:pointer}
+  .ov-card h2{margin:0 0 8px;font-size:19px;letter-spacing:.08em;color:var(--green)}
+  .ov-card h3{margin:14px 0 4px;font-size:13px;color:var(--amber);letter-spacing:.04em}
+  .ov-card p,.ov-card li{font-size:12.5px;line-height:1.7;color:#cfe6dd;margin:4px 0}
+  .ov-card ul{margin:2px 0;padding-left:18px}
+  .ov-card b{color:var(--ink)}
+  .g-lead{color:#dff5ec !important}
+  .g-tip{margin:6px 0 2px !important;padding:7px 9px;border-left:2px solid var(--amber);background:rgba(255,178,36,.08);border-radius:0 6px 6px 0;font-size:12px !important}
+  .g-tip b{color:var(--amber)}
+  .gt{width:100%;border-collapse:collapse;font-size:12px;margin:5px 0 8px}
+  .gt td,.gt th{padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.07);text-align:left;vertical-align:top;line-height:1.5}
+  .gt th{color:var(--dim);font-weight:600;font-size:11px}
+  .gt td:first-child{color:var(--green);white-space:nowrap;font-weight:700}
+  .gt.sci td:first-child{color:var(--cyan)}
+  .gt td + td{color:#cfe6dd}
+
+  /* 结算 */
+  .res{text-align:center}
+  .res-tag{font-size:10px;letter-spacing:.3em;color:var(--dim)}
+  .res-title{margin-top:6px;font-size:25px;font-weight:900;letter-spacing:.05em}
+  .res.win .res-title{color:var(--green);text-shadow:0 0 20px rgba(61,255,162,.5)}
+  .res.lose .res-title{color:var(--red);text-shadow:0 0 20px rgba(255,59,92,.5)}
+  .res-sub{margin-top:6px;font-size:12.5px;color:#bfe3d6;line-height:1.6}
+  .res-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 8px}
+  .rs{border:1px solid var(--line);border-radius:10px;padding:7px 2px;background:rgba(255,255,255,.03)}
+  .rs i{display:block;font-style:normal;font-size:9.5px;color:var(--dim);letter-spacing:.04em}
+  .rs b{display:block;font-size:17px;font-weight:900;color:var(--ink);margin-top:2px;font-family:"Cascadia Mono",Consolas,monospace}
+  .res-org{font-size:11.5px;color:var(--dim);margin-bottom:13px;line-height:1.6}
+  .res-org b{color:#ffd0d9;font-weight:700}
+  #ovRes .btn{margin-top:8px}
+  #btnEndless{display:none}
+  #btnEndless.show{display:block;border-color:rgba(199,125,255,.6);color:#e7ccff}
+  @media (max-height:600px){
+    .t-title{font-size:42px}.ecg{height:44px}.t-lead{font-size:12.5px}
+  }
+</style>
+</head>
+<body>
+<div id="bg"><i class="glow"></i><i class="grid"></i><i class="scan"></i></div>
+
+<div id="app">
+  <!-- ============ 标题页 ============ -->
+  <section id="scrTitle" class="screen show">
+    <div class="t-wrap">
+      <div class="t-kicker">IMMUNE MONITOR<i>//</i>免疫监护台</div>
+      <h1 class="t-title">炎症风暴</h1>
+      <div class="t-sub">双轴资源策略<span>·</span>单关 15 波<span>·</span>约 10 分钟</div>
+      <svg class="ecg" viewBox="0 0 340 64" preserveAspectRatio="none" aria-hidden="true">
+        <path class="eb" d="M0 36 H62 l7 -2 l5 4 l7 -28 l9 46 l7 -22 l5 2 l8 -2 H176 l7 -2 l5 4 l7 -28 l9 46 l7 -22 l5 2 l8 -2 H340"/>
+        <path class="eg" d="M0 36 H62 l7 -2 l5 4 l7 -28 l9 46 l7 -22 l5 2 l8 -2 H176 l7 -2 l5 4 l7 -28 l9 46 l7 -22 l5 2 l8 -2 H340"/>
+      </svg>
+      <p class="t-lead">杀敌靠免疫，免疫会烧掉你自己。<br>你唯一的预算，是<b>炎症</b>——<br>在预算烧穿之前，打完 15 波。</p>
+      <div class="t-actions">
+        <button class="btn primary big" id="btnStart">▶ 开始值班</button>
+        <div class="t-row">
+          <button class="btn ghost" id="btnGuide">玩法说明</button>
+          <button class="btn ghost" id="btnSci">免疫小课堂</button>
+        </div>
+        <div class="t-row">
+          <button class="btn ghost small" id="btnSound2">音效：开</button>
+          <button class="btn ghost small" id="btnReset">重置存档</button>
+        </div>
+      </div>
+      <div class="t-rec" id="tRec"></div>
+    </div>
+    <span class="ver" id="verTitle">v0.2-v1</span>
+  </section>
+
+  <!-- ============ 游戏页 ============ -->
+  <section id="scrGame" class="screen">
+    <header id="statbar">
+      <div class="sb sb-wave">第 <b id="waveNum">1</b><span id="waveMax">/15</span> 波<em id="phaseTag">进行中</em></div>
+      <div class="sb sb-load">感染负荷 <b id="loadNum">0</b></div>
+      <div class="sb sb-atp">ATP <b id="atpNum">6</b><small id="atpRate">+3</small></div>
+      <span class="ver-inline" id="verGame">v0.2-v1</span>
+    </header>
+
+    <section id="topbar">
+      <div class="orgcol" id="orgL"></div>
+      <div id="inflBox" class="band-calm">
+        <div class="ib-head"><span>炎症</span><em id="ibBand">平稳</em></div>
+        <div id="ibNum" class="num">0</div>
+        <div class="ib-bar"><i id="ibFill"></i><u class="t40"></u><u class="t70"></u><u class="t90"></u></div>
+        <div class="ib-fc" id="ibFc">下回合 +0</div>
+      </div>
+      <div class="orgcol" id="orgR"></div>
+    </section>
+
+    <section id="field">
+      <div id="tickbar"><i></i></div>
+      <div id="lanes"></div>
+      <div id="gate">
+        <div class="g-title" id="gTitle"></div>
+        <div class="g-next" id="gNext"></div>
+        <div class="g-cd" id="gCd"></div>
+        <button id="btnGo">立即开战 ▸</button>
+      </div>
+      <div id="banner"></div>
+    </section>
+
+    <footer id="dock">
+      <div id="cards"></div>
+      <div id="acts">
+        <button id="btnRest"><b>休息回合</b><i>不召唤 · 炎症 −10</i></button>
+        <button class="ibtn" id="btnPause" aria-label="暂停">⏸</button>
+        <button class="ibtn" id="btnSound" aria-label="音效">♪</button>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<!-- ============ 弹层：玩法说明 ============ -->
+<div class="ov" id="ovGuide">
+  <div class="ov-card">
+    <button class="ov-x" data-close="ovGuide">✕</button>
+    <h2>玩法说明</h2>
+    <p class="g-lead">你是<b>免疫总调度</b>：左手压住「感染负荷」，右手别让「炎症」烧穿。打完 15 波、还有器官活着，就赢。</p>
+    <h3>每个回合（2 秒一次心跳）</h3>
+    <ul>
+      <li>病原从 4 个入口涌入，沿通道向器官推进：<b>4 步到达</b>。</li>
+      <li>免疫细胞在所在通道里自动攻击最靠前的病原。</li>
+      <li>病原抵达器官后，<b>每只每回合让该器官 −2 HP</b>（Boss 为 −4）。</li>
+      <li>炎症结算：每回合自然 <b>−3</b>（肝活着 −5），再加上每个存活细胞的「炎/回合」。</li>
+    </ul>
+    <h3>炎症四段（越高越强，也越危险）</h3>
+    <table class="gt">
+      <tr><td>0–40 平稳</td><td>无加成</td></tr>
+      <tr><td>40–70 加速</td><td>全体<b>攻速 +20%</b></td></tr>
+      <tr><td>70–90 高炎</td><td>全体<b>伤害 +40%</b>，但每回合所有器官 −1 HP</td></tr>
+      <tr><td>≥ 90 风暴</td><td>立即触发<b>细胞因子风暴</b>：清掉 70% 病原；所有器官 −35 HP；炎症重置为 45；本波剩余时间攻击 −50%</td></tr>
+    </table>
+    <h3>踩刹车三件套</h3>
+    <ul>
+      <li><b>Treg 细胞</b>：占 1 格、从不攻击，每回合 −6 炎症。</li>
+      <li><b>抗炎针</b>：每关 3 次，按下即用，−25 炎症。</li>
+      <li><b>休息回合</b>：本回合不召唤任何细胞，结算时 −10 炎症（点一下进入休息，再点一下可取消）。</li>
+    </ul>
+    <p class="g-tip"><b>控温（进阶）：</b>Treg 只降 6，所以「树突 + T + Treg」×4 也压不住零：每回合还会净涨 +3（Σ炎 8 − 衰减 5）。<b>满场以后没法再召唤，这时点「休息」是免费的刹车</b>——每 3–4 回合点一下，把炎症稳在 <b>40–69 加速带</b>（攻速 +20%）里输出最高也最安全；放着不管，它会一路滑进 70+ 红线带，每回合磨掉所有器官 1 HP。</p>
+    <h3>器官被动（HP &gt; 0 时生效）</h3>
+    <table class="gt">
+      <tr><td>心</td><td>ATP 每回合 +1</td></tr>
+      <tr><td>肺</td><td>全体攻速 +10%</td></tr>
+      <tr><td>肝</td><td>炎症自然衰减 +2</td></tr>
+      <tr><td>肾</td><td>每回合恢复 1 点器官 HP（自动给当前 HP 最低的未失效器官，不会复活已失效的器官）</td></tr>
+    </table>
+    <p>器官 HP 归零即<b>失效</b>、失去被动；4 个器官全归零则失败。</p>
+    <h3>操作</h3>
+    <ul>
+      <li>点底部一张细胞卡 → 再点通道里发亮的空格部署。每条通道 3 格、共 12 格，一格 1 个细胞。</li>
+      <li>点已部署的细胞可查看说明，<b>再点一次即回收</b>（返还一半 ATP，向下取整）；点器官可查看被动说明。底部右侧可暂停、开关音效。</li>
+      <li><b>B / T 细胞</b>只打被「树突细胞」标记过的病原（标记 3 回合）；<b>NK 细胞</b>只打还没抵达器官的游离病原；<b>中性粒细胞</b>出手 3 回合后自毁。</li>
+      <li>第 5 / 10 / 15 波是 <b>Boss 波</b>：高血量 Boss 会不断产小怪。</li>
+      <li>通关后可进入<b>无尽模式</b>；标题页可重置存档。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ 弹层：免疫小课堂 ============ -->
+<div class="ov" id="ovSci">
+  <div class="ov-card">
+    <button class="ov-x" data-close="ovSci">✕</button>
+    <h2>免疫小课堂</h2>
+    <p class="g-lead">游戏里的每一条机制，都对应一条真实的免疫学。</p>
+    <table class="gt sci">
+      <tr><th>游戏机制</th><th>现实对应</th></tr>
+      <tr><td>炎症预算</td><td>免疫反应有代价，存在“免疫病理损伤”</td></tr>
+      <tr><td>炎症 70+ 掉血</td><td>持续炎症会损伤自身组织</td></tr>
+      <tr><td>细胞因子风暴</td><td>细胞因子释放失控 → 全身性炎症 → 多器官损伤</td></tr>
+      <tr><td>Treg 细胞</td><td>调节性 T 细胞负责“踩刹车”</td></tr>
+      <tr><td>抗炎针</td><td>抗炎治疗（糖皮质激素等）</td></tr>
+      <tr><td>高温攻速加成</td><td>发热会增强免疫反应，但过高会伤身</td></tr>
+    </table>
+    <h3>场上的 7 种细胞</h3>
+    <table class="gt sci">
+      <tr><td>中性粒细胞</td><td>第一响应者：来得最快，寿命极短</td></tr>
+      <tr><td>巨噬细胞</td><td>吞噬病原、清理残骸；吞得越多越“上火”</td></tr>
+      <tr><td>NK 细胞</td><td>不需预先识别就能杀伤游离病原</td></tr>
+      <tr><td>树突细胞</td><td>摄取并呈递抗原，告诉 B / T 该打谁</td></tr>
+      <tr><td>B 细胞</td><td>产生抗体，专打被标记过的抗原</td></tr>
+      <tr><td>T 细胞</td><td>细胞免疫主力，精准杀伤被标记的目标</td></tr>
+      <tr><td>Treg 细胞</td><td>调节性 T 细胞：负责给免疫反应踩刹车</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============ 弹层：结算 ============ -->
+<div class="ov" id="ovRes">
+  <div class="ov-card res" id="resCard">
+    <div class="res-tag">RESULT</div>
+    <div class="res-title" id="resTitle"></div>
+    <div class="res-sub" id="resSub"></div>
+    <div class="res-grid" id="resStats"></div>
+    <div class="res-org" id="resOrgans"></div>
+    <button class="btn primary big" id="btnAgain">再来一局</button>
+    <button class="btn ghost" id="btnEndless">⚡ 无尽模式（通关解锁）</button>
+    <button class="btn ghost" id="btnTitle">返回标题</button>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   引擎层（纯逻辑，无 DOM；sim_balance.mjs 会原样抽取本段做蒙特卡洛模拟）
+   ========================================================================== */
+/*ENGINE_START*/
+var ENG = (function(){
+  'use strict';
+
+  // ---------- 文档给定的数值（见 02_炎症风暴 §5 数值骨架）----------
+  var TICK_MS = 2000;            // 1 回合 = 2 秒心跳（自定：文档只给"每波 20–40 秒"与"每回合"，换算得 2 秒/回合）
+  var INTER_MS = 5000;           // 波间结算窗口 5 秒（§3.4）
+  var MAX_WAVE = 15;             // 共 15 波（§3.4）
+  var START_ATP = 6;             // §5
+  var ATP_PER_TICK = 3;          // §5
+  var INFL_DECAY = 3;            // §5
+  var STORM_AT = 90;             // §5
+  var STORM_RESET = 45;          // §5
+  var STORM_ORGAN_DMG = 35;      // §5
+  var STORM_KILL_PCT = 0.70;     // §2
+  var STORM_SLOW = 0.5;          // §2：本波剩余时间攻击 −50%
+  var REST_RELIEF = 10;          // §3.3
+  var ANTI_RELIEF = 25;          // §3.3
+  var ANTI_USES = 3;             // §3.3
+  var ORGAN_HP = 100;            // §3.2
+  var ORGAN_DMG = 2;             // §3.2：每只每回合 −2 HP
+  var HIGH_INFL_DMG = 1;         // §3.2：炎症 70+ 每回合所有器官再 −1
+  var HIGH_INFL_AT = 70;         // §2
+  var FAST_AT = 40;              // §2
+  var FAST_SPD = 1.2;            // §2：40–70 攻速 +20%
+  var RAGE_DMG = 1.4;            // §2：70–90 伤害 +40%
+
+  // ---------- 文档未写明、由实现补全的细节（均标「自定」）----------
+  var MARK_TURNS = 3;            // 自定：标记持续 3 回合
+  var LANES = 4, CELLS = 3;      // 自定：4 条通道（每条直通一个器官），每通道 3 格可站位（共 12 格，一格 1 单位）
+  var ORGAN_POS = 4;             // 自定：病原在通道里走 4 步（入口 0 → 1 → 2 → 3 → 器官 4）抵达器官
+  var BOSS_ORGAN_DMG = 4;        // 自定：Boss 啃器官每回合 −4
+  var BOSS_MAX_MINIONS = 8;      // 自定：Boss 同时最多维持 8 只小怪
+  var BOSS_SLOW_EVERY = 2;       // 自定：Boss 每 2 回合才走 1 格（慢，给防守方更多时间）
+
+  // §3.1 单位表
+  var UNITS = {
+    n: { id:'n', name:'中性粒细胞', short:'中性粒', glyph:'中', cost:1, atk:6,  infl:4,  life:3, hint:'寿命 3 回合', desc:'最快上场，寿命 3 回合' },
+    m: { id:'m', name:'巨噬细胞',   short:'巨噬',  glyph:'巨', cost:2, atk:8,  infl:3,  killInfl:2, hint:'吞掉病原 炎+2', desc:'吞掉病原时炎症再 +2' },
+    k: { id:'k', name:'NK 细胞',    short:'NK细胞', glyph:'NK', cost:2, atk:10, infl:5,  freeOnly:true, hint:'只打游离', desc:'只打游离病原（还没抵达器官的）' },
+    d: { id:'d', name:'树突细胞',   short:'树突',  glyph:'树', cost:2, atk:2,  infl:1,  marker:true, hint:'标记 3 回合', desc:'每次攻击标记 1 只病原（3 回合），B / T 才能打它' },
+    b: { id:'b', name:'B 细胞',     short:'B细胞', glyph:'B', cost:3, atk:14, infl:6,  markedOnly:true, hint:'只打标记', desc:'只打被标记的病原' },
+    t: { id:'t', name:'T 细胞',     short:'T细胞', glyph:'T', cost:3, atk:18, infl:7,  markedOnly:true, hint:'只打标记', desc:'只打被标记的病原' },
+    // v0.2-v1：infl 由文档 §3.1 的 −8 调为 −6（§5「初版，可调」；理由见设计文档 §15：−8 时 [D,T,R]×4 刚好零净增，炎症轴中后期熄火）
+    r: { id:'r', name:'Treg 细胞',  short:'Treg',  glyph:'Tr', cost:2, atk:0, infl:-6, hint:'降炎 −6', desc:'专门降炎症，从不攻击（−6 炎症/回合）' }
+  };
+  var UNIT_KEYS = ['n','m','k','d','b','t','r'];   // 召唤栏展示顺序（与文档表格一致）
+  var UNIT_ORDER = ['d','b','t','k','m','n','r'];  // 自定：同回合结算顺序——树突先标记，B/T 本回合即可受益
+
+  // §3.2 器官：通道 0→心、1→肺、2→肝、3→肾（自定：每条通道对应一个器官）
+  var ORGAN_DEFS = [
+    { id:'heart',  name:'心', tag:'ATP+1',   passive:'心脏：ATP 每回合 +1' },
+    { id:'lung',   name:'肺', tag:'攻速+10%', passive:'肺：全体攻速 +10%' },
+    { id:'liver',  name:'肝', tag:'衰减+2',   passive:'肝：炎症自然衰减 +2（−3 → −5）' },
+    { id:'kidney', name:'肾', tag:'自愈+1',   passive:'肾：每回合恢复 1 点器官 HP（自动给最需要的器官）' }
+  ];
+
+  // 波次表（§5：每波病原 HP = 20 + 波数 × 6；§3.4：每 5 波一个 Boss）
+  // c = 普通病原数量，gap = 每隔几回合出 1 只，boss = Boss 血量倍率，mgap = Boss 每隔几回合产 1 只小怪（数值均为自定调参）
+  // v0.2-v1 调整：w9–w15 加压（配合 Treg −6 后「带内控温」的熟练打法，见设计文档 §15）
+  var WAVE_TABLE = [
+    { c:4,  gap:2 },                      // w1  4×26 = 104
+    { c:5,  gap:2 },                      // w2  5×32 = 160
+    { c:6,  gap:2 },                      // w3  6×38 = 228
+    { c:7,  gap:2 },                      // w4  7×44 = 308
+    { c:2,  gap:3, boss:2,   mgap:4 },    // w5  Boss 100 + 2×50
+    { c:8,  gap:2 },                      // w6  8×56 = 448
+    { c:8,  gap:2 },                      // w7  8×62 = 496
+    { c:9,  gap:2 },                      // w8  9×68 = 612
+    { c:10, gap:1 },                      // w9  10×74 = 740
+    { c:3,  gap:3, boss:2.75, mgap:4 },   // w10 Boss 220 + 3×80
+    { c:12, gap:1 },                      // w11 12×86 = 1032
+    { c:14, gap:1 },                      // w12 14×92 = 1288
+    { c:15, gap:1 },                      // w13 15×98 = 1470
+    { c:16, gap:1 },                      // w14 16×104 = 1664
+    { c:6,  gap:1, boss:3.5, mgap:4 }     // w15 Boss 385 + 6×110
+  ];
+
+  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+  function waveHp(n){ return 20 + n * 6; }   // §5
+
+  // 无尽模式（n > 15）的波次定义（自定）
+  function waveInfo(n){
+    var w;
+    if(n <= WAVE_TABLE.length){ w = WAVE_TABLE[n-1]; }
+    else {
+      w = { c: 9 + Math.floor((n - 15) / 2), gap: 2 };
+      if(n % 5 === 0){ w.boss = 2.5; w.mgap = 3; }
+    }
+    var hp = waveHp(n);
+    var info = { wave:n, hp:hp, count:w.c, gap:w.gap, boss:null, totalHp: w.c * hp };
+    if(w.boss){ info.boss = { hp: Math.round(hp * w.boss), dmg: BOSS_ORGAN_DMG, mgap: w.mgap }; info.totalHp += info.boss.hp; }
+    return info;
+  }
+
+  // xorshift32（可复现的随机数）
+  function rng(s){
+    var x = s.rngState | 0;
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+    s.rngState = x | 0;
+    return (x >>> 0) / 4294967296;
+  }
+  function shuffle(s, arr){
+    var a = arr.slice();
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(rng(s) * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function decayOf(s){ return INFL_DECAY + (s.organs[2].alive ? 2 : 0); }  // 肝：衰减 +2
+  function speedMult(s){
+    var m = 1;
+    if(s.infl >= FAST_AT && s.infl < HIGH_INFL_AT) m *= FAST_SPD;   // 40–70：攻速 +20%
+    if(s.organs[1].alive) m *= 1.1;                                  // 肺：攻速 +10%
+    if(s.waveSlow) m *= STORM_SLOW;                                  // 风暴后本波 −50%
+    return m;
+  }
+  function dmgMult(s){ return (s.infl >= HIGH_INFL_AT && s.infl < STORM_AT) ? RAGE_DMG : 1; }  // 70–90：伤害 +40%
+
+  function bandOf(infl){
+    if(infl >= STORM_AT) return { key:'storm', short:'风暴' };
+    if(infl >= HIGH_INFL_AT) return { key:'rage', short:'高炎 +40%' };
+    if(infl >= FAST_AT) return { key:'fast', short:'加速 +20%' };
+    return { key:'calm', short:'平稳' };
+  }
+
+  function buildPlan(s){
+    var info = waveInfo(s.wave);
+    var plan = [];
+    var cyc = [], k = 0;
+    function pick(){ if(k % LANES === 0) cyc = shuffle(s, [0,1,2,3]); return cyc[(k++) % LANES]; }
+    if(info.boss){
+      plan.push({ tick: 0, lane: Math.floor(rng(s) * LANES), hp: info.boss.hp, boss: true });
+    }
+    for(var i = 0; i < info.count; i++){
+      plan.push({ tick: i * info.gap, lane: pick(), hp: info.hp, boss: false });
+    }
+    plan.sort(function(a,b){ return a.tick - b.tick; });
+    s.plan = plan;
+    s.planIdx = 0;
+    s.lastSpawnTick = 0;
+    for(var j = 0; j < plan.length; j++) if(plan[j].tick > s.lastSpawnTick) s.lastSpawnTick = plan[j].tick;
+    s.waveInfo = info;
+  }
+
+  function beginWave(s){
+    s.phase = 'wave';
+    s.tick = 0;
+    s.resting = false;
+    s.summonedThisTick = false;
+    s.waveSlow = false;
+    buildPlan(s);
+  }
+
+  function newRun(seed){
+    seed = (seed >>> 0) || (((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) || 1);
+    var s = {
+      seed: seed, rngState: seed | 1,
+      phase: 'wave', wave: 1, tick: 0,
+      atp: START_ATP, infl: 0,
+      organs: ORGAN_DEFS.map(function(o){ return { id:o.id, name:o.name, hp:ORGAN_HP, max:ORGAN_HP, alive:true }; }),
+      units: [], pathogens: [], uid: 1,
+      antiLeft: ANTI_USES, resting: false, summonedThisTick: false, waveSlow: false,
+      wavesCleared: 0, over: null, endless: false,
+      stormCount: 0, restCount: 0, antiUsed: 0, kills: 0, dmgDone: 0,
+      plan: [], planIdx: 0, lastSpawnTick: 0, waveInfo: null
+    };
+    beginWave(s);
+    return s;
+  }
+
+  function pickTarget(s, u){
+    var def = UNITS[u.id];
+    var cand = [];
+    for(var i = 0; i < s.pathogens.length; i++){
+      var p = s.pathogens[i];
+      if(p.lane !== u.lane) continue;
+      if(def.freeOnly && p.pos >= ORGAN_POS) continue;
+      if(def.markedOnly && p.mark <= 0) continue;
+      cand.push(p);
+    }
+    if(!cand.length) return null;
+    if(def.marker){
+      // 树突：优先标记「还没被标记」的；同条件下打最靠近器官的
+      cand.sort(function(a,b){ return (a.mark > 0 ? 1 : 0) - (b.mark > 0 ? 1 : 0) || b.pos - a.pos || a.hp - b.hp || a.uid - b.uid; });
+    } else {
+      cand.sort(function(a,b){ return b.pos - a.pos || a.hp - b.hp || a.uid - b.uid; });
+    }
+    return cand[0];
+  }
+
+  function killPathogen(s, p, byDef, ctx){
+    var i = s.pathogens.indexOf(p);
+    if(i < 0) return;
+    s.pathogens.splice(i, 1);
+    s.kills++; ctx.kills++;
+    if(byDef && byDef.killInfl) ctx.killInfl += byDef.killInfl;
+  }
+
+  function unitsPhase(s, ctx){
+    var sp = speedMult(s), dm = dmgMult(s);
+    var expired = [];
+    for(var oi = 0; oi < UNIT_ORDER.length; oi++){
+      var id = UNIT_ORDER[oi];
+      var def = UNITS[id];
+      for(var ui = 0; ui < s.units.length; ui++){
+        var u = s.units[ui];
+        if(u.id !== id) continue;
+        if(def.atk > 0){
+          u.gauge += sp;
+          var guard = 0;
+          while(u.gauge >= 1 && guard++ < 12){
+            var t = pickTarget(s, u);
+            if(!t){ u.gauge = 1; break; }   // 没有目标：蓄力封顶 1 次攻击，不攒连击
+            u.gauge -= 1;
+            if(def.marker && t.mark <= 0) t.mark = MARK_TURNS;
+            var dmg = Math.round(def.atk * dm);
+            t.hp -= dmg;
+            s.dmgDone += dmg;
+            ctx.hitsLanes[u.lane] = 1;
+            if(t.hp <= 0) killPathogen(s, t, def, ctx);
+          }
+        }
+        if(def.life){ u.life -= 1; if(u.life <= 0) expired.push(u); }   // 中性粒：出手 3 回合后自毁
+      }
+    }
+    if(expired.length) s.units = s.units.filter(function(x){ return expired.indexOf(x) < 0; });
+  }
+
+  function pathogensPhase(s, ctx){
+    for(var i = 0; i < s.pathogens.length; i++){
+      var p = s.pathogens[i];
+      if(p.pos < ORGAN_POS){
+        if(!p.boss || (s.tick % BOSS_SLOW_EVERY === 0)) p.pos += 1;   // Boss 走得慢：每 2 回合 1 格（自定）
+      }
+      if(p.pos >= ORGAN_POS){
+        var o = s.organs[p.lane];
+        if(o.alive){
+          o.hp -= (p.boss ? BOSS_ORGAN_DMG : ORGAN_DMG);
+          ctx.organHit[p.lane] = 1;
+          if(o.hp <= 0){ o.hp = 0; o.alive = false; ctx.organsDead.push(o.name); }
+        }
+      }
+    }
+    // 自定：器官已失效的通道，抵达器官的病原自动离场（否则会永远卡在死器官上、波次无法结束）
+    s.pathogens = s.pathogens.filter(function(p){ return !(p.pos >= ORGAN_POS && !s.organs[p.lane].alive); });
+  }
+
+  function doStorm(s, ctx){
+    s.stormCount++;
+    var n = s.pathogens.length;
+    var killN = n > 0 ? Math.min(n, Math.max(1, Math.round(n * STORM_KILL_PCT))) : 0;
+    if(killN > 0){
+      // 自定：清掉「最靠近器官的 70%」（按数量四舍五入，至少 1 只）
+      var sorted = s.pathogens.slice().sort(function(a,b){ return b.pos - a.pos || a.hp - b.hp || a.uid - b.uid; });
+      for(var i = 0; i < killN; i++){
+        var p = sorted[i], idx = s.pathogens.indexOf(p);
+        if(idx >= 0){ s.pathogens.splice(idx, 1); s.kills++; ctx.kills++; }
+      }
+    }
+    for(var j = 0; j < s.organs.length; j++){
+      var o = s.organs[j];
+      if(!o.alive) continue;
+      o.hp -= STORM_ORGAN_DMG;
+      if(o.hp <= 0){ o.hp = 0; o.alive = false; ctx.organsDead.push(o.name); }
+    }
+    s.infl = STORM_RESET;
+    s.waveSlow = true;
+    ctx.storm = { killed: killN, total: n };
+  }
+
+  function inflPhase(s, ctx){
+    var delta = -decayOf(s) + ctx.unitInfl + ctx.killInfl;
+    if(s.resting){ delta -= REST_RELIEF; ctx.rested = true; s.restCount++; }
+    s.infl = clamp(s.infl + delta, 0, 100);
+    ctx.inflDelta = delta;
+    if(s.infl >= STORM_AT){
+      doStorm(s, ctx);
+    } else if(s.infl >= HIGH_INFL_AT){
+      for(var i = 0; i < s.organs.length; i++){
+        var o = s.organs[i];
+        if(!o.alive) continue;
+        o.hp -= HIGH_INFL_DMG;
+        if(o.hp <= 0){ o.hp = 0; o.alive = false; ctx.organsDead.push(o.name); }
+      }
+    }
+  }
+
+  // 自定：「肾：每回合恢复 1 点器官 HP」按字面实现——每回合给当前 HP 最低的那个未失效器官 +1 HP
+  function kidneyHeal(s){
+    if(!s.organs[3].alive) return;
+    var best = null;
+    for(var i = 0; i < s.organs.length; i++){
+      var o = s.organs[i];
+      if(o.alive && o.hp > 0 && o.hp < o.max && (!best || o.hp < best.hp)) best = o;
+    }
+    if(best) best.hp = Math.min(best.max, best.hp + 1);
+  }
+
+  function spawnPhase(s, ctx){
+    while(s.planIdx < s.plan.length && s.plan[s.planIdx].tick <= s.tick){
+      var e = s.plan[s.planIdx++];
+      s.pathogens.push({ uid: s.uid++, lane: e.lane, pos: 0, hp: e.hp, maxHp: e.hp, boss: !!e.boss, mark: 0 });
+      ctx.spawns++;
+    }
+    var wi = s.waveInfo;
+    if(wi && wi.boss && s.tick > 0 && s.tick % wi.boss.mgap === 0){
+      var boss = null, minions = 0;
+      for(var i = 0; i < s.pathogens.length; i++){
+        if(s.pathogens[i].boss) boss = s.pathogens[i]; else minions++;
+      }
+      if(boss && minions < BOSS_MAX_MINIONS){
+        var lane = Math.floor(rng(s) * LANES);
+        s.pathogens.push({ uid: s.uid++, lane: lane, pos: 0, hp: wi.hp, maxHp: wi.hp, boss: false, mark: 0 });
+        ctx.minions++;
+      }
+    }
+  }
+
+  function checkWave(s, ctx){
+    var anyAlive = false;
+    for(var i = 0; i < s.organs.length; i++) if(s.organs[i].alive){ anyAlive = true; break; }
+    if(!anyAlive){ s.over = 'lose'; return; }
+    if(s.tick > s.lastSpawnTick && s.pathogens.length === 0){
+      s.wavesCleared = s.wave;
+      if(s.wave >= MAX_WAVE && !s.endless){ s.over = 'win'; }
+      else { s.phase = 'inter'; }
+      ctx.cleared = true;
+    }
+  }
+
+  // 结算 1 回合
+  function tick(s){
+    if(!s || s.over || s.phase !== 'wave') return null;
+    var ctx = { kills:0, killInfl:0, unitInfl:0, hitsLanes:{}, organHit:{}, organsDead:[], storm:null,
+                cleared:false, spawns:0, minions:0, rested:false, inflDelta:0 };
+    // 0) 本回合存活细胞的炎症负荷（含本回合到期的中性粒）
+    for(var i = 0; i < s.units.length; i++) ctx.unitInfl += UNITS[s.units[i].id].infl;
+    // 1) ATP 收入
+    s.atp += ATP_PER_TICK + (s.organs[0].alive ? 1 : 0);
+    // 2) 免疫细胞出手
+    unitsPhase(s, ctx);
+    // 3) 病原推进 / 啃器官
+    pathogensPhase(s, ctx);
+    // 4) 炎症结算 → 风暴 or 高炎掉血
+    inflPhase(s, ctx);
+    // 5) 肾：自愈
+    kidneyHeal(s);
+    // 6) 标记倒计时（本回合新加的 3 → 2 → 1 → 0）
+    for(var j = 0; j < s.pathogens.length; j++) if(s.pathogens[j].mark > 0) s.pathogens[j].mark--;
+    // 7) 回合末出怪
+    spawnPhase(s, ctx);
+    // 8) 回合推进
+    s.tick++;
+    s.resting = false;
+    s.summonedThisTick = false;
+    // 9) 胜负 / 波次结束
+    checkWave(s, ctx);
+    return ctx;
+  }
+
+  function advanceWave(s){
+    if(!s || s.over || s.phase !== 'inter') return false;
+    s.wave += 1;
+    beginWave(s);
+    return true;
+  }
+  function continueEndless(s){
+    if(!s || s.over !== 'win') return false;
+    s.endless = true; s.over = null; s.wave = MAX_WAVE + 1;
+    beginWave(s);
+    return true;
+  }
+
+  function summon(s, id, lane, cell){
+    var def = UNITS[id];
+    if(!def) return { ok:false, why:'no-unit' };
+    if(!s || s.over) return { ok:false, why:'over' };
+    if(s.resting) return { ok:false, why:'resting' };
+    if(lane < 0 || lane >= LANES || cell < 0 || cell >= CELLS) return { ok:false, why:'cell' };
+    for(var i = 0; i < s.units.length; i++){
+      if(s.units[i].lane === lane && s.units[i].cell === cell) return { ok:false, why:'occupied' };
+    }
+    if(s.atp < def.cost) return { ok:false, why:'atp' };
+    s.atp -= def.cost;
+    var u = { uid: s.uid++, id: id, lane: lane, cell: cell, gauge: 0 };
+    if(def.life) u.life = def.life;
+    s.units.push(u);
+    s.summonedThisTick = true;
+    return { ok:true };
+  }
+
+  // 自定：回收一个已部署的细胞，返还一半 ATP（向下取整）——给"手滑铺错/阵容要调整"留个后悔药
+  function recycle(s, lane, cell){
+    if(!s || s.over) return { ok:false, why:'over' };
+    for(var i = 0; i < s.units.length; i++){
+      var u = s.units[i];
+      if(u.lane === lane && u.cell === cell){
+        var refund = Math.floor(UNITS[u.id].cost / 2);
+        s.units.splice(i, 1);
+        s.atp += refund;
+        return { ok:true, refund: refund, id: u.id };
+      }
+    }
+    return { ok:false, why:'empty' };
+  }
+
+  function useAnti(s){
+    if(!s || s.over) return { ok:false, why:'over' };
+    if(s.antiLeft <= 0) return { ok:false, why:'empty' };
+    if(s.infl <= 0) return { ok:false, why:'zero' };
+    s.antiLeft--; s.antiUsed++;
+    var before = s.infl;
+    s.infl = Math.max(0, s.infl - ANTI_RELIEF);
+    return { ok:true, before: before, after: s.infl };
+  }
+
+  function toggleRest(s){
+    if(!s || s.over) return { ok:false, why:'over' };
+    if(s.phase !== 'wave') return { ok:false, why:'phase' };
+    if(s.resting){ s.resting = false; return { ok:true, resting:false }; }
+    if(s.summonedThisTick) return { ok:false, why:'summoned' };
+    s.resting = true;
+    return { ok:true, resting:true };
+  }
+
+  function loadOf(s){
+    var sum = 0;
+    for(var i = 0; i < s.pathogens.length; i++) sum += Math.max(0, s.pathogens[i].hp);
+    return sum;
+  }
+  function emptyCells(s){ return LANES * CELLS - s.units.length; }
+
+  // 下一回合炎症预测（不含击杀加成，UI 用来提示"风暴预警"）
+  function forecast(s){
+    if(!s || s.over || s.phase !== 'wave') return null;
+    var ui = 0;
+    for(var i = 0; i < s.units.length; i++) ui += UNITS[s.units[i].id].infl;
+    var add = -decayOf(s) + ui - (s.resting ? REST_RELIEF : 0);
+    var next = clamp(s.infl + add, 0, 100);
+    return { add: add, next: next, storm: next >= STORM_AT, high: next >= HIGH_INFL_AT && next < STORM_AT };
+  }
+
+  return {
+    TICK_MS: TICK_MS, INTER_MS: INTER_MS, MAX_WAVE: MAX_WAVE, START_ATP: START_ATP, ATP_PER_TICK: ATP_PER_TICK,
+    INFL_DECAY: INFL_DECAY, STORM_AT: STORM_AT, STORM_RESET: STORM_RESET, STORM_ORGAN_DMG: STORM_ORGAN_DMG,
+    STORM_KILL_PCT: STORM_KILL_PCT, STORM_SLOW: STORM_SLOW, REST_RELIEF: REST_RELIEF, ANTI_RELIEF: ANTI_RELIEF,
+    ANTI_USES: ANTI_USES, ORGAN_HP: ORGAN_HP, ORGAN_DMG: ORGAN_DMG, HIGH_INFL_DMG: HIGH_INFL_DMG,
+    HIGH_INFL_AT: HIGH_INFL_AT, FAST_AT: FAST_AT, MARK_TURNS: MARK_TURNS, LANES: LANES, CELLS: CELLS, ORGAN_POS: ORGAN_POS,
+    UNITS: UNITS, UNIT_KEYS: UNIT_KEYS, UNIT_ORDER: UNIT_ORDER, ORGAN_DEFS: ORGAN_DEFS, WAVE_TABLE: WAVE_TABLE,
+    waveHp: waveHp, waveInfo: waveInfo, newRun: newRun, tick: tick, advanceWave: advanceWave, continueEndless: continueEndless,
+    summon: summon, recycle: recycle, useAnti: useAnti, toggleRest: toggleRest, loadOf: loadOf, emptyCells: emptyCells, forecast: forecast,
+    bandOf: bandOf, decayOf: decayOf, speedMult: speedMult, dmgMult: dmgMult, pickTarget: pickTarget
+  };
+})();
+/*ENGINE_END*/
+
+/* ==========================================================================
+   UI 层
+   ========================================================================== */
+(function(){
+  'use strict';
+  var E = ENG;
+  var $ = function(sel){ return document.querySelector(sel); };
+  var LS_KEY = 'ysbz.save.v1';
+  var DEFAULT_REC = { bestWave: 0, wins: 0, runs: 0, endlessBest: 0, sound: true };
+
+  // ---------- 本地存档 ----------
+  var rec = loadRec();
+  function loadRec(){
+    try{
+      var raw = localStorage.getItem(LS_KEY);
+      if(!raw) return Object.assign({}, DEFAULT_REC);
+      var o = JSON.parse(raw);
+      return {
+        bestWave: Math.max(0, Math.min(E.MAX_WAVE, o.bestWave | 0)),
+        wins: Math.max(0, o.wins | 0),
+        runs: Math.max(0, o.runs | 0),
+        endlessBest: Math.max(0, o.endlessBest | 0),
+        sound: o.sound !== false
+      };
+    }catch(e){ return Object.assign({}, DEFAULT_REC); }
+  }
+  function saveRec(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(rec)); }catch(e){}
+  }
+
+  // ---------- 音效（WebAudio 合成，零外链）----------
+  var Sfx = (function(){
+    var ctx = null, on = true;
+    function ac(){
+      try{
+        if(!ctx){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null; ctx = new AC(); }
+        if(ctx.state === 'suspended') ctx.resume();
+      }catch(e){ return null; }
+      return ctx;
+    }
+    function tone(freq, dur, type, peak, when, slideTo){
+      if(!on || !rec.sound) return;
+      var c = ac(); if(!c) return;
+      var t = c.currentTime + (when || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak || 0.08, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.04);
+    }
+    return {
+      setOn: function(v){ on = v; },
+      tap: function(){ tone(620, 0.05, 'triangle', 0.04); },
+      summon: function(){ tone(440, 0.06, 'sine', 0.07); tone(660, 0.1, 'sine', 0.07, 0.05); },
+      err: function(){ tone(150, 0.14, 'sawtooth', 0.05); },
+      kill: function(){ tone(1100, 0.05, 'triangle', 0.035); tone(1500, 0.05, 'triangle', 0.03, 0.04); },
+      organ: function(){ tone(110, 0.2, 'sawtooth', 0.07); },
+      tick: function(){ tone(760, 0.03, 'sine', 0.016); },
+      wave: function(){ tone(392, 0.09, 'triangle', 0.06); tone(523, 0.12, 'triangle', 0.06, 0.08); },
+      clear: function(){ tone(659, 0.09, 'sine', 0.07); tone(880, 0.15, 'sine', 0.07, 0.09); },
+      rest: function(){ tone(240, 0.22, 'sine', 0.05); },
+      anti: function(){ tone(900, 0.22, 'sine', 0.06, 0, 260); },
+      storm: function(){
+        tone(640, 0.16, 'square', 0.08); tone(640, 0.16, 'square', 0.07, 0.2); tone(640, 0.16, 'square', 0.07, 0.4);
+        tone(520, 0.7, 'sawtooth', 0.1, 0.02, 80);
+      },
+      win: function(){ [523, 659, 784, 1046].forEach(function(f, i){ tone(f, 0.22, 'triangle', 0.08, i * 0.11); }); },
+      lose: function(){ [392, 330, 262, 196].forEach(function(f, i){ tone(f, 0.26, 'sawtooth', 0.06, i * 0.14); }); }
+    };
+  })();
+
+  // ---------- 运行时状态 ----------
+  var view = 'title';
+  var s = null;
+  var sel = null;
+  var pickCell = null;    // 已点过一次的已占格（再点一次 → 回收）
+  var paused = false;
+  var waveAcc = 0;
+  var interAcc = 0;
+  var lastNow = 0;
+  var runT0 = 0;
+  var bannerTimer = null;
+  var resetArm = 0;
+
+  // ---------- 渲染 ----------
+  function pdots(list){
+    var show = list.slice(0, 4), h = '<div class="pdots">';
+    for(var i = 0; i < show.length; i++){
+      var p = show[i];
+      var pct = Math.max(6, Math.round(p.hp / p.maxHp * 100));
+      h += '<i class="pd' + (p.boss ? ' boss' : '') + (p.mark > 0 ? ' mk' : '') + '">' +
+           (p.mark > 0 && !p.boss ? p.mark : '') +
+           '<u style="width:' + pct + '%"></u></i>';
+    }
+    if(list.length > 4) h += '<s>+' + (list.length - 4) + '</s>';
+    return h + '</div>';
+  }
+
+  function unitToken(u){
+    var d = E.UNITS[u.id];
+    var extra = '';
+    if(d.life) extra = '<span class="ulife">' + '●'.repeat(Math.max(0, u.life)) + '○'.repeat(Math.max(0, d.life - u.life)) + '</span>';
+    return '<div class="ut u-' + u.id + '">' + d.glyph + extra + '</div>';
+  }
+
+  function renderOrgans(){
+    function chip(o, i){
+      var pct = o.alive ? Math.max(0, Math.round(o.hp / o.max * 100)) : 0;
+      var cls = !o.alive ? 'dead' : (o.hp <= 30 ? 'low' : '');
+      var def = E.ORGAN_DEFS[i];
+      return '<div class="oc ' + cls + '" data-o="' + i + '">' +
+        '<div class="oc-l"><b>' + o.name + '</b><i>' + (o.alive ? def.tag : '已失效') + '</i></div>' +
+        '<div class="oc-r"><span class="oc-hp">' + (o.alive ? Math.max(0, Math.round(o.hp)) : '—') + '</span>' +
+        '<div class="oc-bar"><i style="width:' + pct + '%"></i></div></div></div>';
+    }
+    $('#orgL').innerHTML = chip(s.organs[0], 0) + chip(s.organs[1], 1);
+    $('#orgR').innerHTML = chip(s.organs[2], 2) + chip(s.organs[3], 3);
+  }
+
+  function renderInfl(){
+    var b = E.bandOf(s.infl);
+    var box = $('#inflBox');
+    box.className = 'band-' + b.key;
+    $('#ibNum').textContent = s.infl;
+    $('#ibBand').textContent = b.short;
+    $('#ibFill').style.width = Math.max(0, Math.min(100, s.infl)) + '%';
+    var fc = E.forecast(s);
+    var fcEl = $('#ibFc');
+    if(fc){
+      var nb = E.bandOf(fc.next);
+      var txt = '下回合 ' + fc.next + (fc.storm ? ' ⚠ ' : ' · ') + nb.short;
+      fcEl.textContent = txt;
+      fcEl.className = 'ib-fc' + (fc.storm ? ' danger' : fc.high ? ' warn' : '');
+      if(fc.storm) box.classList.add('danger');
+    } else {
+      fcEl.textContent = s.over ? '—' : '结算窗口';
+      fcEl.className = 'ib-fc';
+    }
+  }
+
+  function renderLanes(){
+    var out = [];
+    for(var l = 0; l < E.LANES; l++){
+      var o = s.organs[l];
+      var atEntry = [], atOrg = [];
+      for(var i = 0; i < s.pathogens.length; i++){
+        var p = s.pathogens[i];
+        if(p.lane !== l) continue;
+        if(p.pos === 0) atEntry.push(p);
+        else if(p.pos >= E.ORGAN_POS) atOrg.push(p);
+      }
+      out.push('<div class="lane">');
+      out.push('<div class="entry">' + (atEntry.length ? pdots(atEntry) : '<span>入口</span>') + '</div>');
+      for(var c = 0; c < E.CELLS; c++){
+        var u = null;
+        for(var k = 0; k < s.units.length; k++) if(s.units[k].lane === l && s.units[k].cell === c){ u = s.units[k]; break; }
+        var ps = [];
+        for(var j = 0; j < s.pathogens.length; j++){ var q = s.pathogens[j]; if(q.lane === l && q.pos === c + 1) ps.push(q); }
+        var can = !!sel && !u && !s.over;
+        var pk = !!u && !!pickCell && pickCell.lane === l && pickCell.cell === c && !s.over;
+        out.push('<div class="cell' + (can ? ' can' : '') + (pk ? ' pick' : '') + '" data-lane="' + l + '" data-cell="' + c + '">' +
+          (u ? unitToken(u) : (can ? '<span class="plus">＋</span>' : '')) +
+          (ps.length ? pdots(ps) : '') + '</div>');
+      }
+      out.push('<div class="organ' + (o.alive ? '' : ' dead') + '" data-o="' + l + '">' +
+        '<div class="og-top"><b>' + o.name + '</b><span>' + (o.alive ? Math.max(0, Math.round(o.hp)) : '失效') + '</span></div>' +
+        '<div class="og-bar"><i style="width:' + (o.alive ? Math.max(0, Math.round(o.hp / o.max * 100)) : 0) + '%"></i></div>' +
+        (atOrg.length ? pdots(atOrg) : '') + '</div>');
+      out.push('</div>');
+    }
+    $('#lanes').innerHTML = out.join('');
+  }
+
+  function renderCards(){
+    var h = '';
+    for(var i = 0; i < E.UNIT_KEYS.length; i++){
+      var id = E.UNIT_KEYS[i], d = E.UNITS[id];
+      var afford = s.atp >= d.cost && !s.resting && !s.over;
+      h += '<button class="uc u-' + id + (sel === id ? ' sel' : '') + (afford ? '' : ' na') + '" data-u="' + id + '">' +
+        '<div class="uc-top"><i class="uc-g">' + d.glyph + '</i><span class="uc-n">' + d.short + '</span></div>' +
+        '<div class="uc-s"><span class="c-atp">' + d.cost + '费</span><span class="c-atk">攻' + d.atk + '</span>' +
+        '<span class="c-inf">炎' + (d.infl > 0 ? '+' : '') + d.infl + '</span></div></button>';
+    }
+    h += '<button class="uc u-anti' + (s.antiLeft <= 0 ? ' na' : '') + '" id="btnAnti">' +
+      '<div class="uc-top"><i class="uc-g">针</i><span class="uc-n">抗炎针</span></div>' +
+      '<div class="uc-s"><span class="c-inf">−25炎</span><span class="c-cnt">×' + s.antiLeft + '</span></div></button>';
+    $('#cards').innerHTML = h;
+  }
+
+  function renderActs(){
+    var rest = $('#btnRest');
+    if(s.over){
+      rest.className = 'na'; rest.innerHTML = '<b>本局结束</b><i>—</i>';
+    } else if(s.phase !== 'wave'){
+      rest.className = 'na'; rest.innerHTML = '<b>结算窗口</b><i>下一波准备中…</i>';
+    } else if(s.resting){
+      rest.className = 'on'; rest.innerHTML = '<b>休息中…（再点取消）</b><i>本回合不召唤 · 结算 −10 炎症</i>';
+    } else if(s.summonedThisTick){
+      rest.className = 'na'; rest.innerHTML = '<b>本回合已召唤</b><i>不能再休息</i>';
+    } else {
+      rest.className = ''; rest.innerHTML = '<b>休息回合</b><i>不召唤 · 炎症 −10</i>';
+    }
+    var pb = $('#btnPause');
+    pb.textContent = paused ? '▶' : '⏸';
+    pb.className = 'ibtn' + (paused ? ' on' : '');
+    var sb = $('#btnSound');
+    sb.className = 'ibtn' + (rec.sound ? '' : ' off');
+  }
+
+  function renderGate(){
+    var gate = $('#gate');
+    if(!s || s.over || s.phase !== 'inter'){ gate.className = ''; return; }
+    var n = s.wave + 1, info = E.waveInfo(n);
+    $('#gTitle').textContent = '第 ' + s.wave + ' 波 清空 ✓';
+    if(info.boss){
+      $('#gNext').innerHTML = '⚠ 下一波 · 第 <b>' + n + ' 波 BOSS</b>：高毒力病原团 HP <b>' + info.boss.hp + '</b>，还会每 ' + info.boss.mgap + ' 回合产 1 只小怪（HP ' + info.hp + '）';
+      gate.className = 'show boss';
+    } else {
+      $('#gNext').innerHTML = '下一波 · 第 <b>' + n + ' 波</b>：' + info.count + ' 只病原 × HP <b>' + info.hp + '</b>（约 ' + Math.round((info.count - 1) * info.gap * E.TICK_MS / 1000) + ' 秒出完）';
+      gate.className = 'show';
+    }
+  }
+
+  function render(){
+    if(!s) return;
+    $('#waveNum').textContent = s.wave;
+    $('#waveMax').textContent = s.endless ? '/∞' : ('/' + E.MAX_WAVE);
+    var tag = $('#phaseTag');
+    if(s.over){ tag.textContent = '结束'; tag.className = 'pause'; }
+    else if(paused){ tag.textContent = '已暂停'; tag.className = 'pause'; }
+    else if(s.phase === 'inter'){ tag.textContent = '结算 ' + Math.max(0, (E.INTER_MS - interAcc) / 1000).toFixed(1) + 's'; tag.className = 'inter'; }
+    else { tag.textContent = '进行中'; tag.className = ''; }
+    $('#loadNum').textContent = Math.ceil(E.loadOf(s));
+    $('#atpNum').textContent = s.atp;
+    $('#atpRate').textContent = '+' + (E.ATP_PER_TICK + (s.organs[0].alive ? 1 : 0));
+    renderOrgans();
+    renderInfl();
+    renderLanes();
+    renderCards();
+    renderActs();
+    renderGate();
+  }
+
+  // ---------- 横幅提示 ----------
+  function banner(html, kind, ms){
+    var el = $('#banner');
+    el.innerHTML = html;
+    el.className = 'show ' + (kind || 'info');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function(){ el.className = ''; }, ms || 1600);
+  }
+
+  function fmtTime(ms){
+    var t = Math.max(0, Math.floor(ms / 1000));
+    return Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2);
+  }
+
+  // ---------- 流程 ----------
+  function showScreen(id){
+    var list = document.querySelectorAll('.screen');
+    for(var i = 0; i < list.length; i++) list[i].classList.toggle('show', list[i].id === id);
+  }
+  function openOv(id){ $('#' + id).classList.add('show'); }
+  function closeOv(id){ $('#' + id).classList.remove('show'); }
+
+  function renderTitleRec(){
+    var parts = [];
+    if(rec.bestWave > 0) parts.push('最佳 第 <b>' + Math.min(rec.bestWave, E.MAX_WAVE) + '</b>/15 波');
+    else parts.push('还没开始过');
+    parts.push('通关 <b>' + rec.wins + '</b> 次');
+    parts.push('共 <b>' + rec.runs + '</b> 局');
+    if(rec.endlessBest > 0) parts.push('无尽最佳 第 <b>' + rec.endlessBest + '</b> 波');
+    $('#tRec').innerHTML = parts.join(' · ');
+    $('#btnSound2').textContent = '音效：' + (rec.sound ? '开' : '关');
+  }
+
+  function startRun(){
+    s = E.newRun();
+    sel = null; pickCell = null; paused = false;
+    waveAcc = -2500;   // 自定：开局给 4.5 秒（−2.5s 起步 + 2s 第一回合）的部署/阅读时间
+    interAcc = 0;
+    runT0 = performance.now();
+    view = 'game';
+    closeOv('ovRes'); closeOv('ovGuide'); closeOv('ovSci');
+    showScreen('scrGame');
+    render();
+    banner('第 1 波 · 点细胞卡 → 点亮起的格子部署', 'info', 3000);
+  }
+
+  function goTitle(){
+    view = 'title'; s = null; sel = null; pickCell = null; paused = false;
+    closeOv('ovRes');
+    showScreen('scrTitle');
+    renderTitleRec();
+  }
+
+  function doTick(){
+    if(!s || s.over) return;
+    var ctx = E.tick(s);
+    if(!ctx) return;
+    if(ctx.cleared) interAcc = 0;
+    render();
+    fireEvents(ctx);
+    if(s.over) endRun();
+  }
+
+  function fireEvents(ctx){
+    Sfx.tick();
+    if(ctx.storm){
+      banner('<b>⚡ 细胞因子风暴</b><span>清掉 ' + ctx.storm.killed + ' 只病原 · 全器官 −35 HP · 炎症→45 · 本波攻击 −50%</span>', 'storm', 3000);
+      Sfx.storm();
+      return;
+    }
+    if(ctx.organsDead.length){
+      banner('⚠ ' + ctx.organsDead.join('、') + ' 衰竭 —— 被动失效', 'warn', 2200);
+      Sfx.organ();
+      return;
+    }
+    if(ctx.cleared && !s.over){
+      banner('第 ' + s.wave + ' 波 清空 ✓', 'good', 1500);
+      Sfx.clear();
+      return;
+    }
+    if(ctx.organHit && Object.keys(ctx.organHit).length){ Sfx.organ(); }
+    if(ctx.kills){ Sfx.kill(); }
+    if(ctx.rested){ Sfx.rest(); }
+  }
+
+  function nextWave(){
+    if(!s || s.phase !== 'inter' || s.over) return;
+    var ok = E.advanceWave(s);
+    if(!ok) return;
+    waveAcc = 0; interAcc = 0; sel = null; pickCell = null;
+    render();
+    Sfx.wave();
+    banner('第 ' + s.wave + ' 波 来袭' + (s.waveInfo.boss ? ' ⚠ BOSS' : ''), s.waveInfo.boss ? 'warn' : 'info', 1400);
+  }
+
+  function endRun(){
+    paused = false; sel = null;
+    rec.runs++;
+    if(s.over === 'win') rec.wins++;
+    if(s.endless) rec.endlessBest = Math.max(rec.endlessBest, s.wave);
+    else rec.bestWave = Math.max(rec.bestWave, s.wave);
+    saveRec();
+
+    var elapsed = performance.now() - runT0;
+    var card = $('#resCard');
+    card.className = 'ov-card res ' + (s.over === 'win' ? 'win' : 'lose');
+    if(s.over === 'win'){
+      $('#resTitle').textContent = '✔ 炎症被摁住了';
+      $('#resSub').textContent = '15 波清空 —— 器官仍有残余功能，免疫系统守住了';
+      $('#btnEndless').classList.add('show');
+    } else {
+      $('#resTitle').textContent = '✖ 多器官衰竭';
+      $('#resSub').textContent = '倒在第 ' + s.wave + ' 波' + (s.endless ? '（无尽）' : '') + ' —— 免疫反应烧穿了预算';
+      $('#btnEndless').classList.remove('show');
+    }
+    $('#resStats').innerHTML =
+      '<div class="rs"><i>到达波数</i><b>' + s.wave + (s.endless ? '' : '/15') + '</b></div>' +
+      '<div class="rs"><i>触发风暴</i><b>' + s.stormCount + '</b></div>' +
+      '<div class="rs"><i>抗炎针</i><b>' + s.antiUsed + '/' + E.ANTI_USES + '</b></div>' +
+      '<div class="rs"><i>用时</i><b>' + fmtTime(elapsed) + '</b></div>';
+    var og = [];
+    for(var i = 0; i < s.organs.length; i++){
+      var o = s.organs[i];
+      og.push(o.name + ' <b>' + (o.alive ? Math.max(0, Math.round(o.hp)) : '失效') + '</b>');
+    }
+    $('#resOrgans').innerHTML = '器官状态：' + og.join(' · ') + ' ｜ 击杀病原 ' + s.kills;
+    openOv('ovRes');
+    if(s.over === 'win') Sfx.win(); else Sfx.lose();
+  }
+
+  // ---------- 交互 ----------
+  function shakeCard(id){
+    var el = document.querySelector('#cards .uc[data-u="' + id + '"]');
+    if(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+  }
+
+  function onCardClick(id){
+    if(view !== 'game' || !s || s.over) return;
+    if(s.resting){ banner('本回合已选择休息，无法召唤（再点一次「休息」可取消）', 'warn', 1500); Sfx.err(); return; }
+    var d = E.UNITS[id];
+    if(s.atp < d.cost){ banner('ATP 不足（需要 ' + d.cost + '，当前 ' + s.atp + '）', 'warn', 1300); shakeCard(id); Sfx.err(); return; }
+    if(E.emptyCells(s) <= 0){ banner('12 个格子都满了', 'warn', 1300); Sfx.err(); return; }
+    sel = (sel === id) ? null : id;
+    pickCell = null;
+    Sfx.tap();
+    render();
+  }
+
+  function onCellClick(lane, cell){
+    if(view !== 'game' || !s || s.over) return;
+    var occ = null;
+    for(var i = 0; i < s.units.length; i++) if(s.units[i].lane === lane && s.units[i].cell === cell) occ = s.units[i];
+    if(occ){
+      var ud = E.UNITS[occ.id];
+      var info = ud.name + '｜攻 ' + ud.atk + ' · 炎 ' + (ud.infl > 0 ? '+' : '') + ud.infl + '/回合｜' + ud.desc;
+      if(sel){ banner(info, 'info', 1900); pickCell = null; render(); return; }   // 正在部署时点到已占格：只看说明
+      if(pickCell && pickCell.lane === lane && pickCell.cell === cell){
+        var rr = E.recycle(s, lane, cell);
+        if(rr.ok){
+          Sfx.tap();
+          banner('♻ 已回收 ' + ud.name + '，返还 +' + rr.refund + ' ATP', 'info', 1500);
+        }
+        pickCell = null; sel = null;
+        render();
+        return;
+      }
+      pickCell = { lane: lane, cell: cell };
+      Sfx.tap();
+      banner(info + ' ｜ 再点一次回收（+ ' + Math.floor(ud.cost / 2) + ' ATP）', 'info', 2400);
+      render();
+      return;
+    }
+    if(!sel){ banner('先点下方一张细胞卡，再点格子部署（点已部署的细胞可查看 / 回收）', 'info', 1500); pickCell = null; return; }
+    var r = E.summon(s, sel, lane, cell);
+    if(r.ok){
+      Sfx.summon();
+      pickCell = null;
+      var cost = E.UNITS[sel].cost;
+      if(s.atp < cost || E.emptyCells(s) <= 0 || s.resting) sel = null;
+      render();
+    } else {
+      Sfx.err();
+      if(r.why === 'atp') banner('ATP 不足', 'warn', 1200);
+      else if(r.why === 'resting') banner('本回合休息中，不能召唤', 'warn', 1200);
+      else if(r.why === 'occupied') banner('这个格子已经有细胞了', 'warn', 1200);
+      render();
+    }
+  }
+
+  function onAnti(){
+    if(view !== 'game' || !s || s.over) return;
+    if(s.antiLeft <= 0){ banner('抗炎针已经用完了（每关 ' + E.ANTI_USES + ' 次）', 'warn', 1300); Sfx.err(); return; }
+    if(s.infl <= 0){ banner('炎症已经是 0，不用扎', 'info', 1200); Sfx.err(); return; }
+    var r = E.useAnti(s);
+    if(r.ok){
+      Sfx.anti();
+      banner('💉 抗炎针：炎症 ' + r.before + ' → ' + r.after + '（还剩 ' + s.antiLeft + ' 针）', 'good', 1500);
+      render();
+    }
+  }
+
+  function onRest(){
+    if(view !== 'game' || !s || s.over) return;
+    if(s.phase !== 'wave'){ banner('结算窗口里不用休息', 'info', 1200); return; }
+    var r = E.toggleRest(s);
+    if(r.ok){
+      if(r.resting){ sel = null; pickCell = null; Sfx.rest(); banner('本回合休息：不召唤，结算时 炎症 −10', 'info', 1500); }
+      render();
+    } else if(r.why === 'summoned'){
+      banner('本回合已经召唤过了，不能再休息', 'warn', 1400); Sfx.err();
+    }
+  }
+
+  function onOrganInfo(idx){
+    if(!s) return;
+    var o = s.organs[idx], def = E.ORGAN_DEFS[idx];
+    if(o.alive) banner(def.passive + '（HP ' + Math.max(0, Math.round(o.hp)) + '/' + o.max + '）', 'info', 1900);
+    else banner(def.name + ' 已衰竭失效 —— ' + def.passive.replace(def.name + '：', '') + ' 不再生效', 'warn', 1900);
+  }
+
+  function togglePause(){
+    if(view !== 'game' || !s || s.over) return;
+    paused = !paused;
+    render();
+    if(paused) banner('已暂停 · 可以慢慢部署，点 ▶ 继续', 'info', 1500);
+  }
+
+  function toggleSound(){
+    rec.sound = !rec.sound;
+    saveRec();
+    $('#btnSound2').textContent = '音效：' + (rec.sound ? '开' : '关');
+    if(view === 'game' && s) renderActs();   // 标题页没有进行中的对局，不渲染战斗页按钮
+  }
+
+  function onReset(){
+    var now = Date.now();
+    if(resetArm && now < resetArm){   // 3 秒内再点一次才清空
+      rec = Object.assign({}, DEFAULT_REC);
+      saveRec();
+      resetArm = 0;
+      $('#btnReset').textContent = '重置存档';
+      renderTitleRec();
+      return;
+    }
+    resetArm = now + 3000;
+    $('#btnReset').textContent = '再点一次确认清空';
+    setTimeout(function(){
+      if(resetArm && Date.now() >= resetArm){ resetArm = 0; $('#btnReset').textContent = '重置存档'; }
+    }, 3100);
+  }
+
+  // ---------- 主循环 ----------
+  function loop(now){
+    var dt = Math.min(120, now - lastNow);
+    lastNow = now;
+    if(view === 'game' && s && !s.over && !paused){
+      if(s.phase === 'wave'){
+        waveAcc += dt;
+        var p = Math.max(0, Math.min(1, waveAcc / E.TICK_MS));
+        $('#tickbar').className = '';
+        $('#tickbar').firstElementChild.style.width = (p * 100) + '%';
+        if(waveAcc >= E.TICK_MS){ waveAcc -= E.TICK_MS; doTick(); }
+      } else if(s.phase === 'inter'){
+        interAcc += dt;
+        $('#tickbar').className = 'inter';
+        $('#tickbar').firstElementChild.style.width = Math.min(100, interAcc / E.INTER_MS * 100) + '%';
+        $('#gCd').textContent = Math.max(0, (E.INTER_MS - interAcc) / 1000).toFixed(1) + 's 后自动开战（也可提前点上面按钮）';
+        var tag = $('#phaseTag');
+        if(tag) tag.textContent = '结算 ' + Math.max(0, (E.INTER_MS - interAcc) / 1000).toFixed(1) + 's';
+        if(interAcc >= E.INTER_MS){ interAcc = 0; nextWave(); }
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- 事件绑定 ----------
+  $('#btnStart').addEventListener('click', function(){ Sfx.tap(); startRun(); });
+  $('#btnGuide').addEventListener('click', function(){ openOv('ovGuide'); });
+  $('#btnSci').addEventListener('click', function(){ openOv('ovSci'); });
+  $('#btnSound2').addEventListener('click', toggleSound);
+  $('#btnReset').addEventListener('click', onReset);
+
+  var closers = document.querySelectorAll('.ov-x');
+  for(var ci = 0; ci < closers.length; ci++){
+    closers[ci].addEventListener('click', function(){ closeOv(this.getAttribute('data-close')); });
+  }
+  var ovs = document.querySelectorAll('.ov');
+  for(var oi = 0; oi < ovs.length; oi++){
+    ovs[oi].addEventListener('click', function(e){ if(e.target === this && this.id !== 'ovRes') closeOv(this.id); });
+  }
+
+  $('#cards').addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('.uc') : null;
+    if(!btn) return;
+    if(btn.id === 'btnAnti'){ onAnti(); return; }
+    var id = btn.getAttribute('data-u');
+    if(id) onCardClick(id);
+  });
+  $('#lanes').addEventListener('click', function(e){
+    var cell = e.target.closest ? e.target.closest('.cell') : null;
+    if(cell){ onCellClick(+cell.getAttribute('data-lane'), +cell.getAttribute('data-cell')); return; }
+    var org = e.target.closest ? e.target.closest('.organ') : null;
+    if(org) onOrganInfo(+org.getAttribute('data-o'));
+  });
+  $('#topbar').addEventListener('click', function(e){
+    var c = e.target.closest ? e.target.closest('.oc') : null;
+    if(c) onOrganInfo(+c.getAttribute('data-o'));
+  });
+  $('#btnRest').addEventListener('click', onRest);
+  $('#btnPause').addEventListener('click', togglePause);
+  $('#btnSound').addEventListener('click', toggleSound);
+  $('#btnGo').addEventListener('click', function(){ if(view === 'game' && s && s.phase === 'inter' && !s.over){ Sfx.tap(); interAcc = E.INTER_MS; } });
+
+  $('#btnAgain').addEventListener('click', function(){ Sfx.tap(); startRun(); });
+  $('#btnTitle').addEventListener('click', function(){ Sfx.tap(); goTitle(); });
+  $('#btnEndless').addEventListener('click', function(){
+    if(!s || s.over !== 'win') return;
+    if(E.continueEndless(s)){
+      closeOv('ovRes');
+      sel = null; pickCell = null; paused = false; waveAcc = 0; interAcc = 0;
+      render();
+      banner('⚡ 无尽模式开启 · 第 ' + s.wave + ' 波', 'info', 1700);
+      Sfx.wave();
+    }
+  });
+
+  // 调试 / 自动化测试钩子
+  window.__G = {
+    get state(){ return s; },
+    get sel(){ return sel; },
+    get pick(){ return pickCell; },
+    E: E,
+    startRun: startRun,
+    goTitle: goTitle,
+    doTick: doTick,
+    nextWave: nextWave,
+    forceInterEnd: function(){ if(s && s.phase === 'inter' && !s.over){ interAcc = E.INTER_MS; nextWave(); } },
+    setPaused: function(v){ paused = !!v; render(); },
+    selCard: onCardClick, cellClick: onCellClick, anti: onAnti, rest: onRest
+  };
+
+  // ---------- 启动 ----------
+  Sfx.setOn(rec.sound);
+  renderTitleRec();
+  lastNow = performance.now();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

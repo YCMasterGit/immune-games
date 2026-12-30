@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#E8F0F6">
+<title>器官前线 · 六边形回合战棋</title>
+<style>
+:root{
+  --bg:#E8F0F6; --panel:#F7FAFC; --ink:#143B63; --sub:#5B7C9B;
+  --line:#1D4E89; --line-soft:#B9CEDF; --amber:#E07B00; --amber-dk:#9A5200;
+  --good:#1F8A70; --bad:#C44536; --bluefill:#DCEAF8;
+  --mark:#0F766E; --virus:#5B3FA0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;background:#D6E3EE;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  overflow:hidden;overscroll-behavior:none}
+button{font-family:inherit}
+#app{position:relative;max-width:480px;height:100vh;height:100dvh;margin:0 auto;overflow:hidden;
+  background-color:var(--bg);
+  background-image:linear-gradient(rgba(29,78,137,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(29,78,137,.06) 1px,transparent 1px);
+  background-size:18px 18px;
+  box-shadow:0 0 0 1px #C3D5E4,0 8px 30px rgba(20,59,99,.14)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.show{display:flex}
+
+/* ---------- 标题页 ---------- */
+#scr-title{align-items:center;justify-content:center;padding:24px 22px 30px;text-align:center;overflow-y:auto}
+.t-emblem{width:118px;height:118px;margin-bottom:6px;flex:none}
+.t-kicker{font-size:11.5px;letter-spacing:2.5px;color:var(--sub);font-weight:700;margin-bottom:4px}
+.t-title{margin:0;font-size:46px;line-height:1.1;font-weight:900;letter-spacing:8px;color:var(--ink);text-indent:8px;text-shadow:0 2px 0 rgba(255,255,255,.8)}
+.t-rule{width:74px;height:3px;background:var(--line);border-radius:2px;margin:10px auto 10px}
+.t-sub{font-size:13px;line-height:1.75;color:#35597C;margin:0 0 22px;max-width:310px}
+.t-sub b{color:var(--ink)}
+.t-btns{display:flex;flex-direction:column;gap:11px;width:min(100%,250px)}
+.btn{height:48px;border-radius:10px;font-size:16px;font-weight:800;letter-spacing:1px;cursor:pointer;padding:0 14px;display:flex;align-items:center;justify-content:center}
+.btn.primary{background:var(--line);color:#fff;border:none;box-shadow:0 3px 0 #12345F}
+.btn.primary:active{transform:translateY(2px);box-shadow:0 1px 0 #12345F}
+.btn.ghost{background:rgba(247,250,252,.88);color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:active{background:#EAF2FA}
+.btn[hidden]{display:none}
+.t-record{margin-top:16px;font-size:11.5px;color:var(--sub);line-height:1.6}
+.t-foot{position:absolute;left:14px;bottom:12px;font-size:10px;color:#7A96AE;letter-spacing:.5px}
+.ver{position:absolute;right:12px;bottom:10px;font:700 12px/1 Consolas,Menlo,monospace;color:#48698A;
+  border:1px solid var(--line-soft);background:rgba(247,250,252,.9);padding:4px 8px;border-radius:6px;letter-spacing:.4px}
+
+/* ---------- 战斗页 ---------- */
+#hud{padding:6px 8px 5px;display:flex;flex-direction:column;gap:4px;background:rgba(247,250,252,.9);border-bottom:1px solid #C3D5E4;flex:none}
+.hud-row1{display:flex;align-items:center;gap:4px;height:40px}
+.chip{display:flex;align-items:center;gap:3px;height:28px;padding:0 5px;border:1px solid var(--line-soft);border-radius:6px;background:#fff;font-size:11px;white-space:nowrap;flex:none}
+.chip .k{color:var(--sub);font-size:10px;font-weight:600}
+.chip b{font:700 14px/1 Consolas,Menlo,monospace;color:var(--ink)}
+.chip.atp{background:#EFF6FF;border-color:#8FB3D6}
+.chip.atp b{color:#0D5E86}
+.pip{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line);display:inline-block;margin-right:1.5px}
+.pip.on{background:var(--line)}
+#ap-pips{display:flex;align-items:center}
+.icon-btn{margin-left:auto;width:44px;height:44px;flex:none;border:1px solid var(--line-soft);background:#fff;border-radius:9px;font-size:21px;line-height:1;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.icon-btn:active{background:#EAF2FA}
+.organs{display:flex;gap:3px}
+.organ-chip{flex:1;min-width:0;border:1px solid var(--line-soft);border-radius:6px;background:#fff;padding:2px 4px 3px}
+.otop{display:flex;justify-content:space-between;align-items:baseline;gap:2px;line-height:1.15}
+.oname{font-size:9.5px;font-weight:700;color:#3B5F82;white-space:nowrap}
+.opara{font-style:normal;display:inline-block;margin-left:2px;background:#5B3FA0;color:#fff;font-size:7.5px;line-height:1;padding:1px 2px;border-radius:3px;vertical-align:1px}
+.ohp{font:700 10.5px/1 Consolas,Menlo,monospace;color:var(--ink)}
+.obar{height:4px;border-radius:2px;background:#DCE7F0;overflow:hidden;margin-top:2px}
+.obar i{display:block;height:100%;border-radius:2px;background:#1D6FB8;transition:width .2s}
+.organ-chip.mid .obar i{background:#D98A1C}
+.organ-chip.mid .ohp{color:#A8620B}
+.organ-chip.low .obar i{background:var(--bad)}
+.organ-chip.low .ohp{color:var(--bad)}
+.organ-chip.dead{opacity:.55;background:#EEF2F5}
+.organ-chip.dead .oname{text-decoration:line-through}
+.organ-chip.dead .ohp{color:#8A98A5}
+
+#board-area{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:5px 8px 2px}
+#board-wrap{position:relative;width:100%;max-width:min(100%,calc((100vh - 240px) * 0.8923));max-width:min(100%,calc((100dvh - 240px) * 0.8923));aspect-ratio:169.545/190}
+#board{display:block;width:100%;height:auto;aspect-ratio:169.545/190;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  background-color:#F2F8FC;border:1px solid #B9CEDF;border-radius:12px;
+  background-image:linear-gradient(rgba(29,78,137,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(29,78,137,.045) 1px,transparent 1px);
+  background-size:12px 12px;box-shadow:0 2px 0 rgba(255,255,255,.8) inset,0 3px 10px rgba(20,59,99,.07)}
+#float-layer{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:5}
+.float-txt{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:15px;white-space:nowrap;
+  animation:floatUp .9s ease-out forwards;text-shadow:0 1px 0 #fff,0 0 5px #fff}
+.float-txt.hit{color:#B45309}
+.float-txt.kill{color:#143B63;font-size:17px}
+.float-txt.good{color:#1F8A70}
+.float-txt.mark{color:#0F766E;font-size:14px}
+.float-txt.bad{color:#C44536;font-size:16px}
+.float-txt.warn{color:#B45309;font-size:13px}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.08)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
+
+/* SVG 棋盘 */
+#board text{font-family:inherit}
+.cell{fill:#FBFDFE;stroke:#86A9C7;stroke-width:.5}
+.cell.organ{stroke:#1D4E89;stroke-width:.55}
+.cell.organ-heart{fill:#D5E4F7}
+.cell.organ-llung,.cell.organ-rlung{fill:#D6EBEF}
+.cell.organ-liver{fill:#E3E9D8}
+.cell.organ-kidney{fill:#E5DDF3}
+.inf-ov{fill:url(#hatchAmber);stroke:#D98A1C;stroke-width:.65;pointer-events:none}
+.org-lb{fill:#17406B;font-weight:700;pointer-events:none}
+.org-lb.infected{fill:#8A4A00}
+.ov{pointer-events:none}
+.ov-move{fill:rgba(29,111,184,.26);stroke:#1D6FB8;stroke-width:.8}
+.ov-atk{fill:rgba(196,69,54,.14);stroke:#C44536;stroke-width:.9}
+.ov-clean{fill:rgba(31,138,112,.2);stroke:#1F8A70;stroke-width:.9}
+.ov-mark{fill:rgba(15,118,110,.16);stroke:#0F766E;stroke-width:.9;stroke-dasharray:1.8 1}
+.ov-purge{fill:rgba(31,138,112,.24);stroke:#0F766E;stroke-width:1.1}
+.ov-deploy{fill:rgba(29,78,137,.13);stroke:#1D4E89;stroke-width:.7;stroke-dasharray:1.6 1.1}
+.ov-sel{fill:none;stroke:#0F2E52;stroke-width:1.3}
+.ov-intent{fill:rgba(224,123,0,.10);stroke:#E07B00;stroke-width:.8;stroke-dasharray:1.5 1.1}
+.ov-intent-atk{fill:rgba(196,69,54,.10);stroke:#C44536;stroke-width:.9;stroke-dasharray:1.5 1.1}
+.ov-intent-para{fill:rgba(91,63,160,.14);stroke:#5B3FA0;stroke-width:.85;stroke-dasharray:1.5 1.1}
+.cost{font-size:3.5px;font-weight:800;fill:#0F3D6B;pointer-events:none}
+.plus{font-size:6.2px;font-weight:800;fill:#1D4E89;pointer-events:none}
+.i-arrow{stroke:#E07B00;stroke-width:1.5;opacity:.55;pointer-events:none}
+.i-arrow.atk{stroke:#C44536}
+.i-arrow.para{stroke:#5B3FA0}
+.ib-bg{fill:#FFF4E2;stroke:#E07B00;stroke-width:.35}
+.ib-bg.atk{fill:#FDECEA;stroke:#C44536}
+.ib-bg.para{fill:#EFE9FB;stroke:#5B3FA0}
+.ib-bg.mut{fill:#FBE3DF;stroke:#C44536}
+.ib-tx{font-size:3.3px;font-weight:800;fill:#9A5200;pointer-events:none}
+.ib-tx.atk{fill:#A33024}
+.ib-tx.para{fill:#452E86}
+.ib-tx.mut{fill:#9A3A2D}
+.unit{cursor:pointer}
+.u-shape{stroke-linejoin:round}
+.unit-neut .u-shape{fill:#E4EFFA;stroke:#1D4E89;stroke-width:1.6}
+.unit-mac .u-shape{fill:#1D4E89;stroke:#0F2E52;stroke-width:.8}
+.unit-nk .u-shape{fill:#DDF3EC;stroke:#1F8A70;stroke-width:1.1}
+.unit-dend .u-shape{fill:#D8EEF5;stroke:#146C86;stroke-width:1.1}
+.unit-bcell .u-shape{fill:#E9E2F8;stroke:#5B3FA0;stroke-width:1.1}
+.unit-tcell .u-shape{fill:#0F766E;stroke:#0A4F4A;stroke-width:.9}
+.u-ring{fill:none;stroke:rgba(255,255,255,.35);stroke-width:.5;pointer-events:none}
+.e-shape{fill:#F6B042;stroke:#9A5200;stroke-width:.5;stroke-linejoin:round}
+.e-core{fill:#FFF3D6;opacity:.92}
+.enemy-virus .e-shape{fill:#C9B8EF;stroke:#5B3FA0;stroke-width:.55}
+.enemy-virus .e-core{fill:#F3EEFC}
+.enemy-virus .e-txt{fill:#3A2570;font-size:4.4px}
+.enemy-virus .hp-fill.e{fill:#6D4AC4}
+.enemy-cancer .e-shape{fill:#E9988A;stroke:#8C2F24;stroke-width:.55}
+.enemy-cancer .e-core{fill:#FCEDE8}
+.enemy-cancer .e-txt{fill:#6B1F14}
+.enemy-cancer .hp-fill.e{fill:#C44536}
+.mark-ring{fill:none;stroke:#0F766E;stroke-width:.85;stroke-dasharray:2 .9;pointer-events:none}
+.mk-bg{fill:#0F766E;pointer-events:none}
+.mk-tx{font-size:3.4px;font-weight:800;fill:#fff;pointer-events:none}
+.high-ring{fill:none;stroke:#C44536;stroke-width:.95;stroke-dasharray:1.4 .9;pointer-events:none}
+.hg-bg{fill:#C44536;pointer-events:none}
+.hg-tx{font-size:2.9px;font-weight:800;fill:#fff;pointer-events:none}
+.para-ring{fill:none;stroke:#5B3FA0;stroke-width:.95;stroke-dasharray:.7 1.3;pointer-events:none}
+.u-txt{font-size:5.4px;font-weight:800;fill:#143B63;pointer-events:none}
+.unit-mac .u-txt{fill:#fff;font-size:5.2px}
+.unit-nk .u-txt{fill:#145B49;font-size:4.8px}
+.unit-dend .u-txt{fill:#0E4A5C;font-size:5px}
+.unit-bcell .u-txt{fill:#3F2A78;font-size:5px}
+.unit-tcell .u-txt{fill:#fff;font-size:5px}
+.e-txt{font-size:4.6px;font-weight:800;fill:#6B3400;pointer-events:none}
+.hp-bg{fill:#fff;stroke:#143B63;stroke-width:.3}
+.hp-fill{fill:#1D6FB8}
+.hp-fill.e{fill:#E07B00}
+.life-bg{fill:#fff;stroke:#1D4E89;stroke-width:.5}
+.life-txt{font-size:3.3px;font-weight:800;fill:#143B63;pointer-events:none}
+.unit.selected .u-shape{filter:drop-shadow(0 0 1.6px rgba(224,123,0,.95))}
+.unit.selected .u-shape{stroke-width:2}
+.unit-hit{fill:rgba(0,0,0,0);pointer-events:all}
+
+#bottom{padding:4px 8px calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;background:rgba(247,250,252,.92);border-top:1px solid #C3D5E4;flex:none}
+#hint{font-size:11px;line-height:16px;height:16px;color:#3B5F82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#action-row{display:flex;align-items:stretch;gap:4px;height:46px}
+.tipcard{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:11.5px;color:#3B5F82;background:#fff;border:1px dashed #9FBBD3;border-radius:8px;padding:0 8px;line-height:1.35;overflow:hidden}
+.tip-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--line)}
+.sel-head{flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #9FBBD3;border-radius:8px;padding:0 5px;overflow:hidden}
+.ico{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;line-height:1}
+.ico.neut{background:#E4EFFA;border:2px solid #1D4E89;border-radius:7px;color:#143B63}
+.ico.mac{background:#1D4E89;border-radius:50%;color:#fff}
+.ico.nk{background:#DDF3EC;border:2px solid #1F8A70;border-radius:5px;color:#145B49}
+.ico.dend{background:#D8EEF5;border:2px solid #146C86;border-radius:5px;color:#0E4A5C}
+.ico.bcell{background:#E9E2F8;border:2px solid #5B3FA0;border-radius:5px;color:#3F2A78}
+.ico.tcell{background:#0F766E;border-radius:6px;color:#fff}
+.sel-txt{min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.sel-txt b{font-size:11.5px;white-space:nowrap;color:#143B63;overflow:hidden;text-overflow:ellipsis}
+.sel-txt small{font-size:8.8px;color:#5B7C9B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act{flex:none;width:44px;border:1px solid var(--line-soft);background:#fff;border-radius:8px;color:var(--ink);font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;cursor:pointer;padding:0}
+.act small{font-size:8px;font-weight:700;color:#5B7C9B}
+.act.on{background:var(--line);color:#fff;border-color:#143B63}
+.act.on small{color:#CFE0F2}
+.act:disabled{opacity:.36;cursor:default}
+.act.cancel{color:#5B7C9B;font-size:14px}
+.act:active:not(:disabled){background:#EAF2FA}
+.act.on:active{background:#173F70}
+#bottom-row{display:flex;gap:6px;height:56px}
+#btn-summon{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:9px;background:#fff;display:flex;align-items:center;gap:6px;padding:0 7px;cursor:pointer;color:var(--ink);text-align:left}
+#btn-summon:active{background:#EAF2FA}
+#btn-summon.active{border-color:#E07B00;box-shadow:0 0 0 2px rgba(224,123,0,.22);background:#FFF9F0}
+#btn-summon:disabled{opacity:.45}
+.sum-icos{display:flex;gap:2px;flex:none}
+.si{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:10px;line-height:1;border:1.5px solid transparent}
+.si.neut{background:#E4EFFA;border-color:#1D4E89;color:#143B63;border-radius:7px 7px 7px 2px}
+.si.mac{background:#1D4E89;color:#fff;border-radius:50%}
+.si.nk{background:#DDF3EC;border-color:#1F8A70;color:#145B49}
+.si.dend{background:#D8EEF5;border-color:#146C86;color:#0E4A5C}
+.si.bcell{background:#E9E2F8;border-color:#5B3FA0;color:#3F2A78}
+.si.tcell{background:#0F766E;border-color:#0A4F4A;color:#fff}
+.sum-txt{min-width:0;display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.sum-txt b{font-size:12.5px;white-space:nowrap}
+.sum-txt small{font-size:8.4px;color:#5B7C9B;white-space:nowrap}
+#btn-end{flex:none;width:80px;border:none;border-radius:9px;background:var(--line);color:#fff;font-weight:800;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;box-shadow:0 2px 0 #12345F;cursor:pointer;padding:0}
+#btn-end small{font-size:8.5px;font-weight:600;opacity:.78}
+#btn-end:active{transform:translateY(1px);box-shadow:none}
+#btn-end:disabled{opacity:.5}
+#btn-end.ready{animation:endPulse 1.4s ease-in-out infinite}
+@keyframes endPulse{0%,100%{box-shadow:0 2px 0 #12345F}50%{box-shadow:0 2px 0 #12345F,0 0 0 4px rgba(224,123,0,.32)}}
+
+/* 召唤面板 */
+.unit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ucard{display:flex;align-items:flex-start;gap:6px;text-align:left;border:1.5px solid #9FBBD3;border-radius:10px;background:#fff;padding:7px 7px 8px;cursor:pointer;min-height:80px;color:var(--ink)}
+.ucard:active{background:#F1F7FD}
+.ucard.disabled{opacity:.45}
+.ucard .ico{width:22px;height:22px;font-size:11px}
+.uc-body{min-width:0;display:flex;flex-direction:column;gap:2px;flex:1}
+.uc-top{display:flex;align-items:baseline;justify-content:space-between;gap:3px}
+.uc-top b{font-size:11.5px;color:#143B63;white-space:nowrap}
+.uc-cost{font-style:normal;font-weight:800;font-size:9px;color:#0D5E86;background:#EFF6FF;border:1px solid #8FB3D6;border-radius:5px;padding:1px 3px;white-space:nowrap;flex:none}
+.uc-stats{font-size:9.2px;color:#5B7C9B;white-space:nowrap}
+.uc-tr{font-size:9.6px;line-height:1.35;color:#2C4E6E}
+.uc-note{font-size:9px;color:#A33024;font-weight:700;line-height:1.3}
+.sum-tip{font-size:11px;line-height:1.6;color:#2C4E6E;margin:4px 0 0}
+.sum-tip b{font-family:Consolas,Menlo,monospace;color:#143B63}
+
+/* 提示条 */
+#toast{position:absolute;left:50%;bottom:148px;transform:translateX(-50%);background:rgba(20,59,99,.94);color:#fff;font-size:12px;padding:7px 13px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .18s;z-index:20;max-width:88%;text-align:center;line-height:1.45}
+#toast.show{opacity:1}
+
+/* 弹层 */
+.overlay{position:absolute;inset:0;background:rgba(15,40,66,.48);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+.overlay.show{display:flex}
+.sheet{width:100%;max-width:420px;max-height:90%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#F8FBFD;border:1.5px solid var(--line);border-radius:14px;padding:14px 14px 16px;box-shadow:0 12px 32px rgba(9,30,52,.38);position:relative}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.sheet h2{margin:0;font-size:19px;letter-spacing:1px}
+.sheet h3{margin:13px 0 5px;font-size:13.5px;color:#0F3D6B;border-left:4px solid var(--line);padding-left:7px;line-height:1.2}
+.sheet p{margin:4px 0;font-size:12px;line-height:1.65;color:#2C4E6E}
+.sheet p.warn{color:#9A3A2D;font-weight:600}
+.sheet ul{margin:4px 0;padding-left:17px}
+.sheet li{font-size:12px;line-height:1.65;color:#2C4E6E;margin:2px 0}
+.x-btn{flex:none;width:44px;height:44px;border-radius:9px;border:1px solid var(--line-soft);background:#fff;color:var(--ink);font-size:17px;cursor:pointer;padding:0}
+.g-tbl{width:100%;border-collapse:collapse;margin:4px 0;font-size:11.5px;line-height:1.45}
+.g-tbl th{background:#E4EEF7;color:#17406B;text-align:left;font-weight:700;padding:5px 6px;border:1px solid #C3D5E4}
+.g-tbl td{padding:5px 6px;border:1px solid #D3E0EB;color:#2C4E6E;vertical-align:top;background:#fff}
+.g-tbl td b{color:#143B63}
+.sheet-actions{margin-top:14px;display:flex;justify-content:center}
+.btn-ghost{height:44px;padding:0 16px;border-radius:9px;border:1.5px solid #C44536;background:#fff;color:#A33024;font-size:12.5px;font-weight:700;cursor:pointer}
+
+.menu-list{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+.menu-btn{height:48px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;padding:0 12px}
+.menu-btn.main{background:var(--line);color:#fff;border-color:var(--line)}
+.menu-btn:active{background:#EAF2FA}
+.menu-btn.main:active{background:#173F70}
+.menu-ver{margin-top:12px;text-align:center;font-size:11px;color:var(--sub)}
+.menu-ver b{font-family:Consolas,Menlo,monospace}
+
+#ov-end .sheet{text-align:center;border-width:2px}
+#end-kicker{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:3px;padding:3px 12px;border-radius:20px;background:#E4EEF7;color:#17406B}
+#ov-end.win #end-kicker{background:#DDF3EC;color:#156B58}
+#ov-end.lose #end-kicker{background:#FBE3DF;color:#9A3A2D}
+#end-title{margin:7px 0 2px;font-size:26px;letter-spacing:2px}
+#end-note{margin:0 0 10px;font-size:12px;color:#4A6C8C}
+#end-stats{text-align:left;background:#fff;border:1px solid #C9D9E6;border-radius:10px;padding:8px 10px;margin-bottom:12px}
+.es-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.es-cell{background:#EFF5FA;border-radius:7px;padding:5px 4px;text-align:center}
+.es-cell b{display:block;font:800 17px/1.2 Consolas,Menlo,monospace;color:#143B63}
+.es-cell span{font-size:10px;color:var(--sub)}
+.es-org{display:flex;gap:4px}
+.es-org .organ-chip{flex:1}
+.end-btns{display:flex;flex-direction:column;gap:9px}
+.end-btns .btn{width:100%}
+/* 关卡选择 */
+.lv-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.lv-card{display:flex;align-items:flex-start;gap:8px;text-align:left;border:1.5px solid #9FBBD3;border-radius:10px;background:#fff;padding:8px 9px;cursor:pointer;color:var(--ink);font-family:inherit;width:100%}
+.lv-card:active{background:#F1F7FD}
+.lv-card.cleared{border-color:#1F8A70;background:#F4FBF8}
+.lv-card.locked{opacity:.55;cursor:default;background:#F1F4F7}
+.lv-no{flex:none;width:26px;height:26px;border-radius:8px;background:var(--line);color:#fff;font:800 14px/26px Consolas,Menlo,monospace;text-align:center}
+.lv-card.cleared .lv-no{background:var(--good)}
+.lv-card.locked .lv-no{background:#8FA3B5}
+.lv-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.lv-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.lv-top b{font-size:12.5px;white-space:nowrap}
+.lv-state{flex:none;font-style:normal;font-weight:800;font-size:9.5px;color:#0D5E86;background:#EFF6FF;border:1px solid #8FB3D6;border-radius:5px;padding:1px 4px;white-space:nowrap}
+.lv-card.cleared .lv-state{color:#156B58;background:#E4F6EF;border-color:#7CC4AE}
+.lv-card.locked .lv-state{color:#8A4A00;background:#FFF4E2;border-color:#E0B073}
+.lv-meta{font-size:9.8px;color:#5B7C9B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv-brief{font-size:10.4px;line-height:1.4;color:#2C4E6E}
+.lv-lock{font-size:9.5px;color:#A33024;font-weight:700}
+/* 关卡名小标 / 器官被动 / 召唤折扣 */
+#board-area{position:relative}
+#lv-tag{position:absolute;left:0;right:0;top:5px;text-align:center;font-size:10.5px;font-weight:700;letter-spacing:1.5px;color:#4A6C8C;pointer-events:none;white-space:nowrap}
+.organ-chip{cursor:pointer}
+.uc-cost.disc{color:#156B58;background:#E4F6EF;border-color:#7CC4AE}
+.uc-cost i{font-style:normal;font-weight:800;font-size:8px;color:#156B58;margin-left:2px}
+.ib-bg.good{fill:#E4F6EF;stroke:#1F8A70}
+.ib-tx.good{fill:#156B58}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 标题页 ============ -->
+  <section id="scr-title" class="screen show">
+    <svg class="t-emblem" viewBox="0 0 120 120" aria-hidden="true">
+      <polygon points="60,6 106.8,33 106.8,87 60,114 13.2,87 13.2,33" fill="rgba(247,250,252,.75)" stroke="#1D4E89" stroke-width="2.6" stroke-linejoin="round"/>
+      <polygon points="60,18 96,39 96,81 60,102 24,81 24,39" fill="none" stroke="#9FBBD3" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <polyline points="30,62 42,62 47,48 53,76 59,55 64,62 90,62" fill="none" stroke="#1D4E89" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="42" cy="38" r="6.5" fill="#E4EFFA" stroke="#1D4E89" stroke-width="2"/>
+      <polygon points="77,30 80,35 85.6,35.8 81.5,39.8 82.6,45.4 77,42.6 71.4,45.4 72.5,39.8 68.4,35.8 74,35" fill="#F6B042" stroke="#9A5200" stroke-width="1"/>
+    </svg>
+    <div class="t-kicker">六边形回合战棋 · 免疫防线</div>
+    <h1 class="t-title">器官前线</h1>
+    <div class="t-rule"></div>
+    <p class="t-sub">看得见下一步，算得清代价。<br><b>5 关</b> 战役 · <b>9×12</b> 棋盘 · 每回合 <b>3 AP</b> · <b>6</b> 种免疫细胞 · <b>5</b> 个器官被动</p>
+    <div class="t-btns">
+      <button id="btn-start" class="btn primary">开始战斗</button>
+      <button id="btn-continue" class="btn ghost" hidden>继续上次战斗</button>
+      <button id="btn-guide-title" class="btn ghost">玩法与科普</button>
+    </div>
+    <div id="title-record" class="t-record">已通关 0 次 · 最佳 — 回合</div>
+    <div class="t-foot">单文件离线 · 5 关战役 · 6 细胞 / 3 病原 / 5 器官被动</div>
+    <div id="ver-title" class="ver">v0.2-v1</div>
+  </section>
+
+  <!-- ============ 战斗页 ============ -->
+  <section id="scr-game" class="screen">
+    <header id="hud">
+      <div class="hud-row1">
+        <div class="chip"><span class="k">回合</span><b id="hud-turn">1</b></div>
+        <div class="chip"><span class="k">AP</span><span id="ap-pips"></span></div>
+        <div class="chip atp"><span class="k">ATP</span><b id="hud-atp">4</b></div>
+        <div class="chip"><span class="k">病原</span><b id="hud-enemies">0</b></div>
+        <div class="chip"><span class="k">感染</span><b id="hud-inf">0/6</b></div>
+        <button id="btn-menu" class="icon-btn" aria-label="菜单">≡</button>
+      </div>
+      <div class="organs" id="organ-chips"></div>
+    </header>
+
+    <div id="board-area">
+      <div id="lv-tag">第 1 关 · 局部感染</div>
+      <div id="board-wrap">
+        <svg id="board" viewBox="-2.5 -2.5 169.545 190" xmlns="http://www.w3.org/2000/svg" aria-label="9×12 六边形棋盘"></svg>
+        <div id="float-layer"></div>
+      </div>
+    </div>
+
+    <footer id="bottom">
+      <div id="hint"></div>
+      <div id="action-row"></div>
+      <div id="bottom-row">
+        <button id="btn-summon" aria-label="召唤细胞">
+          <span class="sum-icos"><i class="si neut">中</i><i class="si mac">巨</i><i class="si nk">杀</i><i class="si dend">树</i><i class="si bcell">B</i><i class="si tcell">T</i></span>
+          <span class="sum-txt"><b>召唤细胞</b><small>6 种 · 1AP + ATP</small></span>
+        </button>
+        <button id="btn-end">结束回合<small>敌方行动 ▶</small></button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ============ 弹层 ============ -->
+  <div class="overlay" id="ov-guide">
+    <div class="sheet" id="guide-sheet">
+      <div class="sheet-head"><h2>玩法与科普</h2><button class="x-btn" id="btn-guide-close" aria-label="关闭">✕</button></div>
+
+      <h3>你的目标</h3>
+      <p>你是免疫战术指挥官，棋盘就是人体组织。把<b>所有病原清空</b>，并且把<b>感染格清到 0</b>，就守住防线。</p>
+      <p class="warn">失败条件：5 个器官 HP 全部归零，或 12 个器官格全部被感染。</p>
+      <p>游戏共 <b>5 关</b>，通过一关解锁下一关：<b>第 1 关 · 局部感染</b>（病原总量 11，2 个感染格）→ <b>第 2 关 · 病毒来袭</b>（14，3 格，双病毒）→ <b>第 3 关 · 癌变</b>（17，4 格，双癌细胞）→ <b>第 4 关 · 多处感染</b>（20，4 格，5 只初始病原）→ <b>第 5 关 · 全面应答</b>（23，4 格，6 只初始病原）。</p>
+
+      <h3>器官被动（存活才生效，衰竭就失效）</h3>
+      <table class="g-tbl">
+        <tr><th>器官</th><th>被动</th><th>效果</th></tr>
+        <tr><td><b>心</b>（30 HP）</td><td>泵血</td><td>每回合开始额外 <b>+1 ATP</b>（变成 +3）</td></tr>
+        <tr><td><b>左肺</b>（20 HP）</td><td>氧合</td><td>每回合开始己方所有细胞回复 <b>2 HP</b>（不超上限）</td></tr>
+        <tr><td><b>右肺</b>（20 HP）</td><td>纤毛清除</td><td>每回合结束若感染格 ≥3，自动净化 1 个<b>非器官</b>感染格</td></tr>
+        <tr><td><b>肝</b>（20 HP）</td><td>代谢合成</td><td>每回合<b>第一次召唤</b>少花 1 ATP（最低 1，召唤面板会标「肝−1」）</td></tr>
+        <tr><td><b>肾</b>（20 HP）</td><td>滤过</td><td>器官受到的持续伤害各 <b>−1</b>：感染格 −2→−1、寄生病毒 −3→−2</td></tr>
+      </table>
+      <p>战斗中<b>点棋盘上方的器官小条</b>，可以查看该器官被动的说明与当前是否生效。</p>
+
+      <h3>每回合 3 AP 怎么花</h3>
+      <table class="g-tbl">
+        <tr><th>行动</th><th>花费</th><th>操作</th></tr>
+        <tr><td><b>移动</b></td><td>1 AP / 格</td><td>选中细胞 →「移动」→ 点高亮格（NK 细胞每回合免费走 2 格）</td></tr>
+        <tr><td><b>攻击</b></td><td>1 AP</td><td>选中细胞 →「攻击」→ 点红框里的病原（射程因细胞而异）</td></tr>
+        <tr><td><b>清创</b></td><td>2 AP<br>（T 细胞 1 AP）</td><td>选中站在感染格上、或与它相邻的细胞 →「清创」→ 点绿框感染格</td></tr>
+        <tr><td><b>呈递</b></td><td>1 AP</td><td>选中树突细胞 →「呈递」→ 点 3 格内紫框里的病原，打上 3 回合标记</td></tr>
+        <tr><td><b>清寄生</b></td><td>1 AP</td><td>选中 T 细胞（在被寄生器官格上或相邻）→「清寄」→ 点绿框里的被寄生格</td></tr>
+        <tr><td><b>召唤</b></td><td>1 AP + ATP</td><td>点左下「召唤细胞」→ 选一种细胞 → 点器官旁高亮空格部署</td></tr>
+        <tr><td><b>结束回合</b></td><td>不花 AP</td><td>敌方行动，然后 AP 回满、ATP +2、NK 免费移动重置</td></tr>
+      </table>
+
+      <h3>你的细胞（6 种，场上最多 5 个）</h3>
+      <table class="g-tbl">
+        <tr><th>单位</th><th>ATP</th><th>属性</th><th>特性</th></tr>
+        <tr><td><b>中性粒细胞</b></td><td>1</td><td>HP 8 · 攻 6 · 射 1</td><td>便宜；召唤当回合算起，第 3 回合结束时自毁</td></tr>
+        <tr><td><b>巨噬细胞</b></td><td>2</td><td>HP 20 · 攻 8 · 射 1</td><td>肉盾；击杀一只病原 +2 ATP</td></tr>
+        <tr><td><b>自然杀伤细胞</b></td><td>2</td><td>HP 12 · 攻 10 · 射 2</td><td>只打游离病原；每回合可免费移动至多 2 格（不花 AP）</td></tr>
+        <tr><td><b>树突细胞</b></td><td>2</td><td>HP 10 · 攻 2 · 射 1</td><td>呈递：1 AP 给 3 格内 1 只病原打标记，标记持续 3 回合</td></tr>
+        <tr><td><b>B 细胞</b></td><td>3</td><td>HP 14 · 攻 14 · 射 3</td><td>只打被标记的病原（远程）</td></tr>
+        <tr><td><b>T 细胞</b></td><td>3</td><td>HP 14 · 攻 22 · 射 1</td><td>只打被标记的病原；清创只花 1 AP；可「清寄生」</td></tr>
+      </table>
+      <p>ATP 开局 4，每回合 +2。部署点＝与任一器官格相邻的空格；免疫细胞可以走到器官格上驻守。</p>
+
+      <h3>标记系统 → 特异性杀伤</h3>
+      <ul>
+        <li><b>标记</b>只能由树突细胞「呈递」施加：目标在 3 格内、且不是寄生在器官里的病毒；持续 3 回合（右上角数字是剩余回合）。</li>
+        <li><b>B 细胞、T 细胞只打被标记的病原</b>——先呈递、再集火，这是高爆发的组合。</li>
+        <li><b>变异</b>：每 5 回合结束，随机 1 只游离病原升级为<b>高抗原型</b>（红色虚线环 +「高」）：HP 上限 +6，<b>未标记时任何细胞都打不到</b>，必须先让树突细胞标记。</li>
+      </ul>
+
+      <h3>3 种病原</h3>
+      <ul>
+        <li><b>细菌</b>（HP 10）：每回合朝最近器官走 1 格；与免疫细胞相邻就打细胞 −4，与器官相邻就打器官 −4；器官衰竭后不再吸引细菌。</li>
+        <li><b>病毒</b>（HP 8）：不分裂，每回合朝最近的活器官格走 1 格，钻进去就<b>寄生</b>（紫色虚线环）：普通攻击打不到，被寄生的器官每回合 −3 HP，必须由 T 细胞在器官格上或相邻处「清寄生」（1 AP）；免疫细胞站在器官格上时病毒钻不进去；器官衰竭时里面的病毒随之崩解。</li>
+        <li><b>癌细胞</b>（HP 30）：行动同细菌，但每回合 HP +2，越拖越硬。</li>
+      </ul>
+
+      <h3>感染格</h3>
+      <ul>
+        <li>每个<b>感染格</b>每回合产出 1 只细菌（本关病原总量 11 只＝开局 4 只＋感染格细菌配额 7 只，配额产完为止）；每个<b>偶数回合</b>，按顺序有 1 个感染格向相邻空格扩散 1 格，全场最多 6 个感染格。</li>
+        <li>被感染的<b>器官格</b>每回合让该器官 −2 HP；<b>清创</b>能同时消掉感染和它的产怪、扩散。</li>
+        <li>免疫细胞可以踩上感染格（方便贴脸清创），但不能停在病原身上；<b>部署</b>只能放在与器官相邻的空格。</li>
+        <li>棋盘上的<b>半透明箭头</b>就是敌方下一步：去哪一格、打谁、谁会被标记到期、哪只会变异，结束回合前全部看得到。</li>
+        <li>器官：心 30 HP；左肺 / 右肺 / 肝 / 肾各 20 HP。</li>
+      </ul>
+
+      <h3>科普对照</h3>
+      <table class="g-tbl">
+        <tr><th>游戏机制</th><th>现实对应</th></tr>
+        <tr><td>移动 / 趋化</td><td>免疫细胞沿趋化因子梯度移动，赶往感染灶</td></tr>
+        <tr><td>吞噬（巨噬击杀 +2 ATP）</td><td>巨噬细胞吞噬病原并清理残骸，是持续作战的主力</td></tr>
+        <tr><td>中性粒细胞 3 回合自毁</td><td>中性粒细胞是急性炎症第一响应者，寿命短，完成任务后凋亡</td></tr>
+        <tr><td>树突细胞呈递 / 标记</td><td>树突细胞摄取抗原后呈递给 T 细胞，是连接固有免疫与适应性免疫的桥梁</td></tr>
+        <tr><td>B 细胞射程 3、只打标记</td><td>B 细胞识别抗原后被激活，分泌抗体远程结合病原</td></tr>
+        <tr><td>T 细胞攻 22、只打标记</td><td>细胞毒性 T 细胞需经抗原呈递激活后才能精准杀伤</td></tr>
+        <tr><td>NK 不需标记、免费走 2 格</td><td>自然杀伤细胞不需预先致敏，巡逻式识别异常细胞</td></tr>
+        <tr><td>病毒寄生 / T 细胞清寄生</td><td>病毒在组织细胞内复制，需特异性 T 细胞清除被寄生的细胞</td></tr>
+        <tr><td>癌细胞每回合 HP +2</td><td>肿瘤细胞持续增殖，越晚干预越难控制</td></tr>
+        <tr><td>高抗原型必须先标记</td><td>抗原变异（抗原漂移）让病原逃避免疫识别，必须重新呈递</td></tr>
+        <tr><td>清创</td><td>清除感染灶与坏死组织，切断病原繁殖的温床</td></tr>
+        <tr><td>感染格扩散</td><td>局部感染不控制会向周围组织蔓延</td></tr>
+        <tr><td>全公开的敌方预告</td><td>免疫应答“按图索骥”：靠化学信号判断敌情，而不是碰运气</td></tr>
+      </table>
+
+      <div class="sheet-actions"><button class="btn-ghost" id="btn-reset">重置存档（清空战绩与进度）</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-summon">
+    <div class="sheet" id="summon-sheet">
+      <div class="sheet-head"><h2>召唤免疫细胞</h2><button class="x-btn" id="btn-summon-close" aria-label="关闭">✕</button></div>
+      <p class="sum-tip">每次召唤花 <b>1 AP</b> + 对应 ATP，部署在与器官相邻的空白格。场上 <b id="sum-count">2/5</b> · ATP <b id="sum-atp">4</b></p>
+      <div class="unit-grid" id="unit-grid"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-menu">
+    <div class="sheet" style="max-width:320px">
+      <div class="sheet-head"><h2>菜单</h2><button class="x-btn" id="btn-menu-close" aria-label="关闭">✕</button></div>
+      <div class="menu-list">
+        <button class="menu-btn main" id="btn-resume">继续游戏</button>
+        <button class="menu-btn" id="btn-guide-menu">玩法与科普</button>
+        <button class="menu-btn" id="btn-sound">音效：开</button>
+        <button class="menu-btn" id="btn-home">返回标题</button>
+      </div>
+      <div class="menu-ver">器官前线 · <b id="menu-ver">v0.2-v1</b></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-end">
+    <div class="sheet">
+      <div id="end-kicker">胜利</div>
+      <h2 id="end-title">防线守住了</h2>
+      <p id="end-note"></p>
+      <div id="end-stats"></div>
+      <div class="end-btns">
+        <button id="btn-again" class="btn primary">再战一次</button>
+        <button id="btn-end-home" class="btn ghost">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+// =====================================================================
+// 器官前线 · v0.2-v1
+// 规则内核（纯数据、不碰 DOM，可被 sim_balance.mjs 直接抽取复算）
+// =====================================================================
+// ===== CORE_BEGIN =====
+const OP_CORE = (() => {
+  const COLS = 9, ROWS = 12;
+  const CFG = {
+    AP_PER_TURN: 3,          // 每回合 AP
+    INIT_ATP: 4,             // 初始 ATP
+    ATP_PER_TURN: 2,         // 每回合 ATP
+    MAX_UNITS: 5,            // 场上单位上限
+    CLEANSE_AP: 2,           // 清创花费（自定：T 细胞 1 AP）
+    INF_CAP: 6,              // 自定：感染格上限
+    SPREAD_EVERY: 2,         // 自定：偶数回合扩散
+    ENEMY_ATK: 4,            // 自定：细菌 / 癌细胞攻击伤害
+    INF_ORGAN_DRAIN: 2,      // 自定：被感染器官格每回合掉血
+    TOTAL_PATHOGENS: 11,     // 本关病原总量：8 + 关数 3（含开局 4 只与感染格后续产出的细菌）
+    LEVEL: 1,
+    MARK_TURNS: 3,           // 标记持续 3 回合
+    MARK_RANGE: 3,           // 呈递射程 3 格
+    MUTATE_EVERY: 5,         // 每 5 回合变异 1 只
+    HIGH_BONUS_HP: 6,        // 自定：高抗原型 HP 上限 +6
+    VIRUS_DRAIN: 3,          // 自定：被寄生器官每回合掉血
+    CANCER_GROW: 2,          // 癌细胞每回合 HP +2
+  };
+  // 单位表：召唤 = 1 AP + 表中 ATP；life = 存活回合数（含召唤当回合），0 表示不自毁
+  const UNIT_TYPES = {
+    neut:  { name:'中性粒细胞', short:'中', hp:8,  atk:6,  range:1, atp:1, life:3, trait:'便宜速攻；活满 3 回合自毁' },
+    mac:   { name:'巨噬细胞',   short:'巨', hp:20, atk:8,  range:1, atp:2, life:0, engulf:2, trait:'肉盾；击杀病原 +2 ATP' },
+    nk:    { name:'自然杀伤细胞', short:'杀', hp:12, atk:10, range:2, atp:2, life:0, freeMove:2, trait:'只打游离病原；每回合免费走 2 格' },
+    dend:  { name:'树突细胞',   short:'树', hp:10, atk:2,  range:1, atp:2, life:0, canMark:true, trait:'呈递：1 AP 标记 3 格内 1 只病原（3 回合）' },
+    bcell: { name:'B 细胞',     short:'B', hp:14, atk:14, range:3, atp:3, life:0, markedOnly:true, trait:'只打被标记的病原（射程 3）' },
+    tcell: { name:'T 细胞',     short:'T', hp:14, atk:22, range:1, atp:3, life:0, markedOnly:true, cleanseAp:1, canPurge:true, trait:'只打被标记的病原；清创 1 AP；可清寄生' },
+  };
+  const UNIT_ORDER = ['neut', 'mac', 'nk', 'dend', 'bcell', 'tcell'];
+  // 3 种病原
+  const ENEMY_TYPES = {
+    bact:   { name:'细菌',   short:'菌', hp:10, desc:'朝最近器官走 1 格；相邻细胞就打细胞 −4，相邻器官就打器官 −4' },
+    virus:  { name:'病毒',   short:'毒', hp:8,  desc:'不分裂；钻进器官格寄生（每回合 −3 HP），普通攻击打不到，需 T 细胞清寄生' },
+    cancer: { name:'癌细胞', short:'癌', hp:30, desc:'行动同细菌；每回合 HP +2，越拖越硬' },
+  };
+  const BACT = ENEMY_TYPES.bact; // 兼容旧字段名
+  // 固定器官位置：心 2 格、左肺/右肺各 3 格、肝 2 格、肾 2 格（共 12 格）
+  const ORGAN_DEFS = [
+    { id:'heart',  name:'心',   hp:30, cells:[[4,3],[4,4]] },
+    { id:'llung',  name:'左肺', hp:20, cells:[[6,2],[7,2],[6,3]] },
+    { id:'rlung',  name:'右肺', hp:20, cells:[[1,2],[2,2],[2,3]] },
+    { id:'liver',  name:'肝',   hp:20, cells:[[2,6],[3,6]] },
+    { id:'kidney', name:'肾',   hp:20, cells:[[5,8],[6,8]] },
+  ];
+  // 第 1 关初始布局（自定）：2 个感染格、2 只细菌、1 只病毒（贴右肺）、1 只癌细胞（左下）；2 个起始单位
+  const LEVEL1 = {
+    infected: [[0,5],[8,5]],
+    enemies:  [[1,4,'bact'],[8,4,'bact'],[0,3,'virus'],[2,9,'cancer']],
+    units:    [[4,5,'mac'],[3,5,'neut']],
+  };
+
+  const key = (c, r) => c + ',' + r;
+  const parseKey = k => { const i = k.indexOf(','); return [Number(k.slice(0, i)), Number(k.slice(i + 1))]; };
+  const inBounds = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
+  const rank = (c, r) => r * 100 + c;                       // 自定：确定性排序键（从上到下、从左到右）
+  const byRank = (a, b) => { const A = parseKey(a), B = parseKey(b); return rank(A[0], A[1]) - rank(B[0], B[1]); };
+
+  // 六边形邻居（odd-r 偏移：奇数行右移半格）
+  function neighbors(c, r) {
+    const dirs = (r & 1)
+      ? [[1,0],[-1,0],[1,-1],[0,-1],[1,1],[0,1]]
+      : [[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]];
+    const out = [];
+    for (const [dc, dr] of dirs) { const nc = c + dc, nr = r + dr; if (inBounds(nc, nr)) out.push([nc, nr]); }
+    return out;
+  }
+  function cube(c, r) { const x = c - Math.floor((r - (r & 1)) / 2); return [x, -x - r, r]; }
+  function hdist(c1, r1, c2, r2) {
+    const A = cube(c1, r1), B = cube(c2, r2);
+    return Math.max(Math.abs(A[0]-B[0]), Math.abs(A[1]-B[1]), Math.abs(A[2]-B[2]));
+  }
+
+  const organMap = {};
+  ORGAN_DEFS.forEach((def, oi) => def.cells.forEach((cell, ci) => {
+    organMap[key(cell[0], cell[1])] = { def, oi, ci };
+  }));
+  const organAt = (c, r) => { const o = organMap[key(c, r)]; return o ? o.def : null; };
+  const organDef = id => ORGAN_DEFS.find(o => o.id === id);
+
+  function addUnit(s, type, c, r) {
+    const T = UNIT_TYPES[type];
+    const u = { id: s.nextId++, type, c, r, hp: T.hp, max: T.hp,
+      summonedTurn: s.turn, expireTurn: T.life ? s.turn + T.life - 1 : null };
+    if (T.freeMove != null) u.freeLeft = T.freeMove;
+    s.units.push(u);
+    return u;
+  }
+  function newGame(seed) {
+    const s = {
+      v: 2, turn: 1, phase: 'player', ap: CFG.AP_PER_TURN, atp: CFG.INIT_ATP,
+      units: [], enemies: [], infected: {}, organs: {}, budget: CFG.TOTAL_PATHOGENS,
+      result: null, reason: '', nextId: 1,
+      seed: (seed == null ? 20261230 : seed) >>> 0,
+      stats: { kills: 0, cleanses: 0, spawned: 0, lostUnits: 0, summoned: 0, moves: 0, damageToOrgans: 0, marks: 0, purged: 0, mutated: 0 },
+      lastEvents: [],
+    };
+    ORGAN_DEFS.forEach(o => { s.organs[o.id] = { hp: o.hp, max: o.hp }; });
+    for (const [c, r, t] of LEVEL1.units) addUnit(s, t, c, r);
+    for (const [c, r, type] of LEVEL1.enemies) {
+      const E = ENEMY_TYPES[type];
+      s.enemies.push({ id: s.nextId++, type, c, r, hp: E.hp, max: E.hp, mark: 0, high: false, parasitic: null });
+      s.budget--;
+    }
+    for (const [c, r] of LEVEL1.infected) s.infected[key(c, r)] = true;
+    return s;
+  }
+
+  const unitAt = (s, c, r) => s.units.find(u => u.c === c && u.r === r) || null;
+  const enemyAt = (s, c, r) => s.enemies.find(e => e.c === c && e.r === r) || null;
+  const unitById = (s, id) => s.units.find(u => u.id === id) || null;
+  const enemyById = (s, id) => s.enemies.find(e => e.id === id) || null;
+  const infCount = s => Object.keys(s.infected).length;
+  const threatsLeft = s => s.enemies.length + (infCount(s) > 0 ? s.budget : 0);
+  const clone = s => JSON.parse(JSON.stringify(s));
+
+  function checkEnd(s) {
+    if (s.result) return s.result;
+    if (ORGAN_DEFS.every(o => s.organs[o.id].hp <= 0)) { s.result = 'lose'; s.reason = '五个器官全部衰竭'; return 'lose'; }
+    if (ORGAN_DEFS.every(o => o.cells.every(([c, r]) => s.infected[key(c, r)]))) { s.result = 'lose'; s.reason = '全部器官格被感染'; return 'lose'; }
+    if (s.enemies.length === 0 && infCount(s) === 0) { s.result = 'win'; s.reason = '病原清空，感染格归零'; return 'win'; }
+    return null;
+  }
+  function finishAction(s, res) {
+    const r = checkEnd(s);
+    if (r) { res.result = r; s.phase = 'over'; }
+    return res;
+  }
+
+  // ---------- 玩家行动 ----------
+  // 可达格：普通细胞每格 1 AP；NK 细胞每回合有 2 格免费移动（不花 AP），用完为止
+  function reachable(s, unitId) {
+    const u = unitById(s, unitId); if (!u || s.result) return {};
+    const T = UNIT_TYPES[u.type];
+    const free = T.freeMove != null;
+    let maxSteps;
+    if (free) maxSteps = u.freeLeft || 0;
+    else { if (s.ap <= 0) return {}; maxSteps = s.ap; }
+    if (maxSteps <= 0) return {};
+    const blocked = (c, r) => !!unitAt(s, c, r) || !!enemyAt(s, c, r);
+    const out = {}, seen = {}; seen[key(u.c, u.r)] = true;
+    let frontier = [[u.c, u.r, 0]];
+    while (frontier.length) {
+      const next = [];
+      for (const [c, r, depth] of frontier) {
+        if (depth >= maxSteps) continue;
+        for (const [nc, nr] of neighbors(c, r)) {
+          const k = key(nc, nr);
+          if (seen[k] || blocked(nc, nr)) continue;
+          seen[k] = true;
+          const steps = depth + 1;
+          out[k] = { c: nc, r: nr, cost: free ? 0 : steps, steps };
+          next.push([nc, nr, steps]);
+        }
+      }
+      frontier = next;
+    }
+    return out;
+  }
+  function moveUnit(s, unitId, c, r) {
+    const u = unitById(s, unitId); if (!u || s.result) return { ok: false, why: '单位不存在' };
+    const T = UNIT_TYPES[u.type];
+    const t = reachable(s, unitId)[key(c, r)];
+    if (!t) return { ok: false, why: T.freeMove != null && (u.freeLeft || 0) <= 0 ? '本回合的免费移动已用完' : '到不了那里（或 AP 不足）' };
+    u.c = c; u.r = r;
+    if (T.freeMove != null) u.freeLeft = Math.max(0, (u.freeLeft || 0) - t.steps);
+    else s.ap -= t.cost;
+    s.stats.moves += t.steps;
+    return finishAction(s, { ok: true, cost: t.cost, steps: t.steps, unitId });
+  }
+
+  function canAttack(s, unitId, enemyId) {
+    if (s.result) return { ok: false, why: '战斗已结束' };
+    const u = unitById(s, unitId); const e = enemyById(s, enemyId);
+    if (!u || !e) return { ok: false, why: '目标不存在' };
+    if (s.ap < 1) return { ok: false, why: 'AP 不足' };
+    const T = UNIT_TYPES[u.type];
+    if (e.parasitic) return { ok: false, why: '病毒寄生在器官里，需要 T 细胞「清寄生」' };
+    if (hdist(u.c, u.r, e.c, e.r) > T.range) return { ok: false, why: '超出攻击距离（射程 ' + T.range + '）' };
+    if (T.markedOnly && !(e.mark > 0)) return { ok: false, why: T.name + ' 只打被标记的病原' };
+    if (e.high && !(e.mark > 0)) return { ok: false, why: '高抗原型必须先被标记才能攻击' };
+    return { ok: true };
+  }
+  function attackTargets(s, unitId) {
+    const u = unitById(s, unitId); if (!u || s.result || s.ap < 1) return [];
+    return s.enemies.filter(e => canAttack(s, unitId, e.id).ok).map(e => e.id);
+  }
+  function attack(s, unitId, enemyId) {
+    const chk = canAttack(s, unitId, enemyId);
+    if (!chk.ok) return chk;
+    const u = unitById(s, unitId); const e = enemyById(s, enemyId); const T = UNIT_TYPES[u.type];
+    s.ap -= 1; e.hp -= T.atk;
+    const res = { ok: true, dmg: T.atk, killed: false, atpGain: 0, targetId: e.id, by: u.id, at: [e.c, e.r] };
+    if (e.hp <= 0) {
+      s.enemies = s.enemies.filter(x => x.id !== e.id);
+      s.stats.kills++; res.killed = true;
+      if (T.engulf) { s.atp += T.engulf; res.atpGain = T.engulf; }
+    }
+    return finishAction(s, res);
+  }
+
+  // 标记（树突细胞「呈递」）：3 格内、未寄生的病原，持续 MARK_TURNS 回合（可刷新）
+  function canMark(s, unitId, enemyId) {
+    if (s.result) return { ok: false, why: '战斗已结束' };
+    const u = unitById(s, unitId); const e = enemyById(s, enemyId);
+    if (!u || !UNIT_TYPES[u.type].canMark) return { ok: false, why: '只有树突细胞能呈递标记' };
+    if (!e) return { ok: false, why: '目标不存在' };
+    if (s.ap < 1) return { ok: false, why: 'AP 不足' };
+    if (e.parasitic) return { ok: false, why: '已经钻进器官的病毒无法标记' };
+    if (hdist(u.c, u.r, e.c, e.r) > CFG.MARK_RANGE) return { ok: false, why: '超出呈递距离（' + CFG.MARK_RANGE + ' 格）' };
+    return { ok: true };
+  }
+  function markTargets(s, unitId) {
+    const u = unitById(s, unitId);
+    if (!u || !UNIT_TYPES[u.type].canMark || s.result || s.ap < 1) return [];
+    return s.enemies.filter(e => canMark(s, unitId, e.id).ok).map(e => e.id);
+  }
+  function mark(s, unitId, enemyId) {
+    const chk = canMark(s, unitId, enemyId);
+    if (!chk.ok) return chk;
+    const u = unitById(s, unitId); const e = enemyById(s, enemyId);
+    s.ap -= 1; e.mark = CFG.MARK_TURNS;
+    s.stats.marks = (s.stats.marks || 0) + 1;
+    return finishAction(s, { ok: true, targetId: e.id, at: [e.c, e.r], turns: CFG.MARK_TURNS, by: u.id });
+  }
+
+  // 清创范围：脚下这一格 + 相邻 6 格（距离 ≤ 1）；花费：普通 2 AP、T 细胞 1 AP
+  const cleanseCost = type => { const T = UNIT_TYPES[type]; return T && T.cleanseAp ? T.cleanseAp : CFG.CLEANSE_AP; };
+  function cleanseTargets(s, unitId) {
+    const u = unitById(s, unitId); if (!u || s.result) return [];
+    if (s.ap < cleanseCost(u.type)) return [];
+    return Object.keys(s.infected).filter(k => { const [c, r] = parseKey(k); return hdist(u.c, u.r, c, r) <= 1; })
+      .sort(byRank).map(k => { const [c, r] = parseKey(k); return { c, r }; });
+  }
+  function cleanse(s, unitId, c, r) {
+    const u = unitById(s, unitId); if (!u || s.result) return { ok: false, why: '单位不存在' };
+    const cost = cleanseCost(u.type);
+    if (s.ap < cost) return { ok: false, why: 'AP 不足（清创需要 ' + cost + ' AP）' };
+    if (!s.infected[key(c, r)]) return { ok: false, why: '这里没有感染' };
+    if (hdist(u.c, u.r, c, r) > 1) return { ok: false, why: '需要在感染格上或与它相邻' };
+    s.ap -= cost; delete s.infected[key(c, r)]; s.stats.cleanses++;
+    return finishAction(s, { ok: true, at: [c, r], by: u.id, cost });
+  }
+
+  // 清寄生（T 细胞）：清除距离 ≤ 1 的寄生病毒（1 AP）
+  function canPurge(s, unitId, enemyId) {
+    if (s.result) return { ok: false, why: '战斗已结束' };
+    const u = unitById(s, unitId); const e = enemyById(s, enemyId);
+    if (!u || !UNIT_TYPES[u.type].canPurge) return { ok: false, why: '只有 T 细胞能清除寄生' };
+    if (!e || !e.parasitic) return { ok: false, why: '这里没有被寄生的病毒' };
+    if (s.ap < 1) return { ok: false, why: 'AP 不足' };
+    if (hdist(u.c, u.r, e.c, e.r) > 1) return { ok: false, why: 'T 细胞需要在被寄生的器官格上或与它相邻' };
+    return { ok: true };
+  }
+  function purgeTargets(s, unitId) {
+    const u = unitById(s, unitId);
+    if (!u || !UNIT_TYPES[u.type].canPurge || s.result || s.ap < 1) return [];
+    return s.enemies.filter(e => canPurge(s, unitId, e.id).ok).map(e => e.id);
+  }
+  function purge(s, unitId, enemyId) {
+    const chk = canPurge(s, unitId, enemyId);
+    if (!chk.ok) return chk;
+    const u = unitById(s, unitId); const e = enemyById(s, enemyId);
+    s.ap -= 1;
+    s.enemies = s.enemies.filter(x => x.id !== e.id);
+    s.stats.kills++; s.stats.purged = (s.stats.purged || 0) + 1;
+    return finishAction(s, { ok: true, targetId: e.id, at: [e.c, e.r], by: u.id, organ: e.parasitic });
+  }
+
+  // 部署点：空格、非感染、非器官格，且与任一器官格相邻
+  function deployable(s) {
+    const out = {};
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const k = key(c, r);
+      if (s.infected[k] || organAt(c, r) || unitAt(s, c, r) || enemyAt(s, c, r)) continue;
+      if (neighbors(c, r).some(([nc, nr]) => !!organAt(nc, nr))) out[k] = { c, r };
+    }
+    return out;
+  }
+  function canSummon(s, type) {
+    const T = UNIT_TYPES[type]; if (!T) return { ok: false, why: '未知单位' };
+    if (s.result) return { ok: false, why: '战斗已结束' };
+    if (s.ap < 1) return { ok: false, why: 'AP 不足（召唤需要 1 AP）' };
+    if (s.atp < T.atp) return { ok: false, why: 'ATP 不足（需要 ' + T.atp + '）' };
+    if (s.units.length >= CFG.MAX_UNITS) return { ok: false, why: '场上单位已达上限 5' };
+    return { ok: true };
+  }
+  function summon(s, type, c, r) {
+    const chk = canSummon(s, type); if (!chk.ok) return chk;
+    if (!deployable(s)[key(c, r)]) return { ok: false, why: '只能部署在与器官相邻的空白格' };
+    const T = UNIT_TYPES[type];
+    const u = addUnit(s, type, c, r);
+    s.ap -= 1; s.atp -= T.atp; s.stats.summoned++;
+    return finishAction(s, { ok: true, unitId: u.id, at: [c, r], type });
+  }
+
+  // ---------- 敌方回合 ----------
+  const livingOrganAt = (s, c, r) => { const o = organMap[key(c, r)]; return (o && s.organs[o.def.id].hp > 0) ? o : null; };
+  // BFS 找路：默认目标=「器官格或其相邻格」（细菌/癌细胞）；organOnly=true 时目标=活器官格本身（病毒）
+  function bestStep(s, e, organOnly) {
+    const passable = (c, r) => inBounds(c, r) && !s.infected[key(c, r)] && !unitAt(s, c, r) &&
+      !(c === e.c && r === e.r) && !s.enemies.some(x => x.id !== e.id && x.c === c && x.r === r);
+    const isGoal = organOnly
+      ? (c, r) => !!livingOrganAt(s, c, r)
+      : (c, r) => !!livingOrganAt(s, c, r) || neighbors(c, r).some(([nc, nr]) => !!livingOrganAt(s, nc, nr));
+    const seen = {}; seen[key(e.c, e.r)] = true;
+    const q = [{ c: e.c, r: e.r, first: null }];
+    let qi = 0;
+    while (qi < q.length) {
+      const cur = q[qi++];
+      const nbs = neighbors(cur.c, cur.r).slice().sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]));
+      for (const [nc, nr] of nbs) {
+        const k = key(nc, nr); if (seen[k]) continue;
+        if (!passable(nc, nr)) continue;
+        const first = cur.first || [nc, nr];
+        if (isGoal(nc, nr)) return first;
+        seen[k] = true; q.push({ c: nc, r: nr, first });
+      }
+    }
+    return null;
+  }
+
+  // 器官衰竭：寄生其中的病毒随之崩解
+  function collapseParasites(s, oid, ev) {
+    for (const v of [...s.enemies]) {
+      if (v.parasitic === oid) {
+        s.enemies = s.enemies.filter(x => x.id !== v.id);
+        if (ev) ev.push({ type: 'virusDie', eid: v.id, at: [v.c, v.r], organ: oid });
+      }
+    }
+  }
+
+  function enemyPhase(s) {
+    const ev = [];
+    // ① 中性粒细胞到期自毁（召唤当回合算起，第 3 回合结束）
+    for (const u of [...s.units]) {
+      if (u.expireTurn != null && u.expireTurn <= s.turn) {
+        s.units = s.units.filter(x => x.id !== u.id); s.stats.lostUnits++;
+        ev.push({ type: 'expire', unitId: u.id, name: UNIT_TYPES[u.type].name, at: [u.c, u.r] });
+      }
+    }
+    // ② 病原依次行动（按 id）
+    const ids = s.enemies.map(e => e.id).slice().sort((a, b) => a - b);
+    for (const id of ids) {
+      const e = s.enemies.find(x => x.id === id); if (!e) continue;
+      const from = [e.c, e.r];
+      if (e.parasitic) { ev.push({ type: 'stay', eid: e.id, from, to: from }); continue; }
+      if (e.type === 'virus') {
+        // 病毒：相邻有空的活器官格 → 钻入；否则朝最近的空的活器官格走 1 格；站上器官格即寄生
+        const adj = neighbors(e.c, e.r).filter(([nc, nr]) => {
+          const o = livingOrganAt(s, nc, nr);
+          return !!o && !s.infected[key(nc, nr)] && !unitAt(s, nc, nr) && !enemyAt(s, nc, nr);
+        }).sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]));
+        if (adj.length) {
+          const [nc, nr] = adj[0]; const o = livingOrganAt(s, nc, nr);
+          e.c = nc; e.r = nr;
+          ev.push({ type: 'enter', eid: e.id, from, to: [nc, nr], organ: o.def.id });
+        } else {
+          const step = bestStep(s, e, true);
+          if (step) { e.c = step[0]; e.r = step[1]; ev.push({ type: 'move', eid: e.id, from, to: step }); }
+          else ev.push({ type: 'stay', eid: e.id, from, to: from });
+        }
+        const o2 = livingOrganAt(s, e.c, e.r);
+        if (o2 && !unitAt(s, e.c, e.r)) {
+          e.parasitic = o2.def.id;
+          ev.push({ type: 'parasite', eid: e.id, at: [e.c, e.r], organ: o2.def.id });
+        }
+        continue;
+      }
+      // 细菌 / 癌细胞：相邻细胞 → 打血最少；相邻活器官（含所在格）→ 打器官；否则朝器官走 1 格
+      const adjUnits = s.units.filter(u => hdist(u.c, u.r, e.c, e.r) === 1).sort((a, b) => (a.hp - b.hp) || (a.id - b.id));
+      if (adjUnits.length) {
+        const t = adjUnits[0]; t.hp -= CFG.ENEMY_ATK;
+        const killed = t.hp <= 0;
+        if (killed) { s.units = s.units.filter(x => x.id !== t.id); s.stats.lostUnits++; }
+        ev.push({ type: 'hitUnit', eid: e.id, from, to: [t.c, t.r], targetId: t.id, dmg: CFG.ENEMY_ATK, killed });
+      } else {
+        let best = null;
+        const cells = [[e.c, e.r], ...neighbors(e.c, e.r)];
+        for (const [c, r] of cells) {
+          const o = organMap[key(c, r)]; if (!o || s.organs[o.def.id].hp <= 0) continue;
+          const d = hdist(e.c, e.r, c, r);
+          if (!best || d < best.d || (d === best.d && (o.oi < best.oi || (o.oi === best.oi && o.ci < best.ci)))) best = { d, oi: o.oi, ci: o.ci, def: o.def, cell: [c, r] };
+        }
+        if (best) {
+          const st = s.organs[best.def.id];
+          const before = st.hp;
+          st.hp = Math.max(0, st.hp - CFG.ENEMY_ATK); const real = before - st.hp;
+          s.stats.damageToOrgans += real;
+          ev.push({ type: 'hitOrgan', eid: e.id, from, to: best.cell, organ: best.def.id, dmg: CFG.ENEMY_ATK, real, killed: st.hp <= 0 });
+          if (st.hp <= 0) collapseParasites(s, best.def.id, ev);
+        } else {
+          const step = bestStep(s, e, false);
+          if (step) { e.c = step[0]; e.r = step[1]; ev.push({ type: 'move', eid: e.id, from, to: step }); }
+          else ev.push({ type: 'stay', eid: e.id, from, to: from });
+        }
+      }
+      // 癌细胞：越拖越硬，每回合 HP +2（上限同步 +2，血条比例不骗人）
+      if (e.type === 'cancer') {
+        e.max += CFG.CANCER_GROW; e.hp += CFG.CANCER_GROW;
+        ev.push({ type: 'grow', eid: e.id, to: [e.c, e.r], amt: CFG.CANCER_GROW });
+      }
+    }
+    // ③ 寄生病毒持续损伤器官
+    for (const e of [...s.enemies]) {
+      if (!e.parasitic) continue;
+      const st = s.organs[e.parasitic]; if (!st || st.hp <= 0) continue;
+      const before = st.hp;
+      st.hp = Math.max(0, st.hp - CFG.VIRUS_DRAIN); const real = before - st.hp;
+      s.stats.damageToOrgans += real;
+      ev.push({ type: 'virusDrain', eid: e.id, organ: e.parasitic, at: [e.c, e.r], dmg: CFG.VIRUS_DRAIN, real, killed: st.hp <= 0 });
+      if (st.hp <= 0) collapseParasites(s, e.parasitic, ev);
+    }
+    // ④ 被感染的器官格掉血
+    for (const k of Object.keys(s.infected).sort(byRank)) {
+      const [c, r] = parseKey(k); const o = organAt(c, r); if (!o) continue;
+      const st = s.organs[o.id]; if (st.hp <= 0) continue;
+      const before = st.hp;
+      st.hp = Math.max(0, st.hp - CFG.INF_ORGAN_DRAIN); s.stats.damageToOrgans += (before - st.hp);
+      ev.push({ type: 'drain', organ: o.id, at: [c, r], dmg: CFG.INF_ORGAN_DRAIN, real: before - st.hp, killed: st.hp <= 0 });
+      if (st.hp <= 0) collapseParasites(s, o.id, ev);
+    }
+    // ⑤ 感染格产出 1 只细菌（受本关细菌配额约束；格子被占则产在相邻空格）
+    for (const k of Object.keys(s.infected).sort(byRank)) {
+      if (s.budget <= 0) break;
+      const [c, r] = parseKey(k);
+      let cell = null;
+      if (!unitAt(s, c, r) && !enemyAt(s, c, r)) cell = [c, r];
+      else {
+        const cands = neighbors(c, r).slice().sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]));
+        for (const [nc, nr] of cands) if (!unitAt(s, nc, nr) && !enemyAt(s, nc, nr)) { cell = [nc, nr]; break; }
+      }
+      if (!cell) continue;
+      const E = ENEMY_TYPES.bact;
+      const e2 = { id: s.nextId++, type: 'bact', c: cell[0], r: cell[1], hp: E.hp, max: E.hp, mark: 0, high: false, parasitic: null };
+      s.enemies.push(e2); s.budget--; s.stats.spawned++;
+      ev.push({ type: 'spawn', eid: e2.id, from: [c, r], to: cell });
+    }
+    // ⑥ 偶数回合扩散：按格子顺序找第一个能扩散的感染格，向相邻空格扩散 1 格（优先非器官），
+    //    每回合最多扩散 1 格、全场感染格不超过 6（自定：保证清创永远追得上扩散）
+    if (s.turn % CFG.SPREAD_EVERY === 0) {
+      const snap = Object.keys(s.infected).sort(byRank);
+      for (const k of snap) {
+        if (infCount(s) >= CFG.INF_CAP) break;
+        const [c, r] = parseKey(k);
+        const cands = neighbors(c, r)
+          .filter(([nc, nr]) => !s.infected[key(nc, nr)] && !unitAt(s, nc, nr) && !enemyAt(s, nc, nr))
+          .sort((a, b) => ((organAt(a[0], a[1]) ? 1 : 0) - (organAt(b[0], b[1]) ? 1 : 0)) || (rank(a[0], a[1]) - rank(b[0], b[1])));
+        if (!cands.length) continue;
+        const [nc, nr] = cands[0];
+        s.infected[key(nc, nr)] = true;
+        ev.push({ type: 'spread', from: [c, r], to: [nc, nr] });
+        break;
+      }
+    }
+    // ⑦ 标记倒计时（持续 3 个玩家回合：施加当回合 + 之后 2 回合）
+    for (const e of s.enemies) {
+      if (e.mark > 0) {
+        e.mark -= 1;
+        if (e.mark === 0) ev.push({ type: 'unmark', eid: e.id, at: [e.c, e.r] });
+      }
+    }
+    // ⑧ 变异：每 5 回合，随机 1 只游离病原升级为「高抗原型」
+    if (s.turn % CFG.MUTATE_EVERY === 0) {
+      const cands = s.enemies.filter(e => !e.high && !e.parasitic);
+      if (cands.length) {
+        s.seed = (Math.imul(1664525, s.seed) + 1013904223) >>> 0;
+        const e = cands[s.seed % cands.length];
+        e.high = true; e.max += CFG.HIGH_BONUS_HP; e.hp += CFG.HIGH_BONUS_HP;
+        s.stats.mutated = (s.stats.mutated || 0) + 1;
+        ev.push({ type: 'mutate', eid: e.id, at: [e.c, e.r], hp: e.hp });
+      }
+    }
+    return ev;
+  }
+
+  function endTurn(s) {
+    if (s.result) return [];
+    const ev = enemyPhase(s);
+    s.lastEvents = ev;
+    const r = checkEnd(s);
+    if (r) { s.phase = 'over'; return ev; }
+    s.phase = 'player'; s.turn += 1; s.ap = CFG.AP_PER_TURN; s.atp += CFG.ATP_PER_TURN;
+    for (const u of s.units) { const T = UNIT_TYPES[u.type]; if (T.freeMove != null) u.freeLeft = T.freeMove; }
+    return ev;
+  }
+  // 敌方行动预告：在克隆盘面上完整跑一遍敌方回合，保证与真实结算完全一致
+  function previewEnemy(s) {
+    if (s.result) return [];
+    return enemyPhase(clone(s));
+  }
+
+  return { COLS, ROWS, CFG, UNIT_TYPES, UNIT_ORDER, ENEMY_TYPES, BACT, ORGAN_DEFS, LEVEL1, key, parseKey, inBounds, neighbors, hdist, rank,
+    organAt, organDef, newGame, unitAt, enemyAt, unitById, enemyById, infCount, threatsLeft, clone, checkEnd,
+    reachable, moveUnit, canAttack, attackTargets, attack, markTargets, canMark, mark, cleanseCost, cleanseTargets, cleanse,
+    purgeTargets, canPurge, purge, deployable, canSummon, summon,
+    enemyPhase, endTurn, previewEnemy };
+})();
+// ===== CORE_END =====
+
+// =====================================================================
+// 界面层
+// =====================================================================
+const C = OP_CORE;
+const VERSION = 'v0.2-v1';
+const SAVE_KEY = 'organ-frontline-save-v1';
+const $ = id => document.getElementById(id);
+
+/* ---------- 存档 ---------- */
+function defaultSave() { return { wins: 0, runs: 0, bestTurns: null, sound: true, battle: null }; }
+function loadSave() {
+  const d = defaultSave();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return d;
+    const o = JSON.parse(raw);
+    const s = Object.assign(d, (o && typeof o === 'object') ? o : {});
+    if (s.battle && (s.battle.v !== 2 || s.battle.result || !Array.isArray(s.battle.units) || !s.battle.organs || !s.battle.infected || !Array.isArray(s.battle.enemies))) s.battle = null;
+    return s;
+  } catch (e) { return d; }
+}
+let save = loadSave();
+function persist() {
+  if (state) save.battle = state.result ? null : state;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+
+let state = null;
+let ui = { screen: 'title', mode: 'idle', selId: null, selType: null, endShown: false };
+
+/* ---------- 音效（Web Audio 合成，无外链） ---------- */
+const SFX = {
+  tap:    [[620, 0, .05, 'triangle', .035]],
+  move:   [[420, 0, .05, 'sine', .035], [520, .05, .06, 'sine', .035]],
+  hit:    [[180, 0, .09, 'square', .03]],
+  kill:   [[300, 0, .07, 'triangle', .045], [200, .07, .12, 'triangle', .045]],
+  clean:  [[500, 0, .06, 'sine', .04], [760, .07, .1, 'sine', .04]],
+  mark:   [[700, 0, .05, 'sine', .04], [900, .05, .08, 'sine', .04]],
+  purge:  [[520, 0, .06, 'sine', .04], [820, .07, .1, 'sine', .04], [1040, .16, .12, 'triangle', .035]],
+  summon: [[392, 0, .07, 'triangle', .04], [523, .08, .09, 'triangle', .04]],
+  end:    [[300, 0, .08, 'sine', .03]],
+  error:  [[160, 0, .1, 'sawtooth', .025]],
+  win:    [[523, 0, .12, 'triangle', .05], [659, .12, .12, 'triangle', .05], [784, .24, .22, 'triangle', .05]],
+  lose:   [[330, 0, .16, 'sawtooth', .035], [247, .16, .16, 'sawtooth', .035], [165, .32, .3, 'sawtooth', .035]],
+};
+let actx = null;
+function sfx(kind) {
+  if (!save.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const now = actx.currentTime;
+    const tones = SFX[kind] || SFX.tap;
+    for (const [f, t0, d, type, v] of tones) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, now + t0);
+      g.gain.setValueAtTime(0.0001, now + t0);
+      g.gain.exponentialRampToValueAtTime(v, now + t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + t0 + d);
+      o.connect(g); g.connect(actx.destination);
+      o.start(now + t0); o.stop(now + t0 + d + 0.03);
+    }
+  } catch (e) {}
+}
+
+/* ---------- 提示条 / 飘字 ---------- */
+let toastTimer = null;
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms || 1900);
+}
+
+/* ---------- 棋盘几何 ---------- */
+const HEX_S = 10, HEX_W = Math.sqrt(3) * HEX_S, VB_M = 2.5;
+const VB_W = HEX_W * 9.5 + VB_M * 2, VB_H = HEX_S * 18.5 + VB_M * 2; // 含 2.5 单位内边距
+function hexCenter(c, r) { return [HEX_W * (c + 0.5 * (r & 1)) + HEX_W / 2, HEX_S + 1.5 * HEX_S * r]; }
+function hexPoints(cx, cy, rad) {
+  const pts = [];
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 90); pts.push((cx + rad * Math.cos(a)).toFixed(2) + ',' + (cy + rad * Math.sin(a)).toFixed(2)); }
+  return pts.join(' ');
+}
+function triPoints(cx, cy, rad) {
+  const pts = [];
+  for (const a of [-90, 30, 150]) { const rad2 = Math.PI / 180 * a; pts.push((cx + rad * Math.cos(rad2)).toFixed(2) + ',' + (cy + rad * Math.sin(rad2)).toFixed(2)); }
+  return pts.join(' ');
+}
+function starPoints(cx, cy, rOut, rIn, n) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = Math.PI / 180 * (-90 + i * 180 / n); const rad = (i % 2) ? rIn : rOut;
+    pts.push((cx + rad * Math.cos(a)).toFixed(2) + ',' + (cy + rad * Math.sin(a)).toFixed(2));
+  }
+  return pts.join(' ');
+}
+function shapeOf(type) {
+  if (type === 'neut') return { shape: '<polygon class="u-shape" points="' + triPoints(0, 0, 7.9) + '" stroke-width="2.2"/>', txt: '中', ty: 0.6 };
+  if (type === 'mac') return { shape: '<circle class="u-shape" r="7.2"/><circle class="u-ring" r="5.4"/>', txt: '巨', ty: 0.3 };
+  if (type === 'nk') return { shape: '<polygon class="u-shape" points="0,-8.2 8.2,0 0,8.2 -8.2,0"/>', txt: '杀', ty: 0.3 };
+  if (type === 'dend') return { shape: '<rect class="u-shape" x="-6.9" y="-6.9" width="13.8" height="13.8" rx="3.2"/>', txt: '树', ty: 0.2 };
+  if (type === 'bcell') return { shape: '<polygon class="u-shape" points="' + hexPoints(0, 0, 7.8) + '"/>', txt: 'B', ty: 0.4 };
+  return { shape: '<polygon class="u-shape" points="0,-8.4 7.9,-4.1 6.7,5 0,8.6 -6.7,5 -7.9,-4.1"/>', txt: 'T', ty: 0.4 };
+}
+function floatAt(c, r, text, cls) {
+  const layer = $('float-layer'); if (!layer) return;
+  const [cx, cy] = hexCenter(c, r);
+  const el = document.createElement('span');
+  el.className = 'float-txt ' + (cls || 'hit');
+  el.textContent = text;
+  el.style.left = ((cx + VB_M) / VB_W * 100) + '%';
+  el.style.top = ((cy + VB_M) / VB_H * 100) + '%';
+  layer.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 950);
+}
+
+/* ---------- 渲染：顶部 HUD ---------- */
+function organChipHtml(o, st) {
+  const ratio = Math.max(0, st.hp / st.max);
+  const cls = st.hp <= 0 ? ' dead' : ratio <= 0.25 ? ' low' : ratio <= 0.5 ? ' mid' : '';
+  let para = 0;
+  if (state) for (const e of state.enemies) if (e.parasitic === o.id) para++;
+  return '<div class="organ-chip' + cls + '" data-organ="' + o.id + '"><div class="otop"><span class="oname">' + o.name + (para ? '<i class="opara">寄</i>' : '') + '</span><span class="ohp">' + st.hp + '</span></div><div class="obar"><i style="width:' + Math.round(ratio * 100) + '%"></i></div></div>';
+}
+function renderHud() {
+  $('hud-turn').textContent = state.turn;
+  let pips = '';
+  for (let i = 0; i < C.CFG.AP_PER_TURN; i++) pips += '<i class="pip' + (i < state.ap ? ' on' : '') + '"></i>';
+  $('ap-pips').innerHTML = pips;
+  $('hud-atp').textContent = state.atp;
+  $('hud-enemies').textContent = C.threatsLeft(state);
+  $('hud-inf').textContent = C.infCount(state) + '/' + C.CFG.INF_CAP;
+  let oh = '';
+  for (const o of C.ORGAN_DEFS) oh += organChipHtml(o, state.organs[o.id]);
+  $('organ-chips').innerHTML = oh;
+}
+
+/* ---------- 渲染：棋盘 ---------- */
+function renderBoard() {
+  const svg = $('board');
+  const sel = ui.selId ? C.unitById(state, ui.selId) : null;
+  const playerTurn = state.phase === 'player' && !state.result;
+
+  // 行动模式高亮
+  let reach = {}, atkSet = {}, cleanSet = {}, markSet = {}, purgeSet = {}, deploySet = {};
+  if (playerTurn) {
+    if (ui.mode === 'move' && sel) reach = C.reachable(state, sel.id);
+    else if (ui.mode === 'attack' && sel) { for (const id of C.attackTargets(state, sel.id)) { const e = C.enemyById(state, id); if (e) atkSet[C.key(e.c, e.r)] = id; } }
+    else if (ui.mode === 'cleanse' && sel) { for (const t of C.cleanseTargets(state, sel.id)) cleanSet[C.key(t.c, t.r)] = true; }
+    else if (ui.mode === 'mark' && sel) { for (const id of C.markTargets(state, sel.id)) { const e = C.enemyById(state, id); if (e) markSet[C.key(e.c, e.r)] = id; } }
+    else if (ui.mode === 'purge' && sel) { for (const id of C.purgeTargets(state, sel.id)) { const e = C.enemyById(state, id); if (e) purgeSet[C.key(e.c, e.r)] = id; } }
+    else if (ui.mode === 'summon' && ui.selType) deploySet = C.deployable(state);
+  }
+  // 敌方预告（与真实结算同一套代码）
+  const intents = playerTurn ? C.previewEnemy(state) : [];
+
+  let defs = '<defs>'
+    + '<pattern id="hatchAmber" patternUnits="userSpaceOnUse" width="3.1" height="3.1" patternTransform="rotate(45)">'
+    + '<rect width="3.1" height="3.1" fill="#FBEBD3"/><line x1="0" y1="0" x2="0" y2="3.1" stroke="#D98A1C" stroke-width="0.9"/></pattern>'
+    + '<marker id="ah" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0.6 L10,5 L0,9.4 z" fill="#E07B00"/></marker>'
+    + '<marker id="ahr" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0.6 L10,5 L0,9.4 z" fill="#C44536"/></marker>'
+    + '<marker id="ahp" viewBox="0 0 10 10" refX="7.2" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0,0.6 L10,5 L0,9.4 z" fill="#5B3FA0"/></marker>'
+    + '</defs>';
+
+  let cells = '', decals = '', labels = '', hl = '';
+  for (let r = 0; r < C.ROWS; r++) for (let c = 0; c < C.COLS; c++) {
+    const k = C.key(c, r); const [cx, cy] = hexCenter(c, r);
+    const organ = C.organAt(c, r);
+    let cls = 'cell';
+    if (organ) cls += ' organ organ-' + organ.id;
+    const pts = hexPoints(cx, cy, HEX_S * 0.93);
+    cells += '<polygon class="' + cls + '" data-cell="' + k + '" points="' + pts + '"/>';
+
+    // 高亮层
+    if (ui.mode === 'move' && reach[k]) {
+      hl += '<polygon class="ov ov-move" points="' + pts + '"/>';
+      hl += '<text class="cost" x="' + cx.toFixed(2) + '" y="' + (cy - 5.4).toFixed(2) + '" text-anchor="middle">' + (reach[k].cost === 0 ? '免' : reach[k].cost) + '</text>';
+    }
+    if (cleanSet[k]) hl += '<polygon class="ov ov-clean" points="' + pts + '"/>';
+    if (ui.mode === 'attack' && atkSet[k]) hl += '<polygon class="ov ov-atk" points="' + pts + '"/>';
+    if (ui.mode === 'mark' && markSet[k]) hl += '<polygon class="ov ov-mark" points="' + pts + '"/>';
+    if (ui.mode === 'purge' && purgeSet[k]) hl += '<polygon class="ov ov-purge" points="' + pts + '"/>';
+    if (ui.mode === 'summon' && deploySet[k]) {
+      hl += '<polygon class="ov ov-deploy" points="' + pts + '"/>';
+      hl += '<text class="plus" x="' + cx.toFixed(2) + '" y="' + (cy + 2.3).toFixed(2) + '" text-anchor="middle">+</text>';
+    }
+    if (sel && sel.c === c && sel.r === r) hl += '<polygon class="ov ov-sel" points="' + hexPoints(cx, cy, HEX_S * 0.9) + '"/>';
+  }
+
+  // 感染覆盖、器官字
+  for (let r = 0; r < C.ROWS; r++) for (let c = 0; c < C.COLS; c++) {
+    const k = C.key(c, r); const [cx, cy] = hexCenter(c, r);
+    const inf = !!state.infected[k];
+    if (inf) decals += '<polygon class="inf-ov" points="' + hexPoints(cx, cy, HEX_S * 0.93) + '"/>';
+    const organ = C.organAt(c, r);
+    if (organ) {
+      const fs = organ.name.length > 1 ? 4.1 : 5.8;
+      labels += '<text class="org-lb' + (inf ? ' infected' : '') + '" x="' + cx.toFixed(2) + '" y="' + (cy + fs * 0.36).toFixed(2) + '" text-anchor="middle" font-size="' + fs + '">' + organ.name + '</text>';
+    }
+  }
+
+  // 敌方预告层（半透明箭头 / 落点虚框在单位下层；伤害·产怪·寄生·变异·到期角标在最上层，保证不被单位挡住）
+  let intent = '', intentTop = '';
+  function badge(cx, cy, text, kind, dx, dy) {
+    const w = Math.max(5.4, text.length * 2.9 + 1.8), h = 4.4;
+    const x = cx + (dx || 0) - w / 2, y = cy + (dy || 0) - h / 2;
+    const cc = (kind === 'atk' || kind === 'para' || kind === 'mut') ? ' ' + kind : '';
+    return '<g class="ov"><rect class="ib-bg' + cc + '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h + '" rx="1.1"/>'
+      + '<text class="ib-tx' + cc + '" x="' + (cx + (dx || 0)).toFixed(2) + '" y="' + (cy + (dy || 0) + 1.25).toFixed(2) + '" text-anchor="middle">' + text + '</text></g>';
+  }
+  function arrow(from, to, kind) {
+    const [x1, y1] = hexCenter(from[0], from[1]); const [x2, y2] = hexCenter(to[0], to[1]);
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy); if (len < 6) return '';
+    const r1 = 3.2, r2 = 5.4; const ux = dx / len, uy = dy / len;
+    return '<line class="i-arrow' + (kind === 'atk' ? ' atk' : kind === 'para' ? ' para' : '') + '" x1="' + (x1 + ux * r1).toFixed(2) + '" y1="' + (y1 + uy * r1).toFixed(2) + '" x2="' + (x2 - ux * r2).toFixed(2) + '" y2="' + (y2 - uy * r2).toFixed(2) + '" marker-end="url(#' + (kind === 'atk' ? 'ahr' : kind === 'para' ? 'ahp' : 'ah') + ')"/>';
+  }
+  for (const ev of intents) {
+    if (ev.type === 'move') {
+      const [cx, cy] = hexCenter(ev.to[0], ev.to[1]);
+      intent += '<polygon class="ov ov-intent" points="' + hexPoints(cx, cy, HEX_S * 0.9) + '"/>';
+      intent += arrow(ev.from, ev.to, 'move');
+    } else if (ev.type === 'enter') {
+      const [cx, cy] = hexCenter(ev.to[0], ev.to[1]);
+      intent += '<polygon class="ov ov-intent-para" points="' + hexPoints(cx, cy, HEX_S * 0.9) + '"/>';
+      intent += arrow(ev.from, ev.to, 'para');
+    } else if (ev.type === 'parasite') {
+      const [cx, cy] = hexCenter(ev.at[0], ev.at[1]);
+      intentTop += badge(cx, cy, '寄生', 'para', -5.2, -4.8);
+    } else if (ev.type === 'virusDrain') {
+      const [cx, cy] = hexCenter(ev.at[0], ev.at[1]);
+      intentTop += badge(cx, cy, '−' + ev.dmg, 'para', 5.4, 4.8);
+    } else if (ev.type === 'virusDie') {
+      const [cx, cy] = hexCenter(ev.at[0], ev.at[1]);
+      intentTop += badge(cx, cy, '崩解', 'para', 0, -5.2);
+    } else if (ev.type === 'grow') {
+      const [cx, cy] = hexCenter(ev.to[0], ev.to[1]);
+      intentTop += badge(cx, cy, '癌 +' + ev.amt, 'warn', 0, -5.4);
+    } else if (ev.type === 'mutate') {
+      const [cx, cy] = hexCenter(ev.at[0], ev.at[1]);
+      intentTop += badge(cx, cy, '高抗原', 'mut', 0, -9.2);
+    } else if (ev.type === 'hitUnit' || ev.type === 'hitOrgan') {
+      const [cx, cy] = hexCenter(ev.to[0], ev.to[1]);
+      intent += '<polygon class="ov ov-intent-atk" points="' + hexPoints(cx, cy, HEX_S * 0.9) + '"/>';
+      intent += arrow(ev.from, ev.to, 'atk');
+      intentTop += badge(cx, cy, '−' + ev.dmg, 'atk', 4.6, -4.4);
+    } else if (ev.type === 'spawn') {
+      const [cx, cy] = hexCenter(ev.to[0], ev.to[1]);
+      intentTop += badge(cx, cy, '+1 菌', 'warn', 0, -5.0);
+    } else if (ev.type === 'spread') {
+      const [cx, cy] = hexCenter(ev.to[0], ev.to[1]);
+      intent += '<polygon class="ov ov-intent" points="' + hexPoints(cx, cy, HEX_S * 0.9) + '"/>';
+      intentTop += badge(cx, cy, '扩散', 'warn', 0, -5.0);
+    } else if (ev.type === 'drain') {
+      const [cx, cy] = hexCenter(ev.at[0], ev.at[1]);
+      intentTop += badge(cx, cy, '−' + ev.dmg, 'atk', 4.4, 4.6);
+    } else if (ev.type === 'expire') {
+      const [cx, cy] = hexCenter(ev.at[0], ev.at[1]);
+      intentTop += badge(cx, cy, '到期', 'warn', 0, -5.2);
+    }
+  }
+
+  // 单位
+  let units = '';
+  for (const u of state.units) {
+    const [cx, cy] = hexCenter(u.c, u.r); const k = C.key(u.c, u.r);
+    const isSel = sel && sel.id === u.id;
+    const sh = shapeOf(u.type);
+    const ratio = Math.max(0, u.hp / u.max);
+    let life = '';
+    if (u.expireTurn != null) {
+      const left = Math.max(0, u.expireTurn - state.turn + 1);
+      life = '<circle class="life-bg" cx="4.9" cy="-4.8" r="2.5"/><text class="life-txt" x="4.9" y="-3.55" text-anchor="middle">' + left + '</text>';
+    }
+    units += '<g class="unit unit-' + u.type + (isSel ? ' selected' : '') + '" data-cell="' + k + '" data-unit="' + u.id + '" transform="translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ')">'
+      + '<circle class="unit-hit" r="8.4"/>' + sh.shape
+      + '<text class="u-txt" x="0" y="' + sh.ty + '" text-anchor="middle" dominant-baseline="central">' + sh.txt + '</text>'
+      + '<rect class="hp-bg" x="-5" y="7.2" width="10" height="1.9" rx="0.9"/>'
+      + '<rect class="hp-fill" x="-5" y="7.2" width="' + (10 * ratio).toFixed(2) + '" height="1.9" rx="0.9"/>'
+      + life + '</g>';
+  }
+  for (const e of state.enemies) {
+    const [cx, cy] = hexCenter(e.c, e.r); const k = C.key(e.c, e.r);
+    const ratio = Math.max(0, e.hp / e.max);
+    const ET = C.ENEMY_TYPES[e.type];
+    let shp;
+    if (e.type === 'virus') shp = '<polygon class="e-shape" points="' + starPoints(0, 0, 7.6, 4.9, 6) + '"/><circle class="e-core" cx="0" cy="0" r="3.4"/>';
+    else if (e.type === 'cancer') shp = '<polygon class="e-shape" points="' + starPoints(0, 0, 8.1, 6.3, 9) + '"/><circle class="e-core" cx="0" cy="0" r="3.5"/>';
+    else shp = '<polygon class="e-shape" points="' + starPoints(0, 0, 7.9, 4.7, 8) + '"/><circle class="e-core" cx="0" cy="0" r="3.3"/>';
+    let badges = '';
+    if (e.mark > 0) badges += '<circle class="mark-ring" r="8.7"/><circle class="mk-bg" cx="4.9" cy="-4.8" r="2.6"/><text class="mk-tx" x="4.9" y="-3.7" text-anchor="middle">' + e.mark + '</text>';
+    if (e.high) badges += '<circle class="high-ring" r="9.4"/><circle class="hg-bg" cx="-4.9" cy="-4.8" r="2.7"/><text class="hg-tx" x="-4.9" y="-3.7" text-anchor="middle">高</text>';
+    if (e.parasitic) badges += '<circle class="para-ring" r="8.8"/>';
+    units += '<g class="unit enemy enemy-' + e.type + (e.parasitic ? ' parasitic' : '') + (e.high ? ' high' : '') + '" data-cell="' + k + '" data-enemy="' + e.id + '" transform="translate(' + cx.toFixed(2) + ',' + cy.toFixed(2) + ')">'
+      + '<circle class="unit-hit" r="8.4"/>' + shp
+      + '<text class="e-txt" x="0" y="0.25" text-anchor="middle" dominant-baseline="central">' + ET.short + '</text>'
+      + '<rect class="hp-bg" x="-5" y="7.2" width="10" height="1.9" rx="0.9"/>'
+      + '<rect class="hp-fill e" x="-5" y="7.2" width="' + (10 * ratio).toFixed(2) + '" height="1.9" rx="0.9"/>'
+      + badges + '</g>';
+  }
+
+  svg.setAttribute('viewBox', (-VB_M) + ' ' + (-VB_M) + ' ' + VB_W.toFixed(3) + ' ' + VB_H.toFixed(3));
+  svg.innerHTML = defs + '<g id="lyr-cells">' + cells + '</g><g id="lyr-decals">' + decals + '</g>'
+    + '<g id="lyr-labels">' + labels + '</g><g id="lyr-hl">' + hl + '</g>'
+    + '<g id="lyr-intent">' + intent + '</g><g id="lyr-units">' + units + '</g><g id="lyr-intent-top">' + intentTop + '</g>';
+}
+
+/* ---------- 渲染：底部 ---------- */
+function hintText() {
+  if (state.result) return state.result === 'win' ? '防线守住了！' : '防线失守：' + state.reason;
+  if (state.phase !== 'player') return '敌方行动中…';
+  const sel = ui.selId ? C.unitById(state, ui.selId) : null;
+  if (ui.mode === 'move') return sel && sel.type === 'nk' ? '点高亮格移动（NK 本回合免费走 ' + (sel.freeLeft || 0) + ' 格，不花 AP）' : '点高亮格移动（每格 1 AP，数字为花费）';
+  if (ui.mode === 'attack') return '点红框里的病原攻击（1 AP' + (sel && C.UNIT_TYPES[sel.type].markedOnly ? '，只打被标记的' : '') + '）';
+  if (ui.mode === 'cleanse') return '点绿框里的感染格清创（' + (sel ? C.cleanseCost(sel.type) : 2) + ' AP，踩在格上或相邻都行）';
+  if (ui.mode === 'mark') return '点紫框里 3 格内的病原打标记（1 AP，标记持续 3 回合）';
+  if (ui.mode === 'purge') return '点绿框里被寄生的器官格清除寄生（1 AP）';
+  if (ui.mode === 'summon') return '点高亮空格部署（需与器官相邻且为空，1 AP + ATP）';
+  if (sel) return (state.ap <= 0 && !(sel.type === 'nk' && sel.freeLeft > 0)) ? 'AP 已用完 —— 点「结束回合」让敌方行动' : '树突「呈递」→ B / T 细胞只打被标记的病原';
+  if (state.ap <= 0) return 'AP 已用完 —— 点「结束回合」让敌方行动';
+  return '半透明箭头＝敌方下一步 · 点细胞行动 · 点「召唤细胞」选新单位';
+}
+function renderBottom() {
+  $('hint').textContent = hintText();
+  const sel = ui.selId ? C.unitById(state, ui.selId) : null;
+  const playerTurn = state.phase === 'player' && !state.result;
+  let html = '';
+  if (sel && playerTurn) {
+    const T = C.UNIT_TYPES[sel.type];
+    const canM = Object.keys(C.reachable(state, sel.id)).length > 0;
+    const canA = C.attackTargets(state, sel.id).length > 0;
+    const canC = C.cleanseTargets(state, sel.id).length > 0;
+    const canMark = sel.type === 'dend' && C.markTargets(state, sel.id).length > 0;
+    const canP = sel.type === 'tcell' && C.purgeTargets(state, sel.id).length > 0;
+    const meta = sel.hp + '/' + sel.max + ' 攻' + T.atk + ' 射' + T.range;
+    const moveSub = sel.type === 'nk' ? ((sel.freeLeft || 0) > 0 ? '免' + sel.freeLeft + '格' : '已走完') : '1AP/格';
+    html += '<div class="sel-head"><span class="ico ' + sel.type + '">' + T.short + '</span><div class="sel-txt"><b>' + T.name + '</b><small>' + meta + '</small></div></div>';
+    html += '<button class="act' + (ui.mode === 'move' ? ' on' : '') + '" data-act="move"' + (canM ? '' : ' disabled') + '>移动<small>' + moveSub + '</small></button>';
+    html += '<button class="act' + (ui.mode === 'attack' ? ' on' : '') + '" data-act="attack"' + (canA ? '' : ' disabled') + '>攻击<small>1AP</small></button>';
+    html += '<button class="act' + (ui.mode === 'cleanse' ? ' on' : '') + '" data-act="cleanse"' + (canC ? '' : ' disabled') + '>清创<small>' + C.cleanseCost(sel.type) + 'AP</small></button>';
+    if (sel.type === 'dend') html += '<button class="act' + (ui.mode === 'mark' ? ' on' : '') + '" data-act="mark"' + (canMark ? '' : ' disabled') + '>呈递<small>1AP</small></button>';
+    if (sel.type === 'tcell') html += '<button class="act' + (ui.mode === 'purge' ? ' on' : '') + '" data-act="purge"' + (canP ? '' : ' disabled') + '>清寄<small>1AP</small></button>';
+    html += '<button class="act cancel" data-act="cancel" aria-label="取消选择">✕</button>';
+  } else if (playerTurn && ui.mode === 'summon' && ui.selType) {
+    const T = C.UNIT_TYPES[ui.selType];
+    html = '<div class="tipcard"><span class="tip-dot"></span>部署 ' + T.name + '：点高亮空格（1 AP + ' + T.atp + ' ATP）</div>';
+    html += '<button class="act cancel" data-act="cancel" aria-label="取消召唤">✕</button>';
+  } else {
+    html = '<div class="tipcard"><span class="tip-dot"></span>' + (state.result ? '结算完成 · 点「再战一次」重新开始' : '点选己方细胞行动；点左下「召唤细胞」选新单位（场上 ' + state.units.length + '/' + C.CFG.MAX_UNITS + '）') + '</div>';
+  }
+  $('action-row').innerHTML = html;
+
+  const btnSum = $('btn-summon');
+  btnSum.classList.toggle('active', ui.mode === 'summon');
+  btnSum.disabled = !playerTurn;
+  const endBtn = $('btn-end');
+  endBtn.classList.toggle('ready', playerTurn && state.ap <= 0);
+  endBtn.disabled = !playerTurn;
+}
+
+/* ---------- 召唤面板 ---------- */
+function renderSummonSheet() {
+  if (!state) return;
+  let h = '';
+  for (const type of C.UNIT_ORDER) {
+    const T = C.UNIT_TYPES[type];
+    const chk = C.canSummon(state, type);
+    h += '<button class="ucard' + (chk.ok ? '' : ' disabled') + '" data-sum-type="' + type + '">'
+      + '<span class="ico ' + type + '">' + T.short + '</span>'
+      + '<span class="uc-body"><span class="uc-top"><b>' + T.name + '</b><em class="uc-cost">' + T.atp + ' ATP</em></span>'
+      + '<span class="uc-stats">HP ' + T.hp + ' · 攻 ' + T.atk + ' · 射程 ' + T.range + '</span>'
+      + '<span class="uc-tr">' + T.trait + '</span>'
+      + (chk.ok ? '' : '<span class="uc-note">' + chk.why + '</span>')
+      + '</span></button>';
+  }
+  $('unit-grid').innerHTML = h;
+  $('sum-count').textContent = state.units.length + '/' + C.CFG.MAX_UNITS;
+  $('sum-atp').textContent = state.atp;
+}
+function openSummonSheet() {
+  if (!state || state.result || state.phase !== 'player') return;
+  renderSummonSheet(); $('ov-summon').classList.add('show'); sfx('tap');
+}
+function closeSummonSheet() { $('ov-summon').classList.remove('show'); }
+function pickSummonType(type) {
+  if (!state || state.result || state.phase !== 'player') return;
+  const chk = C.canSummon(state, type);
+  if (!chk.ok) { toast(chk.why); sfx('error'); return; }
+  closeSummonSheet();
+  ui.mode = 'summon'; ui.selType = type; ui.selId = null; sfx('tap'); renderAll();
+  toast('部署 ' + C.UNIT_TYPES[type].name + '：点高亮的器官旁空格', 1700);
+}
+
+function renderAll() { if (!state) return; renderHud(); renderBoard(); renderBottom(); }
+
+/* ---------- 标题页 ---------- */
+function renderTitle() {
+  $('title-record').textContent = '已通关 ' + save.wins + ' 次 · 最佳 ' + (save.bestTurns ? save.bestTurns + ' 回合' : '—') + ' · 共战斗 ' + save.runs + ' 场';
+  $('btn-continue').hidden = !save.battle;
+  $('ver-title').textContent = VERSION;
+  $('menu-ver').textContent = VERSION;
+  $('btn-sound').textContent = '音效：' + (save.sound ? '开' : '关');
+}
+function showScreen(name) {
+  ui.screen = name;
+  $('scr-title').classList.toggle('show', name === 'title');
+  $('scr-game').classList.toggle('show', name === 'game');
+  if (name === 'title') renderTitle();
+}
+
+/* ---------- 流程 ---------- */
+function resetUi() { ui.mode = 'idle'; ui.selId = null; ui.selType = null; ui.endShown = false; }
+function startNew() {
+  state = C.newGame(); resetUi();
+  closeAllOverlays(); showScreen('game'); persist(); renderAll();
+  toast('守住防线：清空病原，并把感染格清到 0', 2400);
+  sfx('tap');
+}
+function continueGame() {
+  if (!save.battle) { toast('没有可继续的战斗'); return; }
+  state = save.battle; resetUi();
+  closeAllOverlays(); showScreen('game'); renderAll();
+  sfx('tap');
+}
+function selectUnit(id) {
+  ui.selId = id; ui.mode = 'selected'; ui.selType = null; sfx('tap'); renderAll();
+}
+function afterAction(res) {
+  if (state.result) { handleGameOver(); renderAll(); return; }
+  const u = ui.selId ? C.unitById(state, ui.selId) : null;
+  if (u) ui.mode = 'selected'; else { ui.selId = null; ui.mode = 'idle'; ui.selType = null; }
+  persist(); renderAll();
+}
+function doAttack(enemyId) {
+  const res = C.attack(state, ui.selId, enemyId);
+  if (!res.ok) { toast(res.why || '无法攻击'); sfx('error'); return; }
+  if (res.killed) { sfx('kill'); floatAt(res.at[0], res.at[1], '击杀' + (res.atpGain ? ' +' + res.atpGain + ' ATP' : ''), 'kill'); }
+  else { sfx('hit'); floatAt(res.at[0], res.at[1], '−' + res.dmg, 'hit'); }
+  afterAction(res);
+}
+function doCleanse(c, r) {
+  const res = C.cleanse(state, ui.selId, c, r);
+  if (!res.ok) { toast(res.why || '无法清创'); sfx('error'); return; }
+  sfx('clean'); floatAt(c, r, '已清创', 'good');
+  afterAction(res);
+}
+function doMark(enemyId) {
+  const res = C.mark(state, ui.selId, enemyId);
+  if (!res.ok) { toast(res.why || '无法呈递'); sfx('error'); return; }
+  sfx('mark'); floatAt(res.at[0], res.at[1], '已标记 ' + res.turns, 'mark');
+  afterAction(res);
+}
+function doPurge(enemyId) {
+  const res = C.purge(state, ui.selId, enemyId);
+  if (!res.ok) { toast(res.why || '无法清除寄生'); sfx('error'); return; }
+  sfx('purge'); floatAt(res.at[0], res.at[1], '清除寄生', 'good');
+  afterAction(res);
+}
+function explainNoAttack(sel, e) {
+  const T = C.UNIT_TYPES[sel.type];
+  if (e.parasitic) toast('病毒已寄生在器官里，普通攻击打不到，需要 T 细胞「清寄生」', 2300);
+  else if (C.hdist(sel.c, sel.r, e.c, e.r) > T.range) toast('超出攻击距离（' + T.name + ' 射程 ' + T.range + '）');
+  else if (T.markedOnly && !(e.mark > 0)) toast(T.name + ' 只打被标记的病原：先用树突细胞「呈递」', 2300);
+  else if (e.high && !(e.mark > 0)) toast('高抗原型必须先被标记才能攻击（树突细胞「呈递」）', 2300);
+  else toast('现在无法攻击');
+}
+function showEnemyInfo(e) {
+  const ET = C.ENEMY_TYPES[e.type];
+  let extra = '';
+  if (e.parasitic) extra += ' · 寄生中（每回合让器官 −' + C.CFG.VIRUS_DRAIN + '，需 T 细胞清寄生）';
+  if (e.high) extra += ' · 高抗原型（未标记时无法被攻击）';
+  if (e.mark > 0) extra += ' · 已标记，剩 ' + e.mark + ' 回合';
+  toast(ET.name + ' HP ' + e.hp + '/' + e.max + extra + ' · ' + ET.desc, 2600);
+}
+function handleCellTap(c, r) {
+  if (!state || state.result || state.phase !== 'player') return;
+  const k = C.key(c, r);
+  const u = C.unitAt(state, c, r), e = C.enemyAt(state, c, r);
+  const sel = ui.selId ? C.unitById(state, ui.selId) : null;
+  if (ui.mode === 'move' && sel) {
+    if (C.reachable(state, sel.id)[k]) {
+      const res = C.moveUnit(state, sel.id, c, r);
+      if (res.ok) { sfx('move'); afterAction(res); return; }
+    }
+    if (u) { selectUnit(u.id); return; }
+    toast('那格到不了（或 AP / 免费移动已用完）'); sfx('error'); return;
+  }
+  if (ui.mode === 'attack' && sel) {
+    if (e && C.attackTargets(state, sel.id).indexOf(e.id) >= 0) { doAttack(e.id); return; }
+    if (u) { selectUnit(u.id); return; }
+    if (e) { explainNoAttack(sel, e); sfx('error'); return; }
+    toast('点红框里的病原攻击'); sfx('error'); return;
+  }
+  if (ui.mode === 'cleanse' && sel) {
+    if (state.infected[k] && C.cleanseTargets(state, sel.id).some(t => t.c === c && t.r === r)) { doCleanse(c, r); return; }
+    if (u) { selectUnit(u.id); return; }
+    toast('清创需要选中站在感染格上或与它相邻的细胞'); sfx('error'); return;
+  }
+  if (ui.mode === 'mark' && sel) {
+    if (e && C.markTargets(state, sel.id).indexOf(e.id) >= 0) { doMark(e.id); return; }
+    if (u) { selectUnit(u.id); return; }
+    if (e) { toast(e.parasitic ? '已经钻进器官的病毒无法标记' : '呈递只能标记 3 格内的游离病原'); sfx('error'); return; }
+    toast('点紫框里的病原呈递标记'); sfx('error'); return;
+  }
+  if (ui.mode === 'purge' && sel) {
+    if (e && C.purgeTargets(state, sel.id).indexOf(e.id) >= 0) { doPurge(e.id); return; }
+    if (u) { selectUnit(u.id); return; }
+    toast('请点绿框里被寄生的器官格（T 细胞需在格上或相邻）'); sfx('error'); return;
+  }
+  if (ui.mode === 'summon' && ui.selType) {
+    const res = C.summon(state, ui.selType, c, r);
+    if (res.ok) {
+      sfx('summon'); floatAt(c, r, '部署', 'good');
+      ui.selId = res.unitId; ui.selType = null; ui.mode = 'selected';
+      afterAction(res); return;
+    }
+    if (u) { selectUnit(u.id); return; }
+    toast(res.why || '这里不能部署'); sfx('error'); return;
+  }
+  // 普通选择 / 直接攻击可打目标
+  if (u) { selectUnit(u.id); return; }
+  if (e && sel && C.attackTargets(state, sel.id).indexOf(e.id) >= 0) { ui.mode = 'attack'; doAttack(e.id); return; }
+  if (e) {
+    ui.selId = null; ui.mode = 'idle'; ui.selType = null; renderAll();
+    showEnemyInfo(e);
+    return;
+  }
+  ui.selId = null; ui.mode = 'idle'; ui.selType = null; renderAll();
+}
+
+function summarizeEvents(ev) {
+  const parts = []; let mv = 0, enter = 0, para = 0, spawn = 0, spread = 0, exp = 0, orgDmg = 0, unitDmg = 0, grow = 0, mut = 0, die = 0;
+  for (const e of ev) {
+    if (e.type === 'move') mv++;
+    else if (e.type === 'enter') enter++;
+    else if (e.type === 'parasite') para++;
+    else if (e.type === 'spawn') spawn++;
+    else if (e.type === 'spread') spread++;
+    else if (e.type === 'expire') exp++;
+    else if (e.type === 'hitOrgan') orgDmg += e.dmg;
+    else if (e.type === 'hitUnit') unitDmg += e.dmg;
+    else if (e.type === 'drain') orgDmg += e.dmg;
+    else if (e.type === 'virusDrain') orgDmg += e.dmg;
+    else if (e.type === 'grow') grow++;
+    else if (e.type === 'mutate') mut++;
+    else if (e.type === 'virusDie') die++;
+  }
+  if (mv) parts.push('移动 ' + mv);
+  if (enter) parts.push('钻器官 ' + enter);
+  if (para) parts.push('寄生 ' + para);
+  if (unitDmg) parts.push('细胞 −' + unitDmg);
+  if (orgDmg) parts.push('器官 −' + orgDmg);
+  if (spawn) parts.push('新增 ' + spawn + ' 只');
+  if (spread) parts.push('扩散 ' + spread + ' 格');
+  if (grow) parts.push('癌 +' + (grow * C.CFG.CANCER_GROW));
+  if (mut) parts.push('高抗原化 ' + mut);
+  if (die) parts.push('病毒崩解 ' + die);
+  if (exp) parts.push('自毁 ' + exp);
+  return parts.length ? '敌方回合：' + parts.join(' · ') : '敌方回合：按兵不动';
+}
+function doEndTurn() {
+  if (!state || state.result || state.phase !== 'player') return;
+  resetUi();
+  const ev = C.endTurn(state);
+  sfx('end');
+  const summary = summarizeEvents(ev);
+  if (state.result) { handleGameOver(); renderAll(); toast(summary, 2200); return; }
+  persist(); renderAll(); toast(summary, 2400);
+  // 逐条飘字
+  for (const e of ev) {
+    if (e.type === 'hitOrgan') { const o = C.organDef(e.organ); floatAt(e.to[0], e.to[1], '−' + e.dmg + ' ' + (o ? o.name : ''), 'bad'); }
+    else if (e.type === 'hitUnit') floatAt(e.to[0], e.to[1], '−' + e.dmg, 'bad');
+    else if (e.type === 'drain') floatAt(e.at[0], e.at[1], '感染 −' + e.dmg, 'bad');
+    else if (e.type === 'virusDrain') floatAt(e.at[0], e.at[1], '寄生 −' + e.dmg, 'bad');
+    else if (e.type === 'enter') floatAt(e.to[0], e.to[1], '钻入器官', 'bad');
+    else if (e.type === 'parasite') floatAt(e.at[0], e.at[1], '寄生！', 'bad');
+    else if (e.type === 'virusDie') floatAt(e.at[0], e.at[1], '病毒崩解', 'warn');
+    else if (e.type === 'grow') floatAt(e.to[0], e.to[1], '癌 +' + e.amt, 'warn');
+    else if (e.type === 'mutate') floatAt(e.at[0], e.at[1], '高抗原化！', 'bad');
+    else if (e.type === 'spawn') floatAt(e.to[0], e.to[1], '+1 细菌', 'warn');
+    else if (e.type === 'spread') floatAt(e.to[0], e.to[1], '感染扩散', 'warn');
+    else if (e.type === 'expire') floatAt(e.at[0], e.at[1], '自毁', 'bad');
+  }
+}
+
+/* ---------- 结算 ---------- */
+function handleGameOver() {
+  if (ui.endShown) return;
+  ui.endShown = true;
+  const win = state.result === 'win';
+  save.runs++;
+  if (win) { save.wins++; if (!save.bestTurns || state.turn < save.bestTurns) save.bestTurns = state.turn; }
+  save.battle = null; persist();
+  sfx(win ? 'win' : 'lose');
+  toast(win ? '防线守住了！' : '防线失守：' + state.reason, 2600);
+  const ov = $('ov-end');
+  ov.classList.toggle('win', win); ov.classList.toggle('lose', !win);
+  $('end-kicker').textContent = win ? '胜 利' : '失 败';
+  $('end-title').textContent = win ? '防线守住了' : '防线失守';
+  $('end-note').textContent = '第 ' + state.turn + ' 回合 · ' + state.reason;
+  let statsHtml = '<div class="es-grid">'
+    + '<div class="es-cell"><b>' + state.turn + '</b><span>用时回合</span></div>'
+    + '<div class="es-cell"><b>' + state.stats.kills + '</b><span>击杀病原</span></div>'
+    + '<div class="es-cell"><b>' + state.stats.cleanses + '</b><span>清创次数</span></div>'
+    + '</div><div class="es-org">';
+  for (const o of C.ORGAN_DEFS) statsHtml += organChipHtml(o, state.organs[o.id]);
+  statsHtml += '</div>';
+  $('end-stats').innerHTML = statsHtml;
+  ov.classList.add('show');
+}
+
+/* ---------- 弹层控制 ---------- */
+function closeAllOverlays() {
+  for (const id of ['ov-guide', 'ov-summon', 'ov-menu', 'ov-end']) $(id).classList.remove('show');
+}
+function openGuide() { $('ov-guide').classList.add('show'); }
+function closeGuide() { $('ov-guide').classList.remove('show'); }
+function openMenu() { $('btn-sound').textContent = '音效：' + (save.sound ? '开' : '关'); $('ov-menu').classList.add('show'); }
+function closeMenu() { $('ov-menu').classList.remove('show'); }
+
+/* ---------- 事件绑定 ---------- */
+$('board').addEventListener('click', ev => {
+  const el = ev.target.closest ? ev.target.closest('[data-cell]') : null;
+  if (!el) return;
+  const [c, r] = C.parseKey(el.getAttribute('data-cell'));
+  handleCellTap(c, r);
+});
+$('action-row').addEventListener('click', ev => {
+  const btn = ev.target.closest ? ev.target.closest('[data-act]') : null;
+  if (!btn || btn.disabled || !state || state.result || state.phase !== 'player') return;
+  const act = btn.getAttribute('data-act');
+  if (act === 'cancel') { ui.selId = null; ui.mode = 'idle'; ui.selType = null; sfx('tap'); renderAll(); return; }
+  const sel = ui.selId ? C.unitById(state, ui.selId) : null; if (!sel) return;
+  if (act === 'move') {
+    if (OpenMove(sel)) { ui.mode = ui.mode === 'move' ? 'selected' : 'move'; sfx('tap'); renderAll(); }
+  } else if (act === 'attack') {
+    if (C.attackTargets(state, sel.id).length) { ui.mode = ui.mode === 'attack' ? 'selected' : 'attack'; sfx('tap'); renderAll(); }
+  } else if (act === 'cleanse') {
+    if (C.cleanseTargets(state, sel.id).length) { ui.mode = ui.mode === 'cleanse' ? 'selected' : 'cleanse'; sfx('tap'); renderAll(); }
+  } else if (act === 'mark') {
+    if (sel.type === 'dend' && C.markTargets(state, sel.id).length) { ui.mode = ui.mode === 'mark' ? 'selected' : 'mark'; sfx('tap'); renderAll(); }
+  } else if (act === 'purge') {
+    if (sel.type === 'tcell' && C.purgeTargets(state, sel.id).length) { ui.mode = ui.mode === 'purge' ? 'selected' : 'purge'; sfx('tap'); renderAll(); }
+  }
+});
+function OpenMove(sel) {
+  if (sel.type === 'nk' && (sel.freeLeft || 0) <= 0) { toast('自然杀伤细胞本回合的 2 格免费移动已用完'); sfx('error'); return false; }
+  if (state.ap < 1 && sel.type !== 'nk') { toast('AP 不足'); sfx('error'); return false; }
+  if (!Object.keys(C.reachable(state, sel.id)).length) { toast('周围没有可走的格子'); sfx('error'); return false; }
+  return true;
+}
+$('btn-summon').addEventListener('click', openSummonSheet);
+$('btn-summon-close').addEventListener('click', closeSummonSheet);
+$('unit-grid').addEventListener('click', ev => {
+  const card = ev.target.closest ? ev.target.closest('[data-sum-type]') : null;
+  if (!card) return;
+  pickSummonType(card.getAttribute('data-sum-type'));
+});
+$('btn-end').addEventListener('click', doEndTurn);
+$('btn-menu').addEventListener('click', openMenu);
+$('btn-menu-close').addEventListener('click', closeMenu);
+$('btn-resume').addEventListener('click', closeMenu);
+$('btn-guide-menu').addEventListener('click', () => { closeMenu(); openGuide(); });
+$('btn-guide-title').addEventListener('click', openGuide);
+$('btn-guide-close').addEventListener('click', closeGuide);
+$('btn-sound').addEventListener('click', () => {
+  save.sound = !save.sound; persist();
+  $('btn-sound').textContent = '音效：' + (save.sound ? '开' : '关');
+  if (save.sound) sfx('tap');
+});
+$('btn-home').addEventListener('click', () => {
+  closeMenu(); resetUi(); state = null; showScreen('title');
+});
+$('btn-start').addEventListener('click', startNew);
+$('btn-continue').addEventListener('click', continueGame);
+$('btn-again').addEventListener('click', startNew);
+$('btn-end-home').addEventListener('click', () => { closeAllOverlays(); resetUi(); state = null; showScreen('title'); });
+$('btn-reset').addEventListener('click', () => {
+  save = defaultSave();
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  if (state) { state = null; resetUi(); showScreen('title'); closeGuide(); }
+  renderTitle(); toast('存档已重置');
+});
+
+/* ---------- 自测钩子 ---------- */
+window.__op = {
+  VERSION, core: C,
+  get state() { return state; },
+  get ui() { return ui; },
+  get save() { return save; },
+  newGame: (seed) => C.newGame(seed),
+  load(s) { state = s; resetUi(); closeAllOverlays(); showScreen('game'); renderAll(); },
+  rerender() { renderAll(); },
+  previewEnemy() { return state ? C.previewEnemy(state) : []; },
+  openSummonSheet, pickSummonType,
+  startNew, continueGame, doEndTurn,
+};
+
+/* ---------- 启动 ---------- */
+renderTitle();
+$('ver-title').textContent = VERSION;
+</script>
+</body>
+</html>

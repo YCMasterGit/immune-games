@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>表位 · 免疫识别拼图塔防</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{background:#D7CEB7;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F4B3F;-webkit-font-smoothing:antialiased;overflow:hidden;}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none;padding:0;}
+h1,h2,h3,p{margin:0;}
+:root{
+  --paper:#F5F1E8;--paper2:#ECE5D3;--paper3:#E1D7BE;--white:#FFFDF7;
+  --ink:#1F4B3F;--ink2:#2C6B5A;--ink3:#7B9C91;--line:rgba(31,75,63,.16);--line2:rgba(31,75,63,.34);
+  --orange:#E07A2F;--orange2:#C4611A;--orange-t:#FBEBD9;
+  --red:#C2452D;--red-t:#F8E5DF;--green-t:#E4F1EA;--gold:#D9A441;
+  --num:"Bahnschrift","DIN Alternate","Barlow Condensed","Arial Narrow","PingFang SC",sans-serif;
+}
+#app{position:relative;width:100%;max-width:460px;height:100vh;height:100dvh;margin:0 auto;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;}
+@media (min-width:520px) and (min-height:660px){
+  body{display:flex;align-items:center;justify-content:center;}
+  #app{height:min(880px,94dvh);border-radius:30px;border:6px solid var(--ink);box-shadow:0 26px 60px rgba(31,75,63,.30);}
+}
+#screen{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;width:100%;}
+.ver{position:absolute;right:10px;bottom:6px;font-family:var(--num);font-size:10px;letter-spacing:.04em;color:var(--ink3);opacity:.85;pointer-events:none;}
+
+/* ============ generic buttons ============ */
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:14px;border:2px solid var(--ink);background:var(--white);color:var(--ink);font-weight:800;font-size:16px;transition:transform .08s,box-shadow .12s;box-shadow:0 3px 0 var(--ink);padding:0 14px;}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink);}
+.btn.primary{background:var(--orange);border-color:var(--orange2);color:#fff;box-shadow:0 3px 0 var(--orange2);}
+.btn.primary:active{box-shadow:0 1px 0 var(--orange2);}
+.btn.primary.big{min-height:62px;font-size:19px;flex-direction:column;gap:1px;letter-spacing:.04em;}
+.btn.primary.big .sub{font-size:11px;font-weight:600;opacity:.9;letter-spacing:.02em;}
+.btn.ghost{border:1.5px solid var(--line2);box-shadow:none;background:transparent;font-weight:700;font-size:13px;color:var(--ink2);min-height:44px;}
+.btn.danger{background:var(--red);border-color:#8F2F1C;color:#fff;box-shadow:0 3px 0 #8F2F1C;}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line2);background:var(--white);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:var(--ink);flex:0 0 auto;}
+.iconbtn:active{transform:scale(.94);}
+.iconbtn svg{width:22px;height:22px;}
+.row2{display:flex;gap:10px;}
+.row2 > *{flex:1;}
+.t-menu .row3{display:flex;gap:8px;}
+.t-menu .row3 > *{flex:1;}
+.t-menu .row3 .btn{font-size:14.5px;padding:0 4px;white-space:nowrap;}
+
+/* ============ title ============ */
+.title{padding:22px 22px 16px;overflow:hidden;}
+.bg-sym{position:absolute;color:var(--ink);pointer-events:none;}
+.bg-sym svg{width:100%;height:100%;display:block;}
+.t-top{position:relative;z-index:1;display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.3em;color:var(--ink3);font-weight:700;}
+.t-top:before{content:"";width:26px;height:2px;background:var(--orange);}
+.t-hero{position:relative;z-index:1;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-bottom:6px;}
+.emblem{width:min(252px,74%);height:auto;display:block;margin-bottom:8px;}
+.emb-key{animation:keySlide 3.8s ease-in-out infinite;}
+.emb-lock{animation:lockGlow 3.8s ease-in-out infinite;}
+.t-logo{font-size:76px;line-height:1;font-weight:900;letter-spacing:.1em;color:var(--ink);text-indent:.1em;}
+.t-en{font-family:var(--num);font-size:11px;letter-spacing:.42em;color:var(--ink3);font-weight:700;margin-top:6px;text-indent:.42em;}
+.t-rule{width:44px;height:3px;background:var(--orange);border-radius:2px;margin:12px 0 8px;}
+.t-tag{font-size:16px;font-weight:700;color:var(--ink2);letter-spacing:.08em;}
+.t-menu{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px;}
+.t-foot{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-right:52px;}
+.t-prog{font-size:12px;font-weight:700;color:var(--ink2);font-family:var(--num);letter-spacing:.02em;white-space:nowrap;}
+.t-tools{display:flex;gap:6px;}
+.chipbtn{height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line2);background:transparent;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap;}
+.chipbtn:active{background:var(--paper2);}
+
+/* ============ map ============ */
+.map{overflow:hidden;}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 12px 4px;flex:0 0 auto;}
+.bar-title{font-size:19px;font-weight:900;letter-spacing:.06em;}
+.bar-side{margin-left:auto;font-size:12px;font-weight:700;color:var(--ink2);font-family:var(--num);}
+.map-body{flex:1;min-height:0;overflow-y:auto;padding:4px 12px 24px;}
+.map-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:700;color:var(--ink2);margin-bottom:8px;padding:6px 2px;}
+.map-meta .mm-sym{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;background:var(--white);color:var(--ink);}
+.map-meta .mm-sym.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.map-meta .mm-sym svg{width:14px;height:14px;}
+.map-meta .hint{color:var(--ink3);font-weight:600;font-size:10px;flex-basis:100%;}
+.stage-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.stage-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:92px;padding:9px 11px 8px;border-radius:15px;background:var(--white);border:2px solid var(--line2);color:var(--ink);transition:transform .08s;}
+.stage-card:active{transform:scale(.97);}
+.sc-top{display:flex;align-items:center;width:100%;justify-content:space-between;}
+.sc-no{font-family:var(--num);font-size:13px;font-weight:800;color:var(--ink3);letter-spacing:.06em;}
+.sc-status{font-size:10px;font-weight:800;letter-spacing:.05em;}
+.sc-name{font-size:17px;font-weight:900;letter-spacing:.04em;}
+.sc-sub{font-size:10.5px;font-weight:600;color:var(--ink2);}
+.sc-icons{display:flex;gap:6px;margin-top:4px;font-size:10px;font-weight:800;color:var(--ink2);align-items:center;}
+.sc-icons .ti{display:inline-flex;align-items:center;gap:1px;}
+.sc-icons svg{width:13px;height:13px;}
+.stage-card.cleared{background:var(--green-t);border-color:var(--line2);}
+.stage-card.cleared .sc-status{color:var(--ink2);}
+.stage-card.cleared .sc-no{color:var(--ink2);}
+.stage-card.current{border-color:var(--orange);box-shadow:0 3px 0 var(--orange2);background:var(--white);}
+.stage-card.current .sc-status{color:var(--orange2);}
+.stage-card.current .sc-no{color:var(--orange2);}
+.stage-card.locked{opacity:.52;filter:grayscale(.5);}
+.stage-card.locked .sc-name{color:var(--ink3);}
+.sc-boss{position:absolute;right:8px;top:30px;font-family:var(--num);font-size:9px;font-weight:800;letter-spacing:.08em;background:var(--ink);color:var(--paper);padding:1px 5px;border-radius:5px;}
+
+/* ============ battle ============ */
+.battle{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;width:100%;}
+.orgbar{display:flex;align-items:center;gap:6px;padding:8px 12px 2px;flex:0 0 auto;}
+.organ{flex:1;min-width:0;height:42px;border-radius:11px;background:var(--white);border:1.5px solid var(--line2);padding:3px 7px 4px;display:flex;flex-direction:column;justify-content:center;gap:3px;position:relative;transition:background .2s;}
+.o-row{display:flex;align-items:center;gap:4px;}
+.o-ico{display:inline-flex;width:16px;height:16px;color:var(--ink);}
+.o-ico svg{width:16px;height:16px;}
+.o-name{font-size:12px;font-weight:800;}
+.o-hp{margin-left:auto;font-family:var(--num);font-size:15px;font-weight:800;line-height:1;}
+.o-bar{height:5px;border-radius:3px;background:var(--paper2);overflow:hidden;}
+.o-bar i{display:block;height:100%;background:var(--ink2);border-radius:3px;transition:width .35s;}
+.organ.low{border-color:var(--red);background:var(--red-t);}
+.organ.low .o-hp{color:var(--red);}
+.organ.low .o-bar i{background:var(--red);}
+.organ.parasite{border-style:dashed;border-color:var(--orange);}
+.o-tag{position:absolute;right:4px;bottom:-7px;font-size:8px;font-weight:800;background:var(--orange);color:#fff;padding:0 4px;border-radius:4px;line-height:12px;letter-spacing:.04em;}
+.organ.shake{animation:shakeX .4s;}
+.organ .float{top:-2px;right:8px;left:auto;transform:none;}
+
+.epibox{flex:0 0 auto;padding:6px 12px 2px;position:relative;}
+.epi-top{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--ink2);}
+.wave-label{font-size:14px;font-weight:900;color:var(--ink);letter-spacing:.02em;font-family:var(--num),inherit;}
+.type-chip{display:inline-flex;align-items:center;gap:3px;background:var(--paper2);padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;color:var(--ink);}
+.type-chip svg{width:13px;height:13px;}
+.waves-left{margin-left:auto;color:var(--ink3);font-size:11px;}
+.epi-row{display:flex;align-items:center;gap:6px;margin-top:5px;}
+.epi-cap{font-size:10.5px;font-weight:800;color:var(--ink3);letter-spacing:.03em;writing-mode:vertical-rl;line-height:1;height:46px;display:flex;align-items:center;justify-content:center;white-space:nowrap;}
+.epi-tiles{display:flex;gap:7px;}
+.epi-tile{width:44px;height:44px;border-radius:12px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;position:relative;transition:transform .15s;}
+.epi-tile svg{width:26px;height:26px;}
+.epi-tile.pickable{outline:3px solid var(--orange);outline-offset:2px;animation:pulseBtn .9s infinite;cursor:pointer;}
+.epi-tile.picking{outline:3px solid var(--orange);outline-offset:2px;transform:scale(1.08);}
+.epi-tile.mutflash{animation:mutFlash 1.15s ease-out;}
+.epi-hint{margin-left:auto;font-size:10px;font-weight:600;color:var(--ink3);text-align:right;line-height:1.3;}
+.epi-banner{position:absolute;left:50%;top:100%;transform:translate(-50%,-4px);background:var(--ink);color:var(--paper);font-size:11.5px;font-weight:800;padding:5px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0;z-index:20;box-shadow:0 3px 10px rgba(31,75,63,.25);}
+.epi-banner.show{animation:fadeBanner 2.4s ease-out forwards;}
+
+.lanes{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:10px 12px 0;}
+.lane{display:flex;flex-direction:column;min-height:0;position:relative;border-radius:14px;background:linear-gradient(180deg,rgba(31,75,63,.035),rgba(31,75,63,.10));border:1.5px solid var(--line);padding:5px 4px 4px;}
+.deploy-btn{height:44px;flex:0 0 auto;border-radius:10px;font-size:12.5px;font-weight:800;border:1.5px solid var(--line);background:var(--paper2);color:var(--ink3);display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;transition:transform .08s;}
+.deploy-btn .cst{display:inline-flex;align-items:center;gap:1px;font-family:var(--num);}
+.deploy-btn .cst svg{width:11px;height:11px;}
+.deploy-btn:not(:disabled):active{transform:scale(.96);}
+.deploy-btn.ready{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 2px 0 rgba(31,75,63,.45);}
+.deploy-btn.ready.escape{background:var(--red);border-color:#8F2F1C;box-shadow:0 2px 0 #8F2F1C;}
+.deploy-btn.targeting{background:var(--orange);color:#fff;border-color:var(--orange2);box-shadow:0 2px 0 var(--orange2);animation:pulseBtn 1s infinite;}
+.deploy-btn:disabled{opacity:.9;}
+.unit-dock{display:flex;gap:3px;height:30px;margin-top:4px;flex:0 0 auto;overflow:visible;}
+.unit{flex:1;min-width:0;height:26px;border-radius:8px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;gap:0;position:relative;padding:0 1px;}
+.unit .msym{width:10px;height:10px;display:inline-flex;}
+.unit .msym svg{width:10px;height:10px;}
+.u-null{opacity:.45;font-size:10px;line-height:1;}
+.u-dmg{position:absolute;right:-3px;top:-5px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;font-family:var(--num);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;background:var(--ink3);color:#fff;line-height:1;box-shadow:0 0 0 1.5px var(--paper);}
+.u-dmg.hi{background:#1E8E68;}
+.u-dmg.mid{background:var(--orange);}
+.u-dmg.zero{background:var(--ink3);}
+.unit.empty{background:transparent;border:1.5px dashed var(--line);}
+.unit.popin{animation:popIn .35s ease-out;}
+.track{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:3px;position:relative;}
+.track:before{content:"";position:absolute;left:50%;top:4px;bottom:4px;width:0;border-left:2px dotted rgba(31,75,63,.14);pointer-events:none;}
+.cell{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:2px;position:relative;border-bottom:1px dashed var(--line);padding:1px 0;}
+.cell:last-of-type{border-bottom:none;}
+.gate{flex:0 0 auto;min-height:46px;border-top:2px solid var(--line2);padding-top:3px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;position:relative;}
+.gate-enemies{display:flex;justify-content:center;gap:2px;min-height:0;flex-wrap:wrap;}
+.gate.bitten{background:rgba(194,69,45,.10);border-radius:8px;}
+.gate.bitten .organ-plate{border-color:var(--red);}
+.organ-plate{display:flex;align-items:center;gap:4px;padding:3px 5px;border-radius:8px;background:var(--white);border:1.5px solid var(--line2);font-size:11px;font-weight:800;position:relative;}
+.organ-plate .o-bar{flex:1;height:4px;}
+.organ-plate b{font-family:var(--num);font-size:13px;}
+.organ-plate.low{border-color:var(--red);background:var(--red-t);color:var(--red);}
+.organ-plate.parasite{border-style:dashed;border-color:var(--orange);}
+.organ-plate .float{right:4px;top:-14px;left:auto;transform:none;}
+.more{font-size:10px;font-weight:800;color:var(--ink2);align-self:center;}
+
+.patho{width:44px;max-width:48%;height:32px;border-radius:9px;background:var(--white);border:1.8px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1px 2px 2px;position:relative;line-height:1;}
+.patho .p-top{display:flex;align-items:center;gap:2px;font-family:var(--num);font-size:11px;font-weight:800;}
+.patho .p-ico{display:inline-flex;width:11px;height:11px;}
+.patho .p-ico svg{width:11px;height:11px;}
+.patho .p-epi{display:flex;gap:1px;margin-top:1px;}
+.patho .msym{width:8px;height:8px;display:inline-flex;color:var(--ink);}
+.patho .msym svg{width:8px;height:8px;}
+.patho .p-bar{position:absolute;left:4px;right:4px;bottom:1.5px;height:2px;border-radius:2px;background:var(--paper2);overflow:hidden;}
+.patho .p-bar i{display:block;height:100%;background:var(--ink2);}
+.patho.t-V{border-color:var(--orange);background:var(--orange-t);}
+.patho.t-V .msym{color:var(--ink);}
+.patho.t-V .p-bar i{background:var(--orange);}
+.patho.t-C{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.patho.t-C .msym{color:var(--paper);}
+.patho.t-C .p-bar{background:rgba(255,255,255,.2);}
+.patho.t-C .p-bar i{background:var(--paper);}
+.patho.boss{border-color:var(--gold);box-shadow:0 0 0 2px rgba(217,164,65,.4);}
+.patho.boss .boss-tag{position:absolute;left:-4px;top:-7px;background:var(--gold);color:#3D2C05;font-size:8px;font-weight:900;border-radius:4px;padding:0 3px;line-height:11px;}
+.patho.spawnin{animation:popIn .35s ease-out;}
+.patho .float{top:-6px;left:50%;}
+.float{position:absolute;font-family:var(--num);font-size:13px;font-weight:900;pointer-events:none;animation:floatUp .95s ease-out forwards;z-index:6;white-space:nowrap;text-shadow:0 1px 0 var(--paper);color:var(--red);}
+.float.esc{color:var(--ink3);font-size:9px;font-family:inherit;}
+.float.organ{color:var(--red);}
+.lane .float.kill{top:46px;left:50%;color:var(--orange2);font-size:12px;}
+
+/* ============ puzzle ============ */
+.puzzle{flex:0 0 auto;padding:8px 12px 0;}
+.puzzle-head{display:flex;align-items:center;gap:8px;padding:0 2px 4px;}
+.pz-cap{font-size:11px;font-weight:800;color:var(--ink3);letter-spacing:.14em;}
+.pz-result{margin-left:auto;font-size:12.5px;font-weight:800;letter-spacing:.02em;}
+.pz-result.muted{color:var(--ink3);font-weight:600;}
+.pz-result.perfect{color:#177355;}
+.pz-result.cross{color:var(--orange2);}
+.pz-result.escape{color:var(--red);}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.slot{height:58px;border-radius:12px;border:2px dashed var(--line2);background:var(--paper2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;transition:border-color .15s,background .15s,transform .1s;}
+.slot .sno{position:absolute;left:6px;top:3px;font-family:var(--num);font-size:9px;font-weight:800;color:var(--ink3);}
+.slot .s-plus{font-size:18px;color:var(--ink3);opacity:.6;font-weight:400;}
+.slot.filled{border-style:solid;border-color:var(--ink);background:var(--white);cursor:pointer;}
+.slot.ok{border-color:var(--ink2);background:var(--green-t);}
+.slot.bad{border-color:var(--red);background:var(--red-t);}
+.slot .s-sym{display:inline-flex;width:26px;height:26px;color:var(--ink);}
+.slot .s-sym svg{width:26px;height:26px;}
+.slot.bad .s-sym{color:var(--red);}
+.slot .s-tag{font-size:8.5px;font-weight:700;color:var(--ink2);line-height:1;}
+.slot .sok{position:absolute;right:5px;top:2px;font-size:10px;font-weight:900;color:var(--ink2);}
+.slot.bad .sok{color:var(--red);}
+.slot.hover{transform:scale(1.06);border-color:var(--orange);background:var(--orange-t);}
+.slot.pickable{outline:3px solid var(--orange);outline-offset:2px;animation:pulseBtn .9s infinite;cursor:pointer;}
+.unit .u-syms{display:inline-flex;align-items:center;}
+.float.heal{color:#177355;}
+#puzzle-box.pulse .slot.filled{animation:sGreen .65s ease-out;}
+#slots.shake{animation:shakeX .38s;}
+
+/* ============ infobar / hand / footer ============ */
+.infobar{flex:0 0 auto;min-height:22px;padding:4px 14px 2px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink2);font-weight:600;line-height:1.3;}
+.infobar.active{min-height:34px;padding-top:3px;padding-bottom:3px;color:var(--ink);font-weight:700;}
+.infobar.active.info{color:var(--ink2);font-weight:600;}
+.infobar.active.danger{color:var(--red);font-weight:800;}
+.infobar b{color:var(--orange2);}
+.pick-cancel{margin-left:auto;flex:0 0 auto;height:34px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line2);background:var(--white);font-size:11px;font-weight:800;color:var(--ink);}
+.hand{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 12px 6px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;}
+.hand::-webkit-scrollbar{height:4px;}
+.hand::-webkit-scrollbar-thumb{background:var(--line2);border-radius:2px;}
+.hcard{flex:0 0 auto;width:62px;height:86px;border-radius:11px;background:var(--white);border:2px solid var(--ink);position:relative;scroll-snap-align:start;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-x;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 2px 0 rgba(31,75,63,.28);transition:transform .12s,box-shadow .12s,border-color .12s;padding:0;}
+.hcard:active{cursor:grabbing;}
+.hcard.frag{padding-top:2px;}
+.hcard.mem{background:#FDF3E1;border-color:var(--ink);}
+.hcard .hc-sym{display:inline-flex;width:32px;height:32px;color:var(--ink);}
+.hcard .hc-sym svg{width:32px;height:32px;}
+.hcard .hc-label{font-size:9px;font-weight:800;color:var(--ink2);line-height:1;letter-spacing:.02em;}
+.hcard.sp-aff .hc-label{color:#177355;}
+.hcard.sp-brd .hc-label{color:var(--orange2);}
+.hcard.sp-eff .hc-label{color:#5B4A9B;}
+.hcard.sp-swi .hc-label{color:#1F6C8C;}
+.hcard .hc-mem{position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:var(--orange);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;}
+.hcard.func{border-color:var(--orange2);color:var(--orange2);}
+.hcard.func .hc-ico{display:inline-flex;width:26px;height:26px;color:var(--orange2);}
+.hcard.func .hc-ico svg{width:26px;height:26px;}
+.hcard.func .hc-name{font-size:10.5px;font-weight:800;text-align:center;line-height:1.15;padding:0 2px;max-width:58px;color:var(--ink);word-break:break-all;}
+.hcard.sel{transform:translateY(-7px);border-color:var(--orange);box-shadow:0 6px 0 rgba(224,122,47,.4);}
+.hcard.dragging{opacity:.25;}
+.hand.discard-mode .hcard{outline:2px dashed var(--red);outline-offset:1px;}
+.drag-ghost{box-shadow:0 12px 22px rgba(31,75,63,.35);border-color:var(--orange)!important;}
+.footer{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:4px 12px 10px;min-height:58px;}
+.atp{display:flex;align-items:center;gap:3px;height:44px;padding:0 10px;border-radius:12px;background:var(--paper2);border:1.5px solid var(--line2);font-family:var(--num);color:var(--ink);}
+.atp svg{width:15px;height:15px;color:var(--orange);}
+.atp span{font-size:20px;font-weight:800;line-height:1;min-width:12px;text-align:center;}
+.atp em{font-style:normal;font-size:9px;font-weight:800;color:var(--ink3);letter-spacing:.06em;margin-left:1px;}
+.atp.bump{animation:bump .3s ease-out;}
+.memchip{display:flex;align-items:center;gap:3px;height:44px;padding:0 8px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:10.5px;font-weight:800;white-space:nowrap;border:1.5px solid var(--ink);}
+.memchip .msym{display:inline-flex;width:11px;height:11px;}
+.memchip .msym svg{width:11px;height:11px;}
+.memchip em{font-style:normal;font-size:9px;opacity:.8;font-weight:700;margin-left:2px;}
+.memchip.active{background:var(--orange);border-color:var(--orange2);animation:pulseBtn 1s infinite;}
+.btn-settle{margin-left:auto;height:48px;min-width:104px;padding:0 18px;border-radius:14px;background:var(--orange);color:#fff;font-weight:900;font-size:17px;letter-spacing:.08em;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 3px 0 var(--orange2);border:none;transition:transform .08s;}
+.btn-settle .tri{font-size:11px;}
+.btn-settle:active{transform:translateY(2px);box-shadow:0 1px 0 var(--orange2);}
+.btn-settle:disabled{opacity:.5;}
+
+/* ============ sheet (symbol picker) ============ */
+.sheet{display:none;position:absolute;left:12px;right:12px;bottom:120px;background:var(--white);border:2px solid var(--ink);border-radius:16px;padding:10px 10px 8px;box-shadow:0 10px 26px rgba(31,75,63,.3);z-index:40;}
+.sheet.show{display:block;animation:popIn .18s ease-out;}
+.sh-title{font-size:12.5px;font-weight:800;text-align:center;margin-bottom:8px;}
+.sh-row{display:flex;gap:8px;justify-content:center;}
+.sh-sym{flex:1;max-width:92px;height:64px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink);}
+.sh-sym svg{width:26px;height:26px;}
+.sh-sym span{font-size:10px;font-weight:800;}
+.sh-sym:active{background:var(--green-t);}
+.sh-cancel{width:100%;margin-top:8px;min-height:44px;}
+
+/* ============ overlay & modal ============ */
+.overlay{position:absolute;inset:0;background:rgba(18,38,32,.56);display:none;align-items:center;justify-content:center;padding:16px;z-index:60;}
+.overlay.show{display:flex;animation:fadeIn .15s;}
+.modal{width:100%;max-width:410px;max-height:88%;overflow-y:auto;background:var(--paper);border-radius:20px;border:2px solid var(--ink);padding:16px 14px 14px;box-shadow:0 10px 0 rgba(0,0,0,.18);animation:popIn .2s ease-out;}
+.m-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.m-title{font-size:19px;font-weight:900;letter-spacing:.04em;}
+.m-close{margin-left:auto;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line2);background:var(--white);font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.m-sub{font-size:12px;color:var(--ink2);font-weight:600;line-height:1.6;margin-bottom:10px;}
+.m-btns{display:flex;flex-direction:column;gap:9px;margin-top:12px;}
+.m-btns .btn{width:100%;}
+.codex-item{display:flex;gap:10px;padding:9px 0;border-top:1px dashed var(--line2);}
+.codex-item:first-of-type{border-top:none;}
+.cx-ico{flex:0 0 44px;width:44px;height:44px;border-radius:12px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;}
+.cx-ico svg{width:24px;height:24px;}
+.cx-b{font-size:13.5px;font-weight:900;color:var(--ink);}
+.cx-s{font-size:10px;font-weight:700;color:var(--orange2);margin-left:6px;}
+.cx-d{font-size:11.5px;color:var(--ink2);line-height:1.55;margin-top:2px;font-weight:500;}
+.help-step{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:12px;line-height:1.55;color:var(--ink);font-weight:600;}
+.help-num{flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);font-family:var(--num);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.help-sub{font-size:11px;color:var(--ink2);line-height:1.6;font-weight:500;padding:2px 0 6px 28px;}
+.help-h{font-size:12px;font-weight:900;color:var(--orange2);letter-spacing:.08em;margin:8px 0 2px;}
+.tier-row{display:flex;gap:6px;margin:4px 0 8px;}
+.tier{flex:1;border-radius:10px;padding:5px 4px;text-align:center;font-size:10px;font-weight:800;border:1.5px solid var(--line2);line-height:1.35;}
+.tier small{display:block;font-size:9px;font-weight:600;color:var(--ink2);}
+.tier.t-perfect{background:var(--green-t);border-color:var(--ink2);color:#177355;}
+.tier.t-cross{background:var(--orange-t);border-color:var(--orange);color:var(--orange2);}
+.tier.t-esc{background:var(--red-t);border-color:var(--red);color:var(--red);}
+.m-ver{margin-top:10px;text-align:center;font-family:var(--num);font-size:10px;color:var(--ink3);}
+
+/* album（图鉴） */
+.alb-tabs{display:flex;gap:6px;margin:0 0 10px;}
+.alb-tab{flex:1;height:42px;border-radius:11px;border:1.5px solid var(--line2);background:var(--white);font-size:12.5px;font-weight:800;color:var(--ink2);}
+.alb-tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.alb-h{font-size:11px;font-weight:900;color:var(--orange2);letter-spacing:.08em;margin:10px 0 5px;}
+.alb-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line2);}
+.alb-row:first-of-type{border-top:none;}
+.alb-ico{flex:0 0 40px;width:40px;height:40px;border-radius:11px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;}
+.alb-ico svg{width:22px;height:22px;}
+.alb-row.off .alb-ico{background:var(--paper2);color:var(--ink3);}
+.alb-title{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:13.5px;font-weight:900;}
+.alb-glyph{font-weight:700;color:var(--ink3);font-size:12px;}
+.alb-tag{font-size:9.5px;font-weight:800;letter-spacing:.03em;padding:1px 6px;border-radius:999px;background:var(--paper2);color:var(--ink3);}
+.alb-tag.ok{background:var(--green-t);color:#177355;}
+.alb-desc{font-size:11px;color:var(--ink2);line-height:1.55;font-weight:500;margin-top:2px;}
+.alb-sub{font-size:10px;color:var(--ink3);line-height:1.5;margin-top:2px;}
+.alb-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.alb-card{display:flex;align-items:flex-start;gap:6px;background:var(--white);border:1.5px solid var(--line2);border-radius:11px;padding:6px 7px;min-height:52px;}
+.alb-card .alb-ico{flex:0 0 30px;width:30px;height:30px;border-radius:8px;}
+.alb-card .alb-ico svg{width:17px;height:17px;}
+.alb-card .ac-b{font-size:11.5px;font-weight:900;line-height:1.25;}
+.alb-card .ac-d{font-size:9.5px;font-weight:600;color:var(--ink2);line-height:1.4;margin-top:2px;}
+.alb-card.func .alb-ico{background:var(--orange);color:#fff;}
+.alb-card.locked{opacity:.6;background:var(--paper2);}
+.alb-card.locked .alb-ico{background:var(--ink3);color:var(--paper);}
+.alb-card.locked .ac-d{color:var(--orange2);font-weight:800;}
+
+/* result */
+.res-head{text-align:center;padding:4px 0 8px;}
+.stamp{display:inline-block;border:3px solid;padding:4px 16px;border-radius:10px;font-size:26px;font-weight:900;letter-spacing:.14em;transform:rotate(-3deg);}
+.stamp.win{color:#177355;border-color:#177355;background:var(--green-t);}
+.stamp.lose{color:var(--red);border-color:var(--red);background:var(--red-t);}
+.res-sub{margin-top:8px;font-size:12.5px;font-weight:800;color:var(--ink2);letter-spacing:.04em;}
+.res-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0;}
+.stat{background:var(--white);border:1.5px solid var(--line2);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:1px;}
+.stat b{font-family:var(--num);font-size:17px;font-weight:800;line-height:1.1;}
+.stat span{font-size:9.5px;font-weight:700;color:var(--ink3);}
+.res-unlock-title{font-size:12px;font-weight:900;color:var(--orange2);letter-spacing:.04em;margin:8px 0 5px;text-align:center;}
+.res-unlocks{display:flex;flex-direction:column;gap:6px;}
+.unlock-card{display:flex;align-items:center;gap:8px;background:var(--white);border:1.5px solid var(--orange);border-radius:12px;padding:6px 8px;animation:popIn .3s ease-out both;}
+.unlock-card .uc-ico{flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;}
+.unlock-card .uc-ico svg{width:20px;height:20px;}
+.unlock-card .uc-ico.func{background:var(--orange);color:#fff;}
+.unlock-card b{font-size:12.5px;font-weight:900;display:block;line-height:1.2;}
+.unlock-card span{font-size:10px;font-weight:600;color:var(--ink2);line-height:1.35;display:block;}
+.res-tip{font-size:11px;color:var(--ink2);font-weight:600;line-height:1.6;background:var(--paper2);border-radius:10px;padding:7px 10px;margin-top:4px;}
+.res-btns{display:flex;flex-direction:column;gap:9px;margin-top:12px;}
+
+#toast{position:absolute;left:50%;bottom:132px;transform:translate(-50%,8px);max-width:86%;background:var(--ink);color:var(--paper);font-size:12px;font-weight:700;padding:8px 14px;border-radius:12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;line-height:1.4;box-shadow:0 4px 14px rgba(31,75,63,.3);}
+#toast.show{opacity:1;transform:translate(-50%,0);}
+
+/* ============ keyframes ============ */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes sGreen{0%{box-shadow:0 0 0 0 rgba(44,140,105,.55);background:#D6EEE2}70%{box-shadow:0 0 0 12px rgba(44,140,105,0)}100%{box-shadow:0 0 0 0 rgba(44,140,105,0)}}
+@keyframes shakeX{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,-22px) scale(1)}}
+@keyframes popIn{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes mutFlash{0%{background:#C2452D;color:#fff;transform:scale(1.14)}35%{background:#C2452D;color:#fff}100%{background:#1F4B3F;transform:scale(1)}}
+@keyframes fadeBanner{0%{opacity:0;transform:translate(-50%,-6px)}8%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,0)}}
+@keyframes pulseBtn{0%,100%{box-shadow:0 0 0 0 rgba(224,122,47,.55)}50%{box-shadow:0 0 0 6px rgba(224,122,47,0)}}
+@keyframes keySlide{0%,15%{transform:translateX(-10px)}45%,75%{transform:translateX(6px)}100%{transform:translateX(-10px)}}
+@keyframes lockGlow{0%,40%{filter:none}55%,70%{filter:drop-shadow(0 0 7px rgba(224,122,47,.85))}100%{filter:none}}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* ============ short screens (360×640) ============ */
+@media (max-height:700px){
+  .orgbar{padding:5px 12px 1px;}
+  .organ{height:36px;padding:2px 6px 3px;gap:2px;}
+  .o-hp{font-size:13px;}
+  .epibox{padding-top:3px;}
+  .wave-label{font-size:13px;}
+  .epi-row{margin-top:3px;}
+  .epi-cap{height:38px;font-size:9px;letter-spacing:0;}
+  .epi-tile{width:38px;height:38px;border-radius:10px;}
+  .epi-tile svg{width:22px;height:22px;}
+  .lanes{padding-top:8px;gap:6px;}
+  .deploy-btn{height:44px;font-size:11.5px;}
+  .unit-dock{height:26px;margin-top:3px;}
+  .unit{height:22px;}
+  .unit .msym,.unit .msym svg{width:9px;height:9px;}
+  .u-dmg{min-width:13px;height:13px;font-size:9px;}
+  .gate{min-height:38px;}
+  .organ-plate{padding:2px 4px;font-size:10px;}
+  .organ-plate b{font-size:12px;}
+  .patho{height:30px;}
+  .puzzle{padding-top:6px;}
+  .puzzle-head{padding-bottom:2px;}
+  .slot{height:50px;}
+  .slot .s-sym,.slot .s-sym svg{width:22px;height:22px;}
+  .infobar{min-height:18px;padding-top:2px;font-size:10.5px;}
+  .infobar.active{min-height:30px;}
+  .hand{padding:6px 12px 5px;}
+  .hcard{width:56px;height:76px;}
+  .hcard .hc-sym,.hcard .hc-sym svg{width:28px;height:28px;}
+  .hcard.func .hc-ico,.hcard.func .hc-ico svg{width:22px;height:22px;}
+  .footer{min-height:50px;padding-bottom:4px;}
+  .atp,.memchip{height:44px;}
+  .btn-settle{height:44px;min-width:96px;font-size:16px;}
+  .sheet{bottom:108px;}
+  #toast{bottom:112px;}
+}
+@media (max-width:340px){
+  .t-logo{font-size:64px;}
+  .hcard{width:56px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen"></div>
+  <div id="overlay" class="overlay"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+/*CORE_START*/
+(function (G) {
+'use strict';
+
+/* ================== 常量（数值骨架来自设计文档 §5；标注「自定」的为文档未覆盖项） ================== */
+var SYMS = ['C', 'T', 'S', 'X'];
+var SYM_NAME = { C: '圆', T: '尖', S: '方', X: '星' };
+var SYM_GLYPH = { C: '○', T: '△', S: '■', X: '✶' };
+
+var HAND_LIMIT = 6, START_HAND = 5, LANE_LIMIT = 2, ORGAN_MAX = 100;
+var DMG_PERFECT = 8, DMG_CROSS = 4, COST_PERFECT = 3, COST_NORMAL = 2;
+/* 平衡参数（由平衡模拟脚本 sim_balance.mjs 通过 __EPITOPE_TUNE__ 覆盖；正常游玩用默认值） */
+var TUN = {
+  laneCap: 3,        // 每通道病原上限
+  regen: 2,          // 器官每回合回血（v0.4：1 → 2，给后期拉锯战留容错）
+  biteB: 3, biteV: 4, biteC: 5,
+  hpStep: 0.006,     // 每关 HP 成长（v0.4：0.015 → 0.006，后期血量不再滚雪球）
+  wDiv: 9999,        // 每多少波 +1 只（默认每波 1 只；细菌靠分裂变多）
+  stageCoef: 0,      // 每关额外密度
+  lateBonus: 0,      // 第 10 关起额外密度
+  cancerSize: 0.5,   // 癌波数量倍率
+  cancerMult: 1.3,   // 癌血量倍率（v0.4：1.5 → 1.3）
+  hpB: 0.8,          // 细菌血量倍率（靠分裂，本体偏脆）
+  splitHalf: 0.5,    // 分裂新生儿血量比例（0=满血）
+  splitEvery: 2,     // 细菌每 N 回合分裂
+  drawPerTurn: 1,    // 每回合抽牌
+  startHand: 5,
+  bossWave: 8        // 第 12 关 Boss 第几波登场（v0.4：7 → 8，避开第 7 波末尾的混战）
+};
+if (G.__EPITOPE_TUNE__) { for (var __k in G.__EPITOPE_TUNE__) TUN[__k] = G.__EPITOPE_TUNE__[__k]; }
+var LANE_CAP = TUN.laneCap, REGEN = TUN.regen;
+var BITE = { B: TUN.biteB, V: TUN.biteV, C: TUN.biteC };
+var CANCER_HP_MULT = TUN.cancerMult;
+var STAGE_HP_STEP = TUN.hpStep;
+
+var SPECIAL = {
+  aff: { name: '高亲和', desc: '完美抗体伤害 +2' },
+  brd: { name: '广谱', desc: '交叉抗体伤害 +1' },
+  eff: { name: '节能', desc: '召唤费用 −1' },
+  swi: { name: '迅捷', desc: '部署后抽 1 张' }
+};
+
+var CARDS = {
+  frag_C: { kind: 'frag', sym: 'C', name: '碎片·圆', desc: '1 个符号：○（圆）。轻点放入拼图槽，或拖到指定槽位。' },
+  frag_T: { kind: 'frag', sym: 'T', name: '碎片·尖', desc: '1 个符号：△（尖）。轻点放入拼图槽，或拖到指定槽位。' },
+  frag_S: { kind: 'frag', sym: 'S', name: '碎片·方', desc: '1 个符号：■（方）。轻点放入拼图槽，或拖到指定槽位。' },
+  frag_X: { kind: 'frag', sym: 'X', name: '碎片·星', desc: '1 个符号：✶（星）。轻点放入拼图槽，或拖到指定槽位。' },
+  broad:  { kind: 'func', name: '广谱抗体', desc: '无视表位：对全体病原造成其最大生命 30% 的伤害（至少 1）。用后消耗。' },
+  memory: { kind: 'func', name: '免疫记忆', desc: '把最近一次完美匹配的抗体存下来，下回合可 0 ATP 部署 1 次。' },
+  mutate: { kind: 'func', name: '突变', desc: '把本波表位的 1 个符号换掉：先选槽位，再选新符号。', targeting: 'slot' },
+  wash:   { kind: 'func', name: '洗澡', desc: '抽 2 张牌，然后弃 1 张牌。' },
+  /* —— 通关解锁：特殊碎片（11 张） —— */
+  aff_C: { kind: 'frag', sym: 'C', special: 'aff', name: '高亲和·圆', desc: '○ · 完美抗体伤害 +2' },
+  eff_T: { kind: 'frag', sym: 'T', special: 'eff', name: '节能·尖', desc: '△ · 召唤费用 −1' },
+  swi_S: { kind: 'frag', sym: 'S', special: 'swi', name: '迅捷·方', desc: '■ · 部署后抽 1 张牌' },
+  brd_X: { kind: 'frag', sym: 'X', special: 'brd', name: '广谱·星', desc: '✶ · 交叉抗体伤害 +1' },
+  aff_T: { kind: 'frag', sym: 'T', special: 'aff', name: '高亲和·尖', desc: '△ · 完美抗体伤害 +2' },
+  eff_S: { kind: 'frag', sym: 'S', special: 'eff', name: '节能·方', desc: '■ · 召唤费用 −1' },
+  swi_X: { kind: 'frag', sym: 'X', special: 'swi', name: '迅捷·星', desc: '✶ · 部署后抽 1 张牌' },
+  brd_C: { kind: 'frag', sym: 'C', special: 'brd', name: '广谱·圆', desc: '○ · 交叉抗体伤害 +1' },
+  aff_S: { kind: 'frag', sym: 'S', special: 'aff', name: '高亲和·方', desc: '■ · 完美抗体伤害 +2' },
+  eff_X: { kind: 'frag', sym: 'X', special: 'eff', name: '节能·星', desc: '✶ · 召唤费用 −1' },
+  swi_C: { kind: 'frag', sym: 'C', special: 'swi', name: '迅捷·圆', desc: '○ · 部署后抽 1 张牌' },
+  /* —— 通关解锁：新功能牌（11 张） —— */
+  ifn:    { kind: 'func', name: '干扰素', desc: '本回合结算时，所有病原不前进。' },
+  comp:   { kind: 'func', name: '补体', desc: '选择 1 条通道：对其上所有病原造成 6 点伤害。', targeting: 'lane' },
+  il2:    { kind: 'func', name: '白细胞介素-2', desc: '抽 2 张牌。' },
+  repair: { kind: 'func', name: '组织修复', desc: '所有器官恢复 10 HP。' },
+  barrier:{ kind: 'func', name: '黏膜屏障', desc: '本回合结算时，器官不会受到咬伤伤害。' },
+  fever:  { kind: 'func', name: '发热疗法', desc: '立即获得 2 ATP；本回合结算后所有器官 −4 HP。' },
+  clone:  { kind: 'func', name: '克隆扩增', desc: '从弃牌堆随机收回 2 张碎片牌到手牌。' },
+  lyso:   { kind: 'func', name: '溶菌酶', desc: '对所有细菌造成 8 点伤害。' },
+  macro:  { kind: 'func', name: '巨噬清扫', desc: '对最靠近器官的那只病原造成 12 点伤害（无视表位）。' },
+  hyper:  { kind: 'func', name: '超敏反应', desc: '对全体病原造成其最大生命 20% 的伤害；所有器官 −5 HP。' },
+  igm:    { kind: 'func', name: '免疫球蛋白M', desc: '下一次召唤的抗体保底按交叉抗体结算（伤害至少 4）。' }
+};
+
+var BASE_DECK = ['frag_C', 'frag_C', 'frag_T', 'frag_T', 'frag_S', 'frag_S', 'frag_X', 'frag_X', 'broad', 'memory', 'mutate', 'wash'];
+
+/* 每通关 1 关解锁 2 张新牌进初始牌库 */
+var UNLOCK_BY_CLEAR = {
+  1: ['aff_C', 'ifn'],
+  2: ['eff_T', 'comp'],
+  3: ['swi_S', 'il2'],
+  4: ['brd_X', 'repair'],
+  5: ['aff_T', 'barrier'],
+  6: ['eff_S', 'fever'],
+  7: ['swi_X', 'clone'],
+  8: ['brd_C', 'lyso'],
+  9: ['aff_S', 'macro'],
+  10: ['eff_X', 'hyper'],
+  11: ['swi_C', 'igm']
+};
+
+/* 12 关战役：B 细菌 / V 病毒 / C 癌 */
+var STAGES = [
+  { id: 1,  name: '擦伤入侵', sub: '细菌为主 · 入门', waves: ['B','B','B','B','B','B'] },
+  { id: 2,  name: '鼻腔伏击', sub: '病毒 · 表位常变', waves: ['V','V','V','V','V','V'] },
+  { id: 3,  name: '咽喉混战', sub: '细菌与病毒', waves: ['B','V','B','V','B','V','B'] },
+  { id: 4,  name: '肺泡渗漏', sub: '病毒为主', waves: ['V','V','B','V','V','B','B'] },
+  { id: 5,  name: '异常增生', sub: '癌 · 血厚步慢', waves: ['B','C','B','C','V','C','B','C'] },
+  { id: 6,  name: '淋巴告急', sub: '混合来袭', waves: ['V','B','C','V','B','C','V','B'] },
+  { id: 7,  name: '菌群失控', sub: '细菌潮', waves: ['B','B','V','B','B','B','V','B'] },
+  { id: 8,  name: '潜伏再燃', sub: '病毒 · 双癌', waves: ['V','V','C','V','B','V','V','C','V'] },
+  { id: 9,  name: '肿瘤突围', sub: '癌 · 混合', waves: ['C','B','C','V','C','B','C','V','C'] },
+  { id: 10, name: '全身告急', sub: '全面混合', waves: ['B','V','C','V','V','C','V','B','C','V'] },
+  { id: 11, name: '免疫逃逸', sub: '精英混合', waves: ['C','V','C','V','V','C','B','V','C','V'] },
+  { id: 12, name: '终末风暴', sub: '三阶段 Boss', waves: ['B','V','C','V','B','C','V','B','C','V'], boss: true }
+];
+
+/* 第 12 关三阶段 Boss：击败一阶段立刻在通道口出现下一阶段（自定数值；v0.4 血量 55/70/85 → 40/50/62、咬伤 5/5/6 → 4/4/5） */
+var BOSS_PHASES = [
+  { type: 'C', hp: 40, bite: 4, speed: 3, label: 'Ⅰ' },
+  { type: 'V', hp: 50, bite: 4, speed: 2, label: 'Ⅱ' },
+  { type: 'B', hp: 62, bite: 5, speed: 2, label: 'Ⅲ' }
+];
+if (TUN.boss) BOSS_PHASES = TUN.boss;
+
+/* ================== 小工具 ================== */
+function rngNext(b) {
+  var t = b.rngState = (b.rngState + 0x6D2B79F5) | 0;
+  var r = Math.imul(t ^ (t >>> 15), 1 | t);
+  r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+  return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+}
+function rngInt(b, n) { return Math.floor(rngNext(b) * n); }
+function shuffle(b, arr) {
+  for (var i = arr.length - 1; i > 0; i--) { var j = rngInt(b, i + 1); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  return arr;
+}
+function epiKey(e) { return e.join(''); }
+
+/* ================== 关卡配置 ================== */
+function newMeta() { return { v: 1, cleared: 0, memSyms: [], sound: true, plays: 0, wins: 0 }; }
+function deckForCleared(n) {
+  var d = BASE_DECK.slice();
+  var m = Math.max(0, Math.min(11, n | 0));
+  for (var s = 1; s <= m; s++) d = d.concat(UNLOCK_BY_CLEAR[s]);
+  return d;
+}
+function unlockForClear(stage) { return UNLOCK_BY_CLEAR[stage] ? UNLOCK_BY_CLEAR[stage].slice() : []; }
+function stageById(id) { return STAGES[id - 1]; }
+function atpGain(wave) { return wave >= 10 ? 5 : wave >= 5 ? 4 : 3; }
+function waveCount(stage, w, type) {
+  var n = 1 + Math.floor((w - 1) / TUN.wDiv + (stage - 1) * TUN.stageCoef + (stage >= 10 ? TUN.lateBonus : 0));
+  if (type === 'C') n = Math.max(1, Math.round(n * TUN.cancerSize));   // 自定：癌更少但更硬
+  return n;
+}
+function hpFor(b, w, type) {
+  var base = (10 + 4 * w) * (1 + STAGE_HP_STEP * (b.stageId - 1));
+  if (type === 'B') base *= TUN.hpB;
+  if (type === 'C') base *= CANCER_HP_MULT;
+  return Math.max(1, Math.round(base));
+}
+function speedOf(p) { if (p.isBoss) return p.bossSpeed || 2; return p.type === 'C' ? 3 : 2; }  // 自定：癌 1 格 / 3 回合
+function biteOf(p) { if (p.isBoss) return p.bite || 8; return BITE[p.type] || 3; }
+
+/* ================== 开战 ================== */
+function createBattle(stageId, meta, seed) {
+  var st = STAGES[stageId - 1];
+  var sd = (seed >>> 0) || 0x51ED270B;
+  var b = {
+    v: 1, stageId: stageId, seed: sd, rngState: sd,
+    turn: 0, totalWaves: st.waves.length, wave: 0,
+    waveTypes: st.waves.slice(),
+    waveEpi: [], usedEpi: [], sizes: [],
+    atp: 0,
+    organs: [
+      { id: 'heart', name: '心', hp: ORGAN_MAX, max: ORGAN_MAX },
+      { id: 'lung', name: '肺', hp: ORGAN_MAX, max: ORGAN_MAX },
+      { id: 'liver', name: '肝', hp: ORGAN_MAX, max: ORGAN_MAX }
+    ],
+    lanes: [[], [], []],
+    pathogens: [],
+    hand: [], deck: [], discard: [],
+    slots: [null, null, null],
+    uid: 0,
+    flags: { blockBite: false, freeze: false, feverHurt: 0, crossFloor: false },
+    lastPerfect: null,
+    memoryBank: null,
+    memoryReady: null,
+    pending: null,
+    memSyms: (meta && meta.memSyms ? meta.memSyms.slice() : []),
+    boss: st.boss ? { phase: 0, lane: -1, done: false } : null,
+    over: null,
+    stats: { perfects: 0, crosses: 0, escapes: 0, kills: 0, bitesTaken: 0, deployed: 0, turns: 0 }
+  };
+  for (var w = 1; w <= st.waves.length; w++) b.sizes.push(waveCount(stageId, w, st.waves[w - 1]));
+  b.deck = deckForCleared(meta ? meta.cleared : 0).map(function (id) { return { uid: ++b.uid, id: id }; });
+  shuffle(b, b.deck);
+  drawCards(b, TUN.startHand, false);
+  startTurn(b, {});
+  return b;
+}
+
+function drawCards(b, n, natural) {
+  var drawn = [];
+  for (var i = 0; i < n; i++) {
+    if (natural && b.hand.length >= HAND_LIMIT) break;
+    if (b.deck.length === 0) {
+      if (b.discard.length === 0) break;
+      b.deck = b.discard; b.discard = []; shuffle(b, b.deck);
+    }
+    if (b.deck.length === 0) break;
+    var c = b.deck.pop();
+    b.hand.push(c); drawn.push(c);
+  }
+  return drawn;
+}
+
+function randomUnusedEpi(b) {
+  for (var t = 0; t < 300; t++) {
+    var e = [SYMS[rngInt(b, 4)], SYMS[rngInt(b, 4)], SYMS[rngInt(b, 4)]];
+    if (b.usedEpi.indexOf(epiKey(e)) < 0) return e;
+  }
+  return [SYMS[rngInt(b, 4)], SYMS[rngInt(b, 4)], SYMS[rngInt(b, 4)]];
+}
+
+/* 表位规律（文档 §3.4 + §2.5）：
+   病毒：每波表位都不同；癌：表位不重复本关出现过的；
+   细菌：同波共用，每 3 波随机替换 1 个符号（其余波沿用上一波表位）。 */
+function genWaveEpitope(b, w, type) {
+  var prev = w > 1 ? b.waveEpi[w - 2] : null;
+  var e, ev;
+  if (w === 1) {
+    e = [SYMS[rngInt(b, 4)], SYMS[rngInt(b, 4)], SYMS[rngInt(b, 4)]];
+    ev = { kind: 'first', epi: e.slice() };
+  } else if (type === 'V' || type === 'C') {
+    e = randomUnusedEpi(b);
+    ev = { kind: 'new', epi: e.slice() };
+  } else if (w % 3 === 0) {
+    e = prev.slice();
+    var s = rngInt(b, 3), old = e[s];
+    var choices = SYMS.filter(function (x) { return x !== old; });
+    e[s] = choices[rngInt(b, 3)];
+    ev = { kind: 'mutate', slot: s, from: old, to: e[s], epi: e.slice() };
+  } else {
+    e = prev.slice();
+    ev = { kind: 'same', epi: e.slice() };
+  }
+  b.waveEpi[w - 1] = e;
+  if (b.usedEpi.indexOf(epiKey(e)) < 0) b.usedEpi.push(epiKey(e));
+  return ev;
+}
+
+function spawnPathogen(b, type, lane, pos, wave) {
+  var hp = hpFor(b, wave, type);
+  var p = { id: ++b.uid, type: type, lane: lane, pos: pos, hp: hp, maxHp: hp, wave: wave, mc: 0 };
+  b.pathogens.push(p);
+  return p;
+}
+
+function spawnBoss(b, phaseNum, ev) {
+  var cfg = BOSS_PHASES[phaseNum - 1];
+  var lane = phaseNum === 1 ? rngInt(b, 3) : b.boss.lane;
+  // Boss 表位 = 当前波表位（epi 留空，epiOf 取当前波表位），这样顶部表位区永远就是你要对的目标
+  var p = { id: ++b.uid, type: cfg.type, lane: lane, pos: 0, hp: cfg.hp, maxHp: cfg.hp, wave: b.wave, mc: 0,
+            isBoss: true, bossPhase: phaseNum, epi: null, bite: cfg.bite, bossSpeed: cfg.speed };
+  b.pathogens.push(p);
+  b.boss.phase = phaseNum; b.boss.lane = lane;
+  if (ev) { if (!ev.bossSpawn) ev.bossSpawn = []; ev.bossSpawn.push({ phase: phaseNum, lane: lane, id: p.id }); }
+  return p;
+}
+
+function startTurn(b, ev) {
+  b.turn++;
+  b.wave = Math.min(b.turn, b.totalWaves);
+  b.flags.blockBite = false;
+  b.flags.freeze = false;
+  b.flags.feverHurt = 0;
+  // 跨回合保留：crossFloor（直到下一次召唤消耗）
+  b.atp += atpGain(b.wave);
+  if (b.turn > 1 && TUN.drawPerTurn > 0) {
+    var d = drawCards(b, TUN.drawPerTurn, true);
+    if (ev) ev.drawn = d.length;
+  }
+  if (b.memoryBank && b.memoryBank.turn === b.turn) {
+    b.memoryReady = b.memoryBank.epi.slice();
+    b.memoryBank = null;
+    if (ev) ev.memoryReady = b.memoryReady.slice();
+  }
+  if (b.turn <= b.totalWaves) {
+    var w = b.turn, type = b.waveTypes[w - 1];
+    var eev = genWaveEpitope(b, w, type);
+    if (ev) ev.epiEvent = eev;
+    var n = b.sizes[w - 1];
+    var off = rngInt(b, 3);
+    for (var i = 0; i < n; i++) spawnPathogen(b, type, (off + i) % 3, 0, w);
+    if (b.boss && w === TUN.bossWave && b.boss.phase === 0) spawnBoss(b, 1, ev);
+  }
+}
+
+/* ================== 查询 ================== */
+function curWaveEpi(b) {
+  var w = Math.min(Math.max(b.wave, 1), b.totalWaves);
+  return b.waveEpi[w - 1];
+}
+function epiOf(b, p) {
+  if (p.epi) return p.epi;
+  return b.waveEpi[Math.min(p.wave, b.totalWaves) - 1];
+}
+function laneCount(b, lane) {
+  var n = 0;
+  for (var i = 0; i < b.pathogens.length; i++) if (b.pathogens[i].lane === lane && b.pathogens[i].hp > 0) n++;
+  return n;
+}
+function frontTarget(b, lane) {
+  var best = null;
+  for (var i = 0; i < b.pathogens.length; i++) {
+    var p = b.pathogens[i];
+    if (p.lane !== lane || p.hp <= 0) continue;
+    if (!best || p.pos > best.pos || (p.pos === best.pos && p.id < best.id)) best = p;
+  }
+  return best;
+}
+function frontOverall(b) {
+  var best = null;
+  for (var i = 0; i < b.pathogens.length; i++) {
+    var p = b.pathogens[i];
+    if (p.hp <= 0) continue;
+    if (!best || p.pos > best.pos || (p.pos === best.pos && p.hp > best.hp)) best = p;
+  }
+  return best;
+}
+function hasVirusAtGate(b, lane) {
+  for (var i = 0; i < b.pathogens.length; i++) {
+    var p = b.pathogens[i];
+    if (p.lane === lane && p.pos >= 4 && p.type === 'V') return true;
+  }
+  return false;
+}
+/* 抗体的单次伤害在召唤时就按「完美 / 交叉 / 逃逸」定死（文档 §5：完美 8 / 交叉 4），之后对同一通道的任意病原本都用这个数值 */
+
+/* 拼图槽评估：3 槽全对=完美；对 2 槽=交叉；≤1 槽=免疫逃逸 */
+function assemble(b) {
+  var epi = curWaveEpi(b);
+  var cards = b.slots, k = 0, hits = 0, i, c, def;
+  for (i = 0; i < 3; i++) if (cards[i]) k++;
+  for (i = 0; i < 3; i++) {
+    c = cards[i]; if (!c) continue;
+    def = CARDS[c.id];
+    if (def.sym === epi[i]) hits++;
+  }
+  var kind = 'none', dmg = 0, cost = 0, mem = 0, eff = 0, aff = 0, brd = 0;
+  if (k >= 2) {
+    kind = hits === 3 ? 'perfect' : (hits === 2 ? 'cross' : 'escape');
+    cost = kind === 'perfect' ? COST_PERFECT : COST_NORMAL;
+    for (i = 0; i < 3; i++) {
+      c = cards[i]; if (!c) continue;
+      def = CARDS[c.id];
+      if (b.memSyms.indexOf(def.sym) >= 0) mem++;     // 记忆卡：每张 −1
+      if (def.special === 'eff') eff++;                // 节能：每张 −1
+      if (def.special === 'aff') aff++;
+      if (def.special === 'brd') brd++;
+    }
+    cost = Math.max(0, cost - mem - eff);
+    dmg = kind === 'perfect' ? DMG_PERFECT + 2 * aff : (kind === 'cross' ? DMG_CROSS + brd : (b.flags.crossFloor ? DMG_CROSS : 0));
+  }
+  return { k: k, hits: hits, kind: kind, cost: cost, dmg: dmg, aff: aff, brd: brd, mem: mem, eff: eff };
+}
+
+/* ================== 玩家操作 ================== */
+function placeCard(b, handIdx, slotIdx) {
+  if (b.over) return { ok: false, reason: 'over' };
+  if (b.pending) return { ok: false, reason: 'pending' };
+  var card = b.hand[handIdx];
+  if (!card) return { ok: false, reason: 'nocard' };
+  var def = CARDS[card.id];
+  if (def.kind !== 'frag') return { ok: false, reason: 'notfrag' };
+  var s = (slotIdx == null) ? b.slots.findIndex(function (x) { return x == null; }) : slotIdx;
+  if (s == null || s < 0 || s > 2) return { ok: false, reason: 'full' };
+  b.hand.splice(handIdx, 1);
+  if (b.slots[s]) b.hand.push(b.slots[s]);
+  b.slots[s] = card;
+  return { ok: true, slot: s };
+}
+
+function removeSlot(b, slotIdx) {
+  if (b.over) return { ok: false };
+  var c = b.slots[slotIdx];
+  if (!c) return { ok: false };
+  b.slots[slotIdx] = null;
+  b.hand.push(c);
+  return { ok: true, card: c };
+}
+
+function deploy(b, lane) {
+  if (b.over) return { ok: false, reason: 'over' };
+  if (b.pending) return { ok: false, reason: 'pending' };
+  if (lane == null || lane < 0 || lane > 2) return { ok: false, reason: 'lane' };
+  var info = assemble(b);
+  if (info.k < 2) return { ok: false, reason: 'need2' };
+  if (b.atp < info.cost) return { ok: false, reason: 'atp' };
+  var epi = [null, null, null], aff = 0, brd = 0, swi = 0;
+  for (var i = 0; i < 3; i++) {
+    var c = b.slots[i]; if (!c) continue;
+    var def = CARDS[c.id];
+    epi[i] = def.sym;
+    if (def.special === 'aff') aff++;
+    if (def.special === 'brd') brd++;
+    if (def.special === 'swi') swi++;
+    b.discard.push(c);
+  }
+  b.slots = [null, null, null];
+  b.atp -= info.cost;
+  var floorOn = !!b.flags.crossFloor;
+  var dmg = info.kind === 'perfect' ? DMG_PERFECT + 2 * aff : (info.kind === 'cross' ? DMG_CROSS + brd : (floorOn ? DMG_CROSS : 0));
+  var unit = { uid: ++b.uid, epi: epi, dmg: dmg, aff: aff, brd: brd, swi: swi, floor: floorOn, kindAtDeploy: info.kind };
+  b.flags.crossFloor = false;
+  var replaced = null;
+  if (b.lanes[lane].length >= LANE_LIMIT) replaced = b.lanes[lane].shift();  // 通道已满：替换最早部署的单位（自定）
+  b.lanes[lane].push(unit);
+  b.stats.deployed++;
+  var res = { ok: true, kind: info.kind, cost: info.cost, unit: unit, replaced: replaced, lane: lane, memNew: [] };
+  if (info.kind === 'perfect') {
+    b.stats.perfects++;
+    b.lastPerfect = epi.slice();
+    for (var j = 0; j < 3; j++) {
+      var s = epi[j];
+      if (s && b.memSyms.indexOf(s) < 0) { b.memSyms.push(s); res.memNew.push(s); }   // 完美匹配过的符号 → 记忆卡
+    }
+  } else if (info.kind === 'cross') b.stats.crosses++;
+  else b.stats.escapes++;
+  if (swi > 0) res.drawn = drawCards(b, swi, false).length;
+  return res;
+}
+
+function deployMemory(b, lane) {
+  if (b.over) return { ok: false, reason: 'over' };
+  if (b.pending) return { ok: false, reason: 'pending' };
+  if (!b.memoryReady) return { ok: false, reason: 'nomem' };
+  var epi = b.memoryReady.slice();
+  b.memoryReady = null;
+  var unit = { uid: ++b.uid, epi: epi, dmg: DMG_PERFECT, aff: 0, brd: 0, swi: 0, floor: false, kindAtDeploy: 'perfect', fromMemory: true };
+  var replaced = null;
+  if (b.lanes[lane].length >= LANE_LIMIT) replaced = b.lanes[lane].shift();
+  b.lanes[lane].push(unit);
+  b.stats.deployed++;
+  return { ok: true, unit: unit, replaced: replaced, lane: lane };
+}
+
+function damagePathogen(b, p, dmg, ev) {
+  if (!p || p.hp <= 0) return false;
+  p.hp -= dmg;
+  if (ev) { if (!ev.hits) ev.hits = []; ev.hits.push({ id: p.id, dmg: dmg, hp: Math.max(0, p.hp) }); }
+  if (p.hp <= 0) { killPathogen(b, p, ev); return true; }
+  return false;
+}
+
+function killPathogen(b, p, ev) {
+  var i = b.pathogens.indexOf(p);
+  if (i >= 0) b.pathogens.splice(i, 1);
+  b.stats.kills++;
+  if (ev) { if (!ev.deaths) ev.deaths = []; ev.deaths.push({ id: p.id, type: p.type, isBoss: !!p.isBoss, lane: p.lane }); }
+  if (p.isBoss && b.boss) {
+    if (p.bossPhase < 3 && p.bossPhase === b.boss.phase) {
+      spawnBoss(b, p.bossPhase + 1, ev);   // 三阶段 Boss：击破一阶段立刻出现下一阶段
+    } else if (p.bossPhase === 3) {
+      b.boss.done = true;
+    }
+  }
+  return p;
+}
+
+function useMutate(b, handIdx, slot, newSym) {
+  if (b.over) return { ok: false, reason: 'over' };
+  if (b.pending) return { ok: false, reason: 'pending' };
+  var card = b.hand[handIdx];
+  if (!card || card.id !== 'mutate') return { ok: false, reason: 'nocard' };
+  if (slot == null || slot < 0 || slot > 2) return { ok: false, need: 'slot' };
+  var epi = curWaveEpi(b);
+  var old = epi[slot];
+  if (newSym == null) return { ok: false, need: 'symbol', slot: slot };
+  if (SYMS.indexOf(newSym) < 0 || newSym === old) return { ok: false, reason: 'badsym' };
+  epi[slot] = newSym;   // 直接改写本波表位（同波病原共用）
+  b.hand.splice(handIdx, 1); b.discard.push(card);
+  return { ok: true, slot: slot, from: old, to: newSym, epi: epi.slice() };
+}
+
+function useFunc(b, handIdx, target) {
+  if (b.over) return { ok: false, reason: 'over' };
+  if (b.pending) return { ok: false, reason: 'pending' };
+  var card = b.hand[handIdx];
+  if (!card) return { ok: false, reason: 'nocard' };
+  var def = CARDS[card.id];
+  if (def.kind !== 'func') return { ok: false, reason: 'notfunc' };
+  var id = card.id;
+  if (id === 'mutate') return { ok: false, need: 'slot' };
+  if (id === 'comp' && (target == null || target.lane == null)) return { ok: false, need: 'lane' };
+  var ev = { ok: true, func: id };
+  var exhausted = false;
+  function take() { b.hand.splice(handIdx, 1); }
+  function toDiscard() { b.discard.push(card); }
+  var i, p, list;
+  switch (id) {
+    case 'broad':
+      take(); exhausted = true;
+      list = b.pathogens.slice();
+      for (i = 0; i < list.length; i++) damagePathogen(b, list[i], Math.max(1, Math.floor(list[i].maxHp * 0.3)), ev);
+      break;
+    case 'memory':
+      if (!b.lastPerfect) return { ok: false, reason: 'noperfect' };
+      take(); toDiscard();
+      b.memoryBank = { epi: b.lastPerfect.slice(), turn: b.turn + 1 };
+      ev.memoryBank = b.memoryBank.epi.slice();
+      break;
+    case 'wash':
+      take(); toDiscard();
+      ev.drawn = drawCards(b, 2, false).length;
+      if (b.hand.length > 0) b.pending = { kind: 'discard' };
+      break;
+    case 'ifn':
+      take(); toDiscard(); b.flags.freeze = true;
+      break;
+    case 'comp':
+      take(); toDiscard();
+      list = b.pathogens.filter(function (q) { return q.lane === target.lane; }).slice();
+      for (i = 0; i < list.length; i++) damagePathogen(b, list[i], 6, ev);
+      ev.compLane = target.lane;
+      break;
+    case 'il2':
+      take(); toDiscard(); ev.drawn = drawCards(b, 2, false).length;
+      break;
+    case 'repair':
+      take(); toDiscard();
+      for (i = 0; i < 3; i++) b.organs[i].hp = Math.min(b.organs[i].max, b.organs[i].hp + 10);
+      break;
+    case 'barrier':
+      take(); toDiscard(); b.flags.blockBite = true;
+      break;
+    case 'fever':
+      take(); toDiscard(); b.atp += 2; b.flags.feverHurt += 4;
+      break;
+    case 'clone':
+      take(); toDiscard();
+      var pool = b.discard.filter(function (c) { return CARDS[c.id].kind === 'frag'; });
+      shuffle(b, pool);
+      var takeN = pool.slice(0, 2);
+      for (i = 0; i < takeN.length; i++) {
+        var ix = b.discard.indexOf(takeN[i]);
+        if (ix >= 0) b.discard.splice(ix, 1);
+        b.hand.push(takeN[i]);
+      }
+      ev.retrieved = takeN.map(function (c) { return c.id; });
+      break;
+    case 'lyso':
+      take(); toDiscard();
+      list = b.pathogens.filter(function (q) { return q.type === 'B' && !q.isBoss; }).slice();
+      for (i = 0; i < list.length; i++) damagePathogen(b, list[i], 8, ev);
+      break;
+    case 'macro':
+      take(); toDiscard();
+      p = frontOverall(b);
+      if (p) { ev.macroTarget = p.id; damagePathogen(b, p, 12, ev); }
+      break;
+    case 'hyper':
+      take(); toDiscard();
+      list = b.pathogens.slice();
+      for (i = 0; i < list.length; i++) damagePathogen(b, list[i], Math.max(1, Math.floor(list[i].maxHp * 0.2)), ev);
+      for (i = 0; i < 3; i++) b.organs[i].hp -= 5;
+      ev.selfHurt = 5;
+      break;
+    case 'igm':
+      take(); toDiscard(); b.flags.crossFloor = true;
+      break;
+    default:
+      return { ok: false, reason: 'unknown' };
+  }
+  ev.exhausted = exhausted;
+  if (b.organs.some(function (o) { return o.hp <= 0; })) { b.over = 'defeat'; ev.defeat = true; ev.over = 'defeat'; }
+  return ev;
+}
+
+function discardFromHand(b, handIdx) {
+  if (!b.pending || b.pending.kind !== 'discard') return { ok: false };
+  var c = b.hand[handIdx];
+  if (!c) return { ok: false };
+  b.hand.splice(handIdx, 1); b.discard.push(c); b.pending = null;
+  return { ok: true, card: c };
+}
+
+/* ================== 结算（每回合一次） ================== */
+function settle(b) {
+  if (b.over) return { ok: false, reason: 'over' };
+  if (b.pending) return { ok: false, reason: 'pending' };
+  var ev = { ok: true, attacks: [], organDmg: [0, 0, 0], deaths: [], splits: [], advanced: [], bites: [[], [], []] };
+  var i, lane, unit, p, list;
+
+  // 0. 拼图槽里没召唤的碎片退回手牌（自定）
+  for (i = 0; i < 3; i++) if (b.slots[i]) { b.hand.push(b.slots[i]); b.slots[i] = null; }
+
+  // 1. 抗体攻击本通道最靠近器官的病原
+  for (lane = 0; lane < 3; lane++) {
+    var units = b.lanes[lane].slice();
+    for (var u = 0; u < units.length; u++) {
+      unit = units[u];
+      var t = frontTarget(b, lane);
+      if (!t) continue;
+      var dmg = unit.dmg;
+      ev.attacks.push({ lane: lane, unit: unit.uid, target: t.id, dmg: dmg });
+      if (dmg > 0) damagePathogen(b, t, dmg, ev);
+    }
+  }
+
+  // 2. 病原推进（1 格 / 2 回合；癌 1 格 / 3 回合）
+  if (!b.flags.freeze) {
+    list = b.pathogens.slice();
+    for (i = 0; i < list.length; i++) {
+      p = list[i];
+      if (p.hp <= 0) continue;
+      p.mc++;
+      if (p.mc >= speedOf(p)) { p.mc = 0; if (p.pos < 4) { p.pos++; ev.advanced.push({ id: p.id, pos: p.pos }); } }
+    }
+  } else ev.frozen = true;
+
+  // 3. 抵达器官的病原咬器官；病毒寄生 → 器官停止回血（由 hasVirusAtGate 实时判断）
+  for (lane = 0; lane < 3; lane++) {
+    var bd = 0;
+    for (i = 0; i < b.pathogens.length; i++) {
+      p = b.pathogens[i];
+      if (p.lane === lane && p.pos >= 4) { bd += biteOf(p); ev.bites[lane].push(p.id); }
+    }
+    if (b.flags.blockBite) bd = 0;
+    ev.organDmg[lane] = bd;
+    if (bd > 0) { b.organs[lane].hp -= bd; b.stats.bitesTaken += bd; }
+  }
+
+  // 4. 发热疗法 / 超敏反应的自伤在 settle 里只处理 fever（hyper 已在用牌时扣）
+  if (b.flags.feverHurt > 0) {
+    for (i = 0; i < 3; i++) b.organs[i].hp -= b.flags.feverHurt;
+    ev.fever = b.flags.feverHurt;
+  }
+
+  // 5. 细菌：每 2 回合分裂 +1（通道内上限 TUN.laneCap；新生的当回合不分裂；全部波次出完后不再分裂）
+  if (b.turn <= b.totalWaves && b.turn % TUN.splitEvery === 0) {
+    list = b.pathogens.slice();
+    for (i = 0; i < list.length; i++) {
+      p = list[i];
+      if (p.type !== 'B' || p.isBoss || p.hp <= 0) continue;
+      if (laneCount(b, p.lane) >= LANE_CAP) continue;
+      var nbHp = TUN.splitHalf > 0 ? Math.max(1, Math.ceil(p.maxHp * TUN.splitHalf)) : p.maxHp;
+      var nb = { id: ++b.uid, type: 'B', lane: p.lane, pos: p.pos, hp: nbHp, maxHp: nbHp, wave: p.wave, mc: 0 };
+      b.pathogens.push(nb);
+      ev.splits.push({ id: nb.id, parent: p.id, lane: p.lane });
+    }
+  }
+
+  // 6. 器官回血（被病毒寄生时停止）
+  for (lane = 0; lane < 3; lane++) {
+    var o = b.organs[lane];
+    if (o.hp > 0 && o.hp < o.max && !hasVirusAtGate(b, lane)) o.hp = Math.min(o.max, o.hp + REGEN);
+  }
+
+  // 7. 清回合标记；记忆抗体未使用则过期
+  b.flags.blockBite = false; b.flags.freeze = false; b.flags.feverHurt = 0;
+  if (b.memoryReady) b.memoryReady = null;
+  b.stats.turns = b.turn;
+
+  // 8. 胜负判定
+  if (b.organs.some(function (x) { return x.hp <= 0; })) { b.over = 'defeat'; ev.defeat = true; ev.over = 'defeat'; }
+  else if (b.turn >= b.totalWaves && b.pathogens.length === 0) { b.over = 'victory'; ev.victory = true; ev.over = 'victory'; }
+
+  // 9. 下一回合
+  if (!b.over) startTurn(b, ev);
+  return ev;
+}
+
+G.EpitopeCore = {
+  SYMS: SYMS, SYM_NAME: SYM_NAME, SYM_GLYPH: SYM_GLYPH, SPECIAL: SPECIAL, CARDS: CARDS, STAGES: STAGES,
+  BASE_DECK: BASE_DECK, UNLOCK_BY_CLEAR: UNLOCK_BY_CLEAR, BOSS_PHASES: BOSS_PHASES,
+  HAND_LIMIT: HAND_LIMIT, START_HAND: START_HAND, LANE_LIMIT: LANE_LIMIT, LANE_CAP: LANE_CAP,
+  newMeta: newMeta, deckForCleared: deckForCleared, unlockForClear: unlockForClear, stageById: stageById,
+  createBattle: createBattle, assemble: assemble, curWaveEpi: curWaveEpi, epiOf: epiOf,
+  frontTarget: frontTarget, biteOf: biteOf, speedOf: speedOf,
+  placeCard: placeCard, removeSlot: removeSlot, deploy: deploy, deployMemory: deployMemory,
+  useFunc: useFunc, useMutate: useMutate, discardFromHand: discardFromHand, settle: settle,
+  atpGain: atpGain, waveCount: waveCount, hpFor: hpFor
+};
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+/*CORE_END*/
+</script>
+
+<script id="ui">
+/* ================== UI 层（单文件、零外链；只调用 EpitopeCore 暴露的接口） ================== */
+(function () {
+'use strict';
+var Core = window.EpitopeCore;
+var VERSION = 'v0.4-v1';
+var SAVE_KEY = 'epitope_save_v1';
+var SYM_NAMES = Core.SYM_NAME, SYM_GLYPH = Core.SYM_GLYPH;
+
+/* ---------- 状态 ---------- */
+var UI = {
+  screen: 'title',        // title | map | battle
+  meta: null,
+  battle: null,
+  overlay: null,          // null | {type:'codex'|'album'|'help'|'menu'|'reset'|'result'}
+  albumTab: 'sym',        // 图鉴当前页：sym | patho | card
+  selUid: null,           // 已选中的功能牌 uid（再次点击使用）
+  pick: null,             // {kind:'slot'|'symbol'|'lane', uid, slot?}
+  memMode: false,         // 免疫记忆抗体待选通道
+  fx: null,               // 本次渲染后要播放的一次性特效（消费即清）
+  result: null            // 结算信息（结果弹层用）
+};
+
+/* ---------- 小工具 ---------- */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function clamp(n, a, c) { return Math.max(a, Math.min(c, n)); }
+
+var toastTimer = null;
+function toast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+}
+
+/* ---------- 矢量图标（全部内联 SVG 自绘，currentColor 上色） ---------- */
+var SYM_INK = {
+  C: '<circle cx="12" cy="12" r="8.2"/>',
+  T: '<path d="M12 3.8 L20.4 19.2 H3.6 Z"/>',
+  S: '<rect x="4.6" y="4.6" width="14.8" height="14.8" rx="1.6"/>',
+  X: '<path d="M12 2.4 L14.7 9.3 L21.6 12 L14.7 14.7 L12 21.6 L9.3 14.7 L2.4 12 L9.3 9.3 Z" fill="currentColor" stroke="none"/>'
+};
+function symSvg(sym) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SYM_INK[sym] + '</svg>';
+}
+function symMark(sym, x, y, size, color) {
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + (size / 24) + ') translate(-12,-12)" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="color:' + color + '">' + SYM_INK[sym] + '</g>';
+}
+
+var ICON = {
+  bolt: '<path d="M13.4 2.4 L5.2 13.4 H10.8 L9.2 21.6 L18.8 10 H12.8 Z" fill="currentColor" stroke="none"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16" stroke-width="2.2"/>',
+  back: '<path d="M14.5 5 L7.5 12 L14.5 19" stroke-width="2.4"/>',
+  close: '<path d="M6 6 L18 18 M18 6 L6 18" stroke-width="2.4"/>',
+  heart: '<path d="M12 20.2 C5.2 15.6 3.4 10.6 6.3 8 C8.8 5.9 11.3 7.3 12 9.2 C12.7 7.3 15.2 5.9 17.7 8 C20.6 10.6 18.8 15.6 12 20.2 Z"/>',
+  lung: '<path d="M12 3.5 V11"/><path d="M12 11 C9 10.2 6 11.5 5 15 C4.2 18 5.6 20.2 8 20.2 C10.4 20.2 11.2 18 11.2 15.4 Z"/><path d="M12 11 C15 10.2 18 11.5 19 15 C19.8 18 18.4 20.2 16 20.2 C13.6 20.2 12.8 18 12.8 15.4 Z"/>',
+  liver: '<path d="M3.8 9.2 C8 6.2 16.5 6.4 20.4 9.6 C19.4 14.6 14.6 18.2 8.6 16.4 C6.2 14.4 4.6 12 3.8 9.2 Z"/><path d="M9 9.8 C10.6 11.4 10.8 13.4 10.4 15"/>',
+  pB: '<rect x="2.8" y="8" width="16.4" height="8" rx="4"/><circle cx="7.4" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="11.4" cy="12" r="1.3" fill="currentColor" stroke="none"/><path d="M19.6 12 h2.2 M19 8.4 l1.6 -1.4 M19 15.6 l1.6 1.4" stroke-width="1.6"/>',
+  pV: '<circle cx="11" cy="12" r="5"/><path d="M11 2.8 v3 M11 18.2 v3 M2.4 12 h2.8 M16.8 12 h2.8 M4.8 5.8 l2 2 M15.2 16.2 l2 2 M17.2 5.8 l-2 2 M6.8 16.2 l-2 2" stroke-width="1.7"/>',
+  pC: '<circle cx="8.6" cy="10" r="4.4"/><circle cx="15.4" cy="11.6" r="3.8"/><circle cx="10.4" cy="16" r="3.2"/>',
+  f_broad: '<circle cx="12" cy="12" r="8.2"/><path d="M4.2 12 h15.6 M12 4 v16 M6.4 7.2 C9 9.6 15 9.6 17.6 7.2 M6.4 16.8 C9 14.4 15 14.4 17.6 16.8"/>',
+  f_memory: '<path d="M6.5 4.5 h11 v15.5 l-5.5 -4 -5.5 4 Z"/><path d="M9.5 8.5 h5"/>',
+  f_mutate: '<path d="M4 7 h3.6 c4.4 0 4.8 10 9.2 10 H20 M4 17 h3.6 c2 0 3.2-2.2 4.4-4.4 M20 4 l0 0 M16.6 14 l3.4 3 -3.4 3 M16.6 4 l3.4 3 -3.4 3"/>',
+  f_wash: '<path d="M12 3.5 C8.6 8.4 6.6 11 6.6 14 a5.4 5.4 0 0 0 10.8 0 C17.4 11 15.4 8.4 12 3.5 Z"/><path d="M9.6 14.4 a2.6 2.6 0 0 0 2.2 2.6"/>',
+  f_ifn: '<path d="M12 3 L19.4 6 V12 C19.4 16.4 16.4 19.5 12 21 C7.6 19.5 4.6 16.4 4.6 12 V6 Z"/><path d="M12 8 v5 M12 16.2 v.4"/>',
+  f_comp: '<circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2.2 v2.4 M12 19.4 v2.4 M2.2 12 h2.4 M19.4 12 h2.4"/>',
+  f_il2: '<circle cx="9.4" cy="12" r="5"/><path d="M17.2 9 v6 M14.2 12 h6"/>',
+  f_repair: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.4 v7.2 M8.4 12 h7.2"/>',
+  f_barrier: '<path d="M12 3 L19.4 6 V12 C19.4 16.4 16.4 19.5 12 21 C7.6 19.5 4.6 16.4 4.6 12 V6 Z"/><path d="M8.6 12 l2.4 2.4 4.4-4.6"/>',
+  f_fever: '<path d="M12 4.2 a2.6 2.6 0 0 1 2.6 2.6 v6.4 a4.6 4.6 0 1 1 -5.2 0 V6.8 A2.6 2.6 0 0 1 12 4.2 Z"/><path d="M12 9.4 v6.4"/><circle cx="12" cy="17" r="1.6" fill="currentColor" stroke="none"/>',
+  f_clone: '<rect x="4" y="4" width="11" height="11" rx="2.6"/><rect x="9.4" y="9.4" width="10.6" height="10.6" rx="2.6"/>',
+  f_lyso: '<rect x="3" y="8.4" width="18" height="7.2" rx="3.6"/><path d="M13.2 8.6 l-2.6 3.4 h3.2 l-2.6 3.4"/>',
+  f_macro: '<circle cx="10.8" cy="12" r="7.2"/><circle cx="10.8" cy="12" r="2.8" fill="currentColor" stroke="none"/><path d="M17.8 8.6 l3.2 -1.8 M17.8 15.4 l3.2 1.8"/>',
+  f_hyper: '<circle cx="12" cy="12" r="2.6"/><path d="M12 2.6 v3.4 M12 18 v3.4 M2.6 12 H6 M18 12 h3.4 M5.4 5.4 l2.4 2.4 M16.2 16.2 l2.4 2.4 M18.6 5.4 l-2.4 2.4 M7.8 16.2 l-2.4 2.4"/>',
+  f_igm: '<path d="M12 3.4 L20 9.4 L17 19.6 H7 L4 9.4 Z"/><path d="M8.6 15.4 V10.2 l3.4 3.8 3.4-3.8 v5.2"/>',
+  tip: '<path d="M9.2 18.2 h5.6 M10.2 21 h3.6 M12 3 a6 6 0 0 1 3.6 10.8 c-.6.5-1 1.2-1 2 H9.4 c0-.8-.4-1.5-1-2 A6 6 0 0 1 12 3 Z"/>',
+  gate: '<path d="M5 21 V8 a7 7 0 0 1 14 0 V21 M9 21 v-6 a3 3 0 0 1 6 0 v6"/>'
+};
+function iconSvg(key) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[key] || '') + '</svg>';
+}
+var FUNC_ICON = { broad: 'f_broad', memory: 'f_memory', mutate: 'f_mutate', wash: 'f_wash', ifn: 'f_ifn', comp: 'f_comp', il2: 'f_il2', repair: 'f_repair', barrier: 'f_barrier', fever: 'f_fever', clone: 'f_clone', lyso: 'f_lyso', macro: 'f_macro', hyper: 'f_hyper', igm: 'f_igm' };
+var ORGAN_ICON = ['heart', 'lung', 'liver'];
+var TYPE_INFO = { B: { name: '细菌', icon: 'pB' }, V: { name: '病毒', icon: 'pV' }, C: { name: '癌变', icon: 'pC' } };
+
+/* ---------- 音效（WebAudio 合成，无外链） ---------- */
+var Sound = (function () {
+  var ctx = null, master = null, enabled = true;
+  function ac() {
+    if (!enabled) return null;
+    try {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = 0.5;
+        master.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    } catch (e) { return null; }
+  }
+  function tone(f1, f2, dur, type, vol, delay) {
+    var c = ac(); if (!c) return;
+    var t0 = c.currentTime + (delay || 0) + 0.001;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(Math.max(1, f1), t0);
+    if (f2 != null && f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(1, f2), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.04);
+  }
+  function noise(dur, vol, freq, delay, q) {
+    var c = ac(); if (!c) return;
+    var t0 = c.currentTime + (delay || 0);
+    var len = Math.max(1, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 1200; f.Q.value = q || 0.8;
+    var g = c.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0);
+  }
+  var map = {
+    tap: function () { tone(620, 680, 0.05, 'triangle', 0.07); },
+    place: function () { tone(430, 560, 0.08, 'sine', 0.11); },
+    wrong: function () { tone(190, 140, 0.16, 'sawtooth', 0.07); },
+    deny: function () { tone(160, 120, 0.14, 'square', 0.05); },
+    perfect: function () { tone(523, 523, 0.09, 'triangle', 0.13); tone(784, 784, 0.12, 'triangle', 0.13, 0.08); tone(1046, 1046, 0.22, 'sine', 0.12, 0.16); },
+    cross: function () { tone(440, 550, 0.12, 'triangle', 0.11); tone(660, 660, 0.16, 'sine', 0.09, 0.09); },
+    escape: function () { tone(300, 150, 0.3, 'sawtooth', 0.06); noise(0.18, 0.05, 500); },
+    deploy: function () { tone(260, 420, 0.12, 'triangle', 0.11); noise(0.08, 0.04, 900); },
+    hit: function () { noise(0.06, 0.06, 1800, 0, 1.2); },
+    kill: function () { noise(0.14, 0.06, 800); tone(520, 880, 0.12, 'triangle', 0.07, 0.02); },
+    bite: function () { tone(150, 70, 0.2, 'sawtooth', 0.1); noise(0.1, 0.05, 300); },
+    mutate: function () { tone(360, 180, 0.22, 'sawtooth', 0.07); tone(720, 360, 0.22, 'square', 0.035, 0.05); },
+    wave: function () { tone(330, 392, 0.14, 'triangle', 0.07); tone(392, 494, 0.16, 'triangle', 0.07, 0.12); },
+    victory: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, f, 0.2, 'triangle', 0.12, i * 0.13); }); },
+    defeat: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, f * 0.92, 0.26, 'sawtooth', 0.07, i * 0.16); }); },
+    heal: function () { tone(600, 900, 0.18, 'sine', 0.08); },
+    use: function () { tone(500, 700, 0.1, 'triangle', 0.09); noise(0.08, 0.04, 1500); },
+    draw: function () { noise(0.05, 0.035, 2400); },
+    hurt: function () { tone(220, 120, 0.2, 'square', 0.06); }
+  };
+  return {
+    play: function (n) { try { if (enabled && map[n]) map[n](); } catch (e) {} },
+    setEnabled: function (v) { enabled = !!v; },
+    isEnabled: function () { return enabled; }
+  };
+})();
+
+/* ---------- 存档 ---------- */
+function persist() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, meta: UI.meta, battle: (UI.battle && !UI.battle.over) ? UI.battle : null }));
+  } catch (e) {}
+}
+function loadSave() {
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    var s = JSON.parse(raw);
+    if (!s || s.v !== 1 || !s.meta) return null;
+    return s;
+  } catch (e) { return null; }
+}
+
+/* ================== 标题页 ================== */
+function emblemHtml() {
+  var c1 = '<circle cx="144" cy="80" r="16" fill="rgba(245,241,232,.10)" stroke="#F5F1E8" stroke-width="2.2" stroke-dasharray="4 4"/>';
+  var c2 = '<circle cx="180" cy="80" r="16" fill="rgba(245,241,232,.10)" stroke="#F5F1E8" stroke-width="2.2" stroke-dasharray="4 4"/>';
+  var c3 = '<circle cx="216" cy="80" r="16" fill="rgba(245,241,232,.10)" stroke="#F5F1E8" stroke-width="2.2" stroke-dasharray="4 4"/>';
+  return '<svg class="emblem" viewBox="0 0 260 160" aria-hidden="true">' +
+    '<circle cx="180" cy="80" r="66" fill="none" stroke="rgba(31,75,63,.10)" stroke-width="12"/>' +
+    '<circle cx="180" cy="80" r="52" fill="none" stroke="rgba(224,122,47,.28)" stroke-width="2" stroke-dasharray="5 6"/>' +
+    '<g class="emb-key">' +
+      '<rect x="0" y="58" width="112" height="44" rx="14" fill="#E07A2F"/>' +
+      symMark('C', 24, 80, 22, '#FFFDF7') + symMark('T', 56, 80, 22, '#FFFDF7') + symMark('S', 88, 80, 22, '#FFFDF7') +
+    '</g>' +
+    '<g class="emb-lock">' +
+      '<rect x="112" y="38" width="136" height="84" rx="20" fill="#1F4B3F"/>' +
+      '<rect x="112" y="38" width="136" height="84" rx="20" fill="none" stroke="#E07A2F" stroke-width="3"/>' +
+      c1 + c2 + c3 +
+      symMark('C', 144, 80, 20, '#F5F1E8') + symMark('T', 180, 80, 20, '#F5F1E8') + symMark('S', 216, 80, 20, '#F5F1E8') +
+    '</g>' +
+  '</svg>';
+}
+function titleHtml() {
+  var m = UI.meta;
+  var cleared = m.cleared || 0;
+  var next = Math.min(cleared + 1, 12);
+  var hasBattle = !!(UI.battle && !UI.battle.over);
+  var mainLabel, mainSub;
+  if (hasBattle) {
+    var sb = Core.stageById(UI.battle.stageId);
+    mainLabel = '继续战斗';
+    mainSub = '第 ' + UI.battle.stageId + ' 关 · ' + sb.name + ' · 第 ' + Math.min(UI.battle.wave, UI.battle.totalWaves) + '/' + UI.battle.totalWaves + ' 波';
+  } else if (cleared >= 12) {
+    mainLabel = '再战终末风暴';
+    mainSub = '战役已通关 · 可自由重玩任意关卡';
+  } else {
+    mainLabel = '开始战役';
+    mainSub = '第 ' + next + ' 关 · ' + Core.stageById(next).name;
+  }
+  var bg = '';
+  var deco = [
+    { s: 'T', st: 'left:-22px;top:11%;width:92px;height:92px;opacity:.05;transform:rotate(-14deg)' },
+    { s: 'C', st: 'right:-26px;top:20%;width:104px;height:104px;opacity:.05' },
+    { s: 'S', st: 'left:8%;bottom:26%;width:56px;height:56px;opacity:.045;transform:rotate(18deg)' },
+    { s: 'X', st: 'right:10%;bottom:30%;width:64px;height:64px;opacity:.05;transform:rotate(8deg)' }
+  ];
+  deco.forEach(function (d) { bg += '<div class="bg-sym" style="' + d.st + '">' + symSvg(d.s) + '</div>'; });
+  return '<div class="screen title">' + bg +
+    '<div class="t-top">淋巴结情报值班室 · 免疫识别防线</div>' +
+    '<div class="t-hero">' + emblemHtml() +
+      '<div class="t-logo">表位</div>' +
+      '<div class="t-en">EPITOPE · IMMUNE PUZZLE DEFENSE</div>' +
+      '<div class="t-rule"></div>' +
+      '<div class="t-tag">看图拼抗体 · 守住三条血管</div>' +
+    '</div>' +
+    '<div class="t-menu">' +
+      '<button class="btn primary big" data-act="start">' + mainLabel + '<span class="sub">' + esc(mainSub) + '</span></button>' +
+      '<div class="row3">' +
+        '<button class="btn" data-act="map">关卡选择</button>' +
+        '<button class="btn" data-act="album">图鉴</button>' +
+        '<button class="btn" data-act="codex">免疫小课堂</button>' +
+      '</div>' +
+      '<button class="btn ghost" data-act="help">玩法说明</button>' +
+    '</div>' +
+    '<div class="t-foot">' +
+      '<span class="t-prog">已通关 ' + cleared + '/12 · 胜场 ' + (m.wins || 0) + '</span>' +
+      '<div class="t-tools">' +
+        '<button class="chipbtn" data-act="audio">' + (Sound.isEnabled() ? '音效 开' : '音效 关') + '</button>' +
+        '<button class="chipbtn" data-act="reset-save">重置存档</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="ver">' + VERSION + '</div>' +
+  '</div>';
+}
+
+/* ================== 关卡选择 ================== */
+function mapHtml() {
+  var m = UI.meta, cleared = m.cleared || 0;
+  var meta = '<div class="map-meta"><span style="margin-right:2px">记忆符号</span>';
+  Core.SYMS.forEach(function (s) {
+    var on = (m.memSyms || []).indexOf(s) >= 0;
+    meta += '<span class="mm-sym' + (on ? ' on' : '') + '">' + symSvg(s) + '</span>';
+  });
+  meta += '<span class="hint">完美匹配过的符号会被记住：对应碎片在战斗中永久 −1 ATP</span></div>';
+  var cards = '';
+  Core.STAGES.forEach(function (st) {
+    var locked = st.id > cleared + 1;
+    var isCleared = st.id <= cleared;
+    var isCurrent = (st.id === cleared + 1) && cleared < 12;
+    var cls = 'stage-card' + (isCleared ? ' cleared' : (isCurrent ? ' current' : (locked ? ' locked' : '')));
+    var status = isCleared ? '已通关' : (isCurrent ? '可挑战' : (locked ? '未解锁' : '可挑战'));
+    var cnt = { B: 0, V: 0, C: 0 };
+    st.waves.forEach(function (t) { cnt[t]++; });
+    var ics = '';
+    ['B', 'V', 'C'].forEach(function (t) {
+      if (cnt[t] > 0) ics += '<span class="ti">' + iconSvg(TYPE_INFO[t].icon) + '×' + cnt[t] + '</span>';
+    });
+    ics += '<span class="ti" style="margin-left:auto;color:var(--ink3)">' + st.waves.length + ' 波</span>';
+    cards += '<button class="' + cls + '" data-act="stage" data-stage="' + st.id + '"' + (locked ? ' disabled' : '') + '>' +
+      '<div class="sc-top"><span class="sc-no">第 ' + st.id + ' 关</span><span class="sc-status">' + status + '</span></div>' +
+      '<div class="sc-name">' + esc(st.name) + '</div>' +
+      '<div class="sc-sub">' + esc(st.sub) + '</div>' +
+      '<div class="sc-icons">' + ics + '</div>' +
+      (st.boss ? '<span class="sc-boss">BOSS</span>' : '') +
+    '</button>';
+  });
+  return '<div class="screen map">' +
+    '<div class="bar"><button class="iconbtn" data-act="back-title" aria-label="返回标题">' + iconSvg('back') + '</button>' +
+      '<div class="bar-title">战役地图</div><div class="bar-side">已通关 ' + cleared + '/12</div></div>' +
+    '<div class="map-body">' + meta + '<div class="stage-grid">' + cards + '</div></div>' +
+  '</div>';
+}
+
+/* ================== 战斗页 ================== */
+var DASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12 h12"/></svg>';
+
+function findHandIdx(uid) {
+  var b = UI.battle;
+  if (!b) return -1;
+  for (var i = 0; i < b.hand.length; i++) if (b.hand[i].uid === uid) return i;
+  return -1;
+}
+function organParasite(b, lane) {
+  for (var i = 0; i < b.pathogens.length; i++) {
+    var p = b.pathogens[i];
+    if (p.lane === lane && p.pos >= 4 && p.type === 'V') return true;
+  }
+  return false;
+}
+function typeChipHtml(b) {
+  if (b.turn > b.totalWaves) return '';
+  var t = b.waveTypes[Math.min(b.wave, b.totalWaves) - 1];
+  var ti = TYPE_INFO[t];
+  return '<span class="type-chip">' + iconSvg(ti.icon) + ti.name + '</span>';
+}
+function pathoTip(p) {
+  var nm = p.isBoss ? 'Boss' : TYPE_INFO[p.type].name;
+  var sp = p.isBoss ? (p.bossSpeed || 2) : (p.type === 'C' ? 3 : 2);
+  return nm + ' · ' + Math.ceil(p.hp) + '/' + p.maxHp + ' HP · 每 ' + sp + ' 回合前进 1 格 · 咬器官 ' + (p.bite || Core.biteOf(p));
+}
+function pathoHtml(b, p) {
+  var epi = Core.epiOf(b, p);
+  var cls = 'patho t-' + p.type + (p.isBoss ? ' boss' : '') + ((UI.fx && UI.fx.spawnIds && UI.fx.spawnIds.indexOf(p.id) >= 0) ? ' spawnin' : '');
+  var h = '<div class="' + cls + '" data-pid="' + p.id + '" title="' + esc(pathoTip(p)) + '">';
+  if (p.isBoss) h += '<span class="boss-tag">' + Core.BOSS_PHASES[p.bossPhase - 1].label + '</span>';
+  h += '<div class="p-top"><span class="p-ico">' + iconSvg(TYPE_INFO[p.type].icon) + '</span><span>' + Math.max(0, Math.ceil(p.hp)) + '</span></div>';
+  h += '<div class="p-epi">';
+  for (var k = 0; k < 3; k++) h += '<span class="msym">' + symSvg(epi[k]) + '</span>';
+  h += '</div><div class="p-bar"><i style="width:' + clamp(Math.round(p.hp / p.maxHp * 100), 0, 100) + '%"></i></div></div>';
+  return h;
+}
+function epiTilesHtml(b) {
+  var epi = Core.curWaveEpi(b);
+  var pickingSlot = !!(UI.pick && UI.pick.kind === 'slot');
+  var h = '';
+  for (var i = 0; i < 3; i++) {
+    var cls = 'epi-tile';
+    if (pickingSlot) cls += ' pickable';
+    if (UI.pick && UI.pick.kind === 'symbol' && UI.pick.slot === i) cls += ' picking';
+    if (UI.fx && UI.fx.mutSlot === i) cls += ' mutflash';
+    h += '<div class="' + cls + '" data-act="epi" data-slot="' + i + '" role="button" aria-label="表位第 ' + (i + 1) + ' 位">' + symSvg(epi[i]) + '</div>';
+  }
+  return h;
+}
+function laneHtml(b, l) {
+  var info = Core.assemble(b);
+  var org = b.organs[l];
+  var orgLow = org.hp <= 30, parasite = organParasite(b, l);
+  var bitten = !!(UI.fx && UI.fx.organDmg && UI.fx.organDmg[l] > 0);
+  var shake = bitten;
+  // 部署按钮
+  var bcls = 'deploy-btn', label = '部署', targeting = !!(UI.pick && UI.pick.kind === 'lane');
+  if (targeting) { bcls += ' targeting'; label = '选这条'; }
+  else if (UI.memMode) { bcls += ' ready'; label = '放这里'; }
+  else if (info.k >= 2) {
+    var cst = '<span class="cst">' + iconSvg('bolt') + info.cost + '</span>';
+    if (b.atp >= info.cost) {
+      bcls += ' ready' + (info.kind === 'escape' ? ' escape' : '');
+      label = (info.kind === 'escape' ? '无效·部署 ' : '部署 ') + cst;
+    } else {
+      label = 'ATP不足 ' + cst;
+    }
+  }
+  var h = '<div class="lane" data-lane="' + l + '">';
+  h += '<button class="' + bcls + '" data-act="deploy" data-lane="' + l + '">' + label + '</button>';
+  // 单位坞：2 个槽位
+  var units = b.lanes[l];
+  h += '<div class="unit-dock">';
+  for (var i = 0; i < 2; i++) {
+    var u = units[i];
+    if (!u) { h += '<div class="unit empty"><span class="u-null">·</span></div>'; continue; }
+    var dcls = u.dmg >= 8 ? 'hi' : (u.dmg > 0 ? 'mid' : 'zero');
+    var pop = (UI.fx && UI.fx.unitUid === u.uid) ? ' popin' : '';
+    var syms = '';
+    for (var k = 0; k < 3; k++) {
+      syms += u.epi[k] ? '<span class="msym">' + symSvg(u.epi[k]) + '</span>' : '<span class="msym" style="opacity:.35">' + DASH_SVG + '</span>';
+    }
+    h += '<div class="unit' + pop + '" title="伤害 ' + u.dmg + (u.fromMemory ? ' · 免疫记忆' : '') + '"><span class="u-syms">' + syms + '</span><span class="u-dmg ' + dcls + '">' + u.dmg + '</span></div>';
+  }
+  h += '</div>';
+  // 通道格子 0..3 + 闸门
+  var byPos = [[], [], [], [], []];
+  for (var j = 0; j < b.pathogens.length; j++) {
+    var p = b.pathogens[j];
+    if (p.lane === l) byPos[clamp(p.pos, 0, 4)].push(p);
+  }
+  h += '<div class="track">';
+  for (var pos = 0; pos < 4; pos++) {
+    var list = byPos[pos];
+    h += '<div class="cell" data-pos="' + pos + '">';
+    for (var q = 0; q < Math.min(2, list.length); q++) h += pathoHtml(b, list[q]);
+    if (list.length > 2) h += '<span class="more">+' + (list.length - 2) + '</span>';
+    h += '</div>';
+  }
+  h += '</div>';
+  h += '<div class="gate' + (bitten ? ' bitten' : '') + '"><div class="gate-enemies">';
+  var gl = byPos[4];
+  for (var g = 0; g < Math.min(2, gl.length); g++) h += pathoHtml(b, gl[g]);
+  if (gl.length > 2) h += '<span class="more">+' + (gl.length - 2) + '</span>';
+  h += '</div>';
+  h += '<div class="organ-plate' + (orgLow ? ' low' : '') + (parasite ? ' parasite' : '') + '" data-organ-plate="' + l + '">' +
+       iconSvg(ORGAN_ICON[l]) + '<b>' + Math.max(0, Math.ceil(org.hp)) + '</b>' +
+       '<div class="o-bar"><i style="width:' + clamp(Math.round(org.hp / org.max * 100), 0, 100) + '%"></i></div></div>';
+  h += '</div></div>';
+  void shake;
+  return h;
+}
+function orgCellHtml(b, l) {
+  var org = b.organs[l];
+  var low = org.hp <= 30, parasite = organParasite(b, l);
+  var shake = !!(UI.fx && UI.fx.organDmg && UI.fx.organDmg[l] > 0);
+  return '<div class="organ' + (low ? ' low' : '') + (parasite ? ' parasite' : '') + (shake ? ' shake' : '') + '" data-organ="' + l + '">' +
+    '<div class="o-row"><span class="o-ico">' + iconSvg(ORGAN_ICON[l]) + '</span><span class="o-name">' + org.name + '</span>' +
+    '<span class="o-hp">' + Math.max(0, Math.ceil(org.hp)) + '</span></div>' +
+    '<div class="o-bar"><i style="width:' + clamp(Math.round(org.hp / org.max * 100), 0, 100) + '%"></i></div>' +
+    (parasite ? '<span class="o-tag">寄生 · 停回血</span>' : '') +
+  '</div>';
+}
+function pzInfo(b) {
+  var info = Core.assemble(b);
+  if (info.k < 2) {
+    return { cls: 'muted', text: info.k === 1 ? '再放 1 张碎片就能召唤（至少 2 张）' : '放入 2~3 张碎片拼抗体' };
+  }
+  var need = info.cost - b.atp;
+  var tail = need > 0 ? '（还差 ' + need + ' ATP）' : '';
+  if (info.kind === 'perfect') return { cls: 'perfect', text: '完美抗体 · 伤害 ' + info.dmg + ' · ' + info.cost + ' ATP' + tail };
+  if (info.kind === 'cross') return { cls: 'cross', text: '交叉抗体 · 伤害 ' + info.dmg + ' · ' + info.cost + ' ATP' + tail };
+  return { cls: 'escape', text: '免疫逃逸 · 无效 · ' + info.cost + ' ATP' + tail };
+}
+function slotsHtml(b) {
+  var epi = Core.curWaveEpi(b);
+  var h = '';
+  for (var i = 0; i < 3; i++) {
+    var c = b.slots[i];
+    var cls = 'slot', inner = '';
+    if (c) {
+      var def = Core.CARDS[c.id];
+      var ok = def.sym === epi[i];
+      cls += ' filled ' + (ok ? 'ok' : 'bad');
+      var tag = '';
+      if (def.special) tag = Core.SPECIAL[def.special].name;
+      else if (b.memSyms.indexOf(def.sym) >= 0) tag = '记忆 −1';
+      inner = '<span class="s-sym">' + symSvg(def.sym) + '</span>' +
+        (tag ? '<span class="s-tag">' + tag + '</span>' : '') +
+        '<span class="sok">' + (ok ? '✓' : '✕') + '</span>';
+    } else {
+      inner = '<span class="s-plus">+</span>';
+    }
+    h += '<div class="' + cls + '" data-act="slot" data-slot="' + i + '"><span class="sno">' + (i + 1) + '</span>' + inner + '</div>';
+  }
+  return h;
+}
+function handHtml(b) {
+  var discard = !!(b.pending && b.pending.kind === 'discard');
+  var h = '<div class="hand' + (discard ? ' discard-mode' : '') + '" id="hand">';
+  for (var i = 0; i < b.hand.length; i++) {
+    var c = b.hand[i], def = Core.CARDS[c.id];
+    var uid = c.uid, idx = i;
+    if (def.kind === 'frag') {
+      var isMem = b.memSyms.indexOf(def.sym) >= 0;
+      var cls = 'hcard frag' + (isMem ? ' mem' : '');
+      if (def.special) cls += ' sp-' + def.special;
+      if (UI.selUid === uid) cls += ' sel';
+      var label = def.special ? Core.SPECIAL[def.special].name : SYM_NAMES[def.sym];
+      h += '<button class="' + cls + '" data-act="card" data-idx="' + idx + '" data-uid="' + uid + '" data-kind="frag" title="' + esc(def.name + '：' + def.desc) + '">' +
+        '<span class="hc-sym">' + symSvg(def.sym) + '</span>' +
+        '<span class="hc-label">' + label + '</span>' +
+        (isMem ? '<span class="hc-mem">忆</span>' : '') +
+      '</button>';
+    } else {
+      var cls2 = 'hcard func' + (UI.selUid === uid ? ' sel' : '');
+      h += '<button class="' + cls2 + '" data-act="card" data-idx="' + idx + '" data-uid="' + uid + '" data-kind="func" title="' + esc(def.name + '：' + def.desc) + '">' +
+        '<span class="hc-ico">' + iconSvg(FUNC_ICON[c.id] || 'f_repair') + '</span>' +
+        '<span class="hc-name">' + def.name + '</span>' +
+      '</button>';
+    }
+  }
+  h += '</div>';
+  return h;
+}
+function handCanPair(b) {
+  var epi = Core.curWaveEpi(b), have = {};
+  b.hand.forEach(function (c) { var d = Core.CARDS[c.id]; if (d.kind === 'frag') have[d.sym] = (have[d.sym] || 0) + 1; });
+  b.slots.forEach(function (c) { if (c) { var d = Core.CARDS[c.id]; have[d.sym] = (have[d.sym] || 0) + 1; } });
+  for (var i = 0; i < 3; i++) for (var j = i + 1; j < 3; j++) {
+    var a = epi[i], c2 = epi[j];
+    if (a === c2) { if ((have[a] || 0) >= 2) return true; }
+    else if ((have[a] || 0) >= 1 && (have[c2] || 0) >= 1) return true;
+  }
+  return false;
+}
+function infobarHtml(b) {
+  var cls = 'infobar', html = '';
+  if (b.pending && b.pending.kind === 'discard') {
+    cls += ' active danger';
+    html = '洗澡：点 1 张手牌弃掉（弃完才能结算）';
+  } else if (UI.pick && UI.pick.kind === 'lane') {
+    cls += ' active';
+    html = '补体：点一条通道上方的「选这条」按钮，对该通道所有病原造成 6 点伤害';
+  } else if (UI.pick && UI.pick.kind === 'slot') {
+    cls += ' active';
+    html = '突变：点顶部表位里的 1 个符号槽位，把它改写成新符号';
+  } else if (UI.pick && UI.pick.kind === 'symbol') {
+    cls += ' active';
+    var cur = Core.curWaveEpi(b)[UI.pick.slot];
+    html = '突变：在下方选一个新符号替换第 ' + (UI.pick.slot + 1) + ' 位（现在是 ' + SYM_GLYPH[cur] + ' ' + SYM_NAMES[cur] + '）';
+  } else if (UI.memMode) {
+    cls += ' active';
+    html = '免疫记忆抗体：点一条通道的「放这里」按钮（0 ATP，按完美抗体伤害 8 永久站场）';
+  } else if (UI.selUid != null) {
+    var idx = findHandIdx(UI.selUid);
+    if (idx >= 0) {
+      var card = b.hand[idx], def = Core.CARDS[card.id];
+      cls += ' active info';
+      html = '<b>' + def.name + '</b>：' + def.desc + '（再点一次使用）';
+    }
+  } else if (b.memoryReady) {
+    cls += ' active info';
+    html = '有 1 发免疫记忆抗体待部署：点右下「免疫记忆」再选通道（0 ATP）';
+  } else if (b.hand.length >= 6 && Core.assemble(b).k < 2 && !handCanPair(b)) {
+    cls += ' active info';
+    html = '手牌满了拼不出 2 对？放 2 张废碎片点「部署」→ 免疫逃逸清掉手牌，才能继续抽牌';
+  } else {
+    html = '点碎片放进拼图槽（或拖到指定槽）· 点功能牌先看说明，再点一次使用';
+  }
+  var cancel = (UI.pick || UI.memMode) ? '<button class="pick-cancel" data-act="pick-cancel">取消</button>' : '';
+  return '<div class="' + cls + '" id="infobar"><span>' + html + '</span>' + cancel + '</div>';
+}
+function footerHtml(b) {
+  var mem, memCls = 'memchip' + (UI.memMode ? ' active' : '');
+  if (b.memoryReady) {
+    mem = b.memoryReady.map(function (s) { return '<span class="msym">' + symSvg(s) + '</span>'; }).join('') + '<em>0 ATP</em>';
+  } else if (b.memoryBank) {
+    mem = '<em>下回合 0 ATP</em>';
+  } else {
+    mem = '<em>未存</em>';
+  }
+  return '<div class="footer">' +
+    '<div class="atp' + (UI.fx && UI.fx.atpBump ? ' bump' : '') + '">' + iconSvg('bolt') + '<span>' + b.atp + '</span><em>ATP</em></div>' +
+    '<button class="' + memCls + '" data-act="mem">' + mem + '</button>' +
+    '<button class="btn-settle" data-act="settle">结算<span class="tri">▶</span></button>' +
+  '</div>';
+}
+function sheetHtml(b) {
+  if (!(UI.pick && UI.pick.kind === 'symbol')) return '<div class="sheet" id="sheet"></div>';
+  var epi = Core.curWaveEpi(b), slot = UI.pick.slot, old = epi[slot];
+  var btns = '';
+  Core.SYMS.forEach(function (s) {
+    if (s === old) return;
+    btns += '<button class="sh-sym" data-act="pick-sym" data-sym="' + s + '">' + symSvg(s) + '<span>' + SYM_NAMES[s] + '</span></button>';
+  });
+  return '<div class="sheet show" id="sheet">' +
+    '<div class="sh-title">选一个新符号，替换第 ' + (slot + 1) + ' 位（现在是 ' + SYM_GLYPH[old] + ' ' + SYM_NAMES[old] + '）</div>' +
+    '<div class="sh-row">' + btns + '</div>' +
+    '<button class="btn ghost sh-cancel" data-act="pick-cancel">取消</button>' +
+  '</div>';
+}
+function battleHtml() {
+  var b = UI.battle;
+  var epi = Core.curWaveEpi(b);
+  var info = pzInfo(b);
+  var waveTxt = b.turn > b.totalWaves ? '清理残敌' : '第 ' + b.wave + '/' + b.totalWaves + ' 波';
+  var leftTxt = b.turn > b.totalWaves ? '全部波次已出完' : (b.wave >= b.totalWaves ? '最后一波' : '剩 ' + (b.totalWaves - b.wave) + ' 波');
+  var hint = (UI.pick && UI.pick.kind === 'slot') ? '点一个表位<br>改写它的符号'
+    : (UI.pick && UI.pick.kind === 'symbol') ? '在下方选择<br>新符号'
+    : '按位对位<br>· 对 2 位起效 ·';
+  var banner = (UI.fx && UI.fx.banner) ? '<div class="epi-banner show" id="epi-banner">' + esc(UI.fx.banner) + '</div>' : '<div class="epi-banner" id="epi-banner"></div>';
+  return '<div class="screen battle">' +
+    '<div class="orgbar">' + orgCellHtml(b, 0) + orgCellHtml(b, 1) + orgCellHtml(b, 2) +
+      '<button class="iconbtn" data-act="menu" aria-label="菜单">' + iconSvg('menu') + '</button></div>' +
+    '<div class="epibox">' +
+      '<div class="epi-top"><span class="wave-label">' + waveTxt + '</span>' + typeChipHtml(b) +
+        '<span class="waves-left">' + leftTxt + '</span></div>' +
+      '<div class="epi-row"><div class="epi-cap">本波表位</div>' +
+        '<div class="epi-tiles">' + epiTilesHtml(b) + '</div>' +
+        '<div class="epi-hint">' + hint + '</div></div>' + banner +
+    '</div>' +
+    '<div class="lanes">' + laneHtml(b, 0) + laneHtml(b, 1) + laneHtml(b, 2) + '</div>' +
+    '<div class="puzzle" id="puzzle-box">' +
+      '<div class="puzzle-head"><span class="pz-cap">拼图槽</span><span class="pz-result ' + info.cls + '">' + info.text + '</span></div>' +
+      '<div class="slots" id="slots">' + slotsHtml(b) + '</div>' +
+    '</div>' +
+    infobarHtml(b) +
+    handHtml(b) +
+    footerHtml(b) +
+    sheetHtml(b) +
+  '</div>';
+  void epi;
+}
+
+/* ---------- 一次性特效落地（在 innerHTML 写入后调用） ---------- */
+function appendFloat(host, text, cls) {
+  if (!host) return;
+  var s = document.createElement('span');
+  s.className = 'float' + (cls ? ' ' + cls : '');
+  s.textContent = text;
+  host.appendChild(s);
+}
+function paintFx() {
+  var fx = UI.fx;
+  if (!fx) return;
+  UI.fx = null;
+  var root = document.getElementById('screen');
+  if (fx.hits) {
+    Object.keys(fx.hits).forEach(function (pid) {
+      var el = root.querySelector('.patho[data-pid="' + pid + '"]');
+      if (el && fx.hits[pid] > 0) appendFloat(el, '-' + fx.hits[pid]);
+    });
+  }
+  if (fx.kills) {
+    fx.kills.forEach(function (lane) {
+      var el = root.querySelector('.lane[data-lane="' + lane + '"]');
+      if (el) appendFloat(el, '清除!', 'kill');
+    });
+  }
+  if (fx.organDmg) {
+    for (var l = 0; l < 3; l++) {
+      if (fx.organDmg[l] > 0) {
+        appendFloat(root.querySelector('.organ[data-organ="' + l + '"]'), '-' + fx.organDmg[l], 'organ');
+        appendFloat(root.querySelector('.organ-plate[data-organ-plate="' + l + '"]'), '-' + fx.organDmg[l], 'organ');
+      }
+    }
+  }
+  if (fx.fever) {
+    for (var f = 0; f < 3; f++) appendFloat(root.querySelector('.organ[data-organ="' + f + '"]'), '-' + fx.fever, 'organ');
+  }
+  if (fx.organHeal) {
+    for (var hh = 0; hh < 3; hh++) appendFloat(root.querySelector('.organ[data-organ="' + hh + '"]'), '+' + fx.organHeal, 'heal');
+  }
+}
+
+/* ================== 总渲染 ================== */
+function render() {
+  var scr = document.getElementById('screen');
+  var oldHand = scr.querySelector('.hand');
+  var keepScroll = oldHand ? oldHand.scrollLeft : 0;
+  if (UI.screen === 'battle' && UI.battle) scr.innerHTML = battleHtml();
+  else if (UI.screen === 'map') scr.innerHTML = mapHtml();
+  else { UI.screen = 'title'; scr.innerHTML = titleHtml(); }
+  if (UI.screen === 'battle') {
+    var h2 = scr.querySelector('.hand');
+    if (h2) h2.scrollLeft = keepScroll;
+    paintFx();
+  } else UI.fx = null;
+  renderOverlay();
+}
+
+/* ================== 弹层 ================== */
+var CODEX = [
+  { t: '锁与钥匙', s: '表位 × 受体', ico: symSvg('C'),
+    d: '病原表面能被免疫系统认出来的那串“形状”，叫表位，就像一把锁；你手里的受体碎片是钥匙。三格表位按位对位——第 1 格是 ○，就要把 ○ 放进第 1 槽，形状和位置都得对上，这一步叫“特异性识别”。' },
+  { t: '亲和力', s: '对得越准，抓得越紧', ico: symSvg('T'),
+    d: '3 槽全对 = 完美抗体，伤害 8（100%）；只对 2 槽 = 交叉抗体，伤害 4（50%）；只对 0~1 槽 = 免疫逃逸，白花 2 ATP。抗体一部署，伤害就按召唤那一刻定死，之后换波也不变。' },
+  { t: '交叉反应', s: '认错了，也多少能抓一点', ico: symSvg('S'),
+    d: '现实里的抗体有时会和“长得像”的抗原发生弱结合，这就是交叉反应。游戏里它只值一半伤害——能救急，但别指望它清场。' },
+  { t: '免疫记忆', s: '记住它，下次更便宜', ico: iconSvg('f_memory'),
+    d: '只要打出过一次完美抗体，那三个符号就被“记住”了：对应的碎片牌永久变成记忆卡，每次召唤 −1 ATP。「免疫记忆」功能牌还能把上一发完美抗体存下来，下回合 0 ATP 直接部署。' },
+  { t: '抗原漂移', s: '病原会换锁芯', ico: iconSvg('f_mutate'),
+    d: '流感病毒每年要换新疫苗，就是因为表位会发生微小变异（抗原漂移）。游戏里：细菌每 3 波变异 1 个表位符号（顶部会闪红），病毒每波都换表位，癌细胞的表位不重复。表位一变，场上已有抗体的伤害不变，但新部署就得重新对位。' },
+  { t: '广谱中和抗体', s: '不挑表位，直接开打', ico: iconSvg('f_broad'),
+    d: '针对保守位点的广谱中和抗体，能同时压住多种变异株。「广谱抗体」牌不看表位，直接削全体病原 30% 最大生命；带“高亲和”的碎片让完美抗体 +2 伤害，带“广谱”的碎片让交叉抗体 +1 伤害。' },
+  { t: '克隆选择', s: '最配的那株，让它扩增', ico: iconSvg('f_clone'),
+    d: '哪株免疫细胞最配当前病原，就被选中并大量增殖，这叫克隆选择。翻译成操作：把对位的碎片拼成抗体，部署到病原最逼近的那条血管通道里，让它在正确的战场上扩增。' }
+];
+function codexHtml() {
+  var items = CODEX.map(function (c) {
+    return '<div class="codex-item"><div class="cx-ico">' + c.ico + '</div><div><div><span class="cx-b">' + c.t + '</span><span class="cx-s">' + c.s + '</span></div><div class="cx-d">' + c.d + '</div></div></div>';
+  }).join('');
+  return '<div class="modal">' +
+    '<div class="m-head"><div class="m-title">免疫小课堂</div><button class="m-close" data-act="close" aria-label="关闭">' + iconSvg('close') + '</button></div>' +
+    '<div class="m-sub">游戏里的每个机制，都对应一条真实的免疫学概念。打累了就翻一翻。</div>' + items +
+    '<div class="m-ver">' + VERSION + '</div></div>';
+}
+/* ---------- 图鉴 ---------- */
+var ALBUM_TABS = [{ k: 'sym', n: '表位符号' }, { k: 'patho', n: '病原体' }, { k: 'card', n: '卡牌' }];
+function albumFragNames(s) {
+  var out = [];
+  Object.keys(Core.CARDS).forEach(function (id) {
+    var d = Core.CARDS[id];
+    if (d.kind === 'frag' && d.sym === s) out.push(d.name);
+  });
+  return out.join(' / ');
+}
+function albumCardCell(id, lockStage) {
+  var d = Core.CARDS[id], isFrag = d.kind === 'frag';
+  var ico = isFrag ? symSvg(d.sym) : iconSvg(FUNC_ICON[id]);
+  var desc = isFrag ? (SYM_GLYPH[d.sym] + ' ' + SYM_NAMES[d.sym] + ' · ' + (d.special ? Core.SPECIAL[d.special].desc : '拼图碎片')) : d.desc;
+  var locked = lockStage > 0;
+  return '<div class="alb-card' + (isFrag ? '' : ' func') + (locked ? ' locked' : '') + '">' +
+    '<div class="alb-ico">' + ico + '</div>' +
+    '<div style="flex:1;min-width:0"><div class="ac-b">' + d.name + '</div><div class="ac-d">' + (locked ? '通关第 ' + lockStage + ' 关解锁' : desc) + '</div></div></div>';
+}
+function albumHtml() {
+  var tab = UI.albumTab || 'sym', m = UI.meta, cleared = m.cleared || 0, mem = m.memSyms || [];
+  var tabs = '<div class="alb-tabs">' + ALBUM_TABS.map(function (t) {
+    return '<button class="alb-tab' + (t.k === tab ? ' on' : '') + '" data-act="album-tab" data-tab="' + t.k + '">' + t.n + '</button>';
+  }).join('') + '</div>';
+  var body = '';
+  if (tab === 'sym') {
+    body += '<div class="m-sub">每张碎片牌带 1 个符号，3 个表位槽按位对位。某个符号在完美抗体里对位成功过一次，就会被永久记住。</div>';
+    Core.SYMS.forEach(function (s) {
+      var on = mem.indexOf(s) >= 0;
+      body += '<div class="alb-row' + (on ? '' : ' off') + '"><div class="alb-ico">' + symSvg(s) + '</div><div style="flex:1;min-width:0">' +
+        '<div class="alb-title">' + SYM_NAMES[s] + ' <span class="alb-glyph">' + SYM_GLYPH[s] + '</span>' +
+        (on ? '<span class="alb-tag ok">已记忆 · 费用 −1</span>' : '<span class="alb-tag">未记忆</span>') + '</div>' +
+        '<div class="alb-desc">' + (on ? '已打出过完美匹配：带 ' + SYM_GLYPH[s] + ' 的碎片在战斗中永久 −1 ATP。' : '用 ' + SYM_GLYPH[s] + ' 拼出一次完美抗体（3 槽全对），这个符号就会被永久记住：对应碎片 −1 ATP。') + '</div>' +
+        '<div class="alb-sub">碎片牌：' + albumFragNames(s) + '</div></div></div>';
+    });
+  } else if (tab === 'patho') {
+    var P = [
+      { t: 'B', name: '细菌', sub: '数量多 · 会分裂', rule: '同一波共用表位，每 3 波变异 1 个符号',
+        d: '每 2 回合分裂 +1 只（新个体血量减半，同一条通道最多 3 只）；波次出完后停止分裂。' },
+      { t: 'V', name: '病毒', sub: '快 · 会寄生', rule: '每一波的表位都换新',
+        d: '走到通道尽头就寄生器官：被寄生的那条通道不再回血，而且每 2 回合就走 1 格。' },
+      { t: 'C', name: '癌变细胞', sub: '血厚 · 步慢', rule: '表位不重复本关出现过的',
+        d: '血量 ×1.3、3 回合走 1 格，但咬一口最疼。' }
+    ];
+    body += '<div class="m-sub">病原体长什么样、怎么走，决定了你该把抗体放在哪条通道。</div>';
+    P.forEach(function (p) {
+      var bite = Core.biteOf({ type: p.t }), sp = Core.speedOf({ type: p.t });
+      body += '<div class="alb-row"><div class="alb-ico">' + iconSvg(TYPE_INFO[p.t].icon) + '</div><div style="flex:1;min-width:0">' +
+        '<div class="alb-title">' + p.name + ' <span class="alb-tag">' + p.sub + '</span></div>' +
+        '<div class="alb-desc">' + p.d + '</div>' +
+        '<div class="alb-sub">表位：' + p.rule + ' · 咬器官 ' + bite + ' · 每 ' + sp + ' 回合前进 1 格</div></div></div>';
+    });
+    body += '<div class="alb-row"><div class="alb-ico">' + iconSvg('pC') + '</div><div style="flex:1;min-width:0">' +
+      '<div class="alb-title">终末风暴 Boss <span class="alb-tag">第 12 关 · 第 8 波登场</span></div>' +
+      '<div class="alb-desc">三阶段连战：打倒一阶段立刻在通道口出现下一阶段，表位跟着换成当前波的表位。</div>' +
+      '<div class="alb-sub">' + Core.BOSS_PHASES.map(function (ph) {
+        return '阶段' + ph.label + '：' + TYPE_INFO[ph.type].name + ' ' + ph.hp + ' HP · 咬 ' + ph.bite + ' · ' + ph.speed + ' 回合 1 格';
+      }).join('；') + '</div></div></div>';
+  } else {
+    var unlockAt = {};
+    Object.keys(Core.CARDS).forEach(function (id) { unlockAt[id] = 0; });
+    for (var ss = 1; ss <= 11; ss++) (Core.UNLOCK_BY_CLEAR[ss] || []).forEach(function (id) { if (!unlockAt[id]) unlockAt[id] = ss; });
+    var ids = Object.keys(Core.CARDS), un = 0;
+    ids.forEach(function (id) { if (unlockAt[id] <= cleared) un++; });
+    body += '<div class="m-sub">已解锁 <b>' + un + '</b> / ' + ids.length + ' 张 · 每通关 1 关，解锁 2 张新牌加入初始牌库。</div>';
+    body += '<div class="alb-h">基础牌 · 开局自带</div><div class="alb-grid">';
+    Core.BASE_DECK.filter(function (id, i, arr) { return arr.indexOf(id) === i; }).forEach(function (id) { body += albumCardCell(id, 0); });
+    body += '</div><div class="alb-h">通关解锁 · 按关卡顺序</div><div class="alb-grid">';
+    for (var s2 = 1; s2 <= 11; s2++) {
+      (Core.UNLOCK_BY_CLEAR[s2] || []).forEach(function (id) { body += albumCardCell(id, unlockAt[id] <= cleared ? 0 : unlockAt[id]); });
+    }
+    body += '</div>';
+  }
+  return '<div class="modal">' +
+    '<div class="m-head"><div class="m-title">图鉴</div><button class="m-close" data-act="close" aria-label="关闭">' + iconSvg('close') + '</button></div>' +
+    tabs + body + '<div class="m-ver">' + VERSION + '</div></div>';
+}
+function helpHtml() {
+  function step(n, t) { return '<div class="help-step"><span class="help-num">' + n + '</span><div>' + t + '</div></div>'; }
+  return '<div class="modal">' +
+    '<div class="m-head"><div class="m-title">玩法说明</div><button class="m-close" data-act="close" aria-label="关闭">' + iconSvg('close') + '</button></div>' +
+    '<div class="help-h">一、每回合做什么</div>' +
+    step(1, '看顶部<b>表位</b>：3 个符号，按位置对位。') +
+    step(2, '从手牌挑 2~3 张<b>碎片</b>放进拼图槽：点碎片自动进最左空槽，也可以直接拖到指定槽；点槽里的碎片可以拿回手牌。') +
+    step(3, '看拼图槽上的判定，点任意通道上方的<b>部署</b>按钮，付 ATP 把抗体放上那条血管。') +
+    step(4, '点右下角<b>结算</b>：抗体攻击本通道最靠前的病原，然后病原前进、咬器官、细菌分裂……再进入下一波。') +
+    '<div class="help-h">二、拼图判定</div>' +
+    '<div class="tier-row">' +
+      '<div class="tier t-perfect">完美抗体<small>3 槽全对 · 伤害 8 · 3 ATP</small></div>' +
+      '<div class="tier t-cross">交叉抗体<small>对 2 槽 · 伤害 4 · 2 ATP</small></div>' +
+      '<div class="tier t-esc">免疫逃逸<small>≤1 槽 · 无效 · 2 ATP</small></div>' +
+    '</div>' +
+    '<div class="help-sub">手牌卡住、槽里又放不出对位的碎片时，可以故意打一发“免疫逃逸”清掉 2 张废牌，换后面的抽牌。</div>' +
+    '<div class="help-h">三、功能牌怎么用</div>' +
+    '<div class="help-sub">点一下功能牌，提示栏会显示它的说明；再点同一张牌就使用。需要选目标的牌：「突变」先点顶部表位槽位、再选新符号；「补体」点一条通道上方的部署按钮当目标；免疫记忆抗体就绪后点右下角「免疫记忆」按钮再选通道。</div>' +
+    '<div class="help-h">四、资源与胜负</div>' +
+    '<div class="help-sub">· ATP：每回合 +3；第 5 波起 +4；第 10 波起 +5；没用完可以攒着。<br>· 每回合抽 1 张，手牌上限 6；牌库抽空会把弃牌堆洗回来。<br>· 每条通道最多站 2 个抗体，站满后新来的替换最早部署的那个。<br>· 完美匹配过的符号永久变成“记忆卡”：对应碎片费用 −1。<br>· 器官被咬会掉血；没被病毒寄生时每回合回 2。任一器官归零 = 失败；清空本关所有病原 = 胜利。<br>· 每通关 1 关，解锁 2 张新牌加入初始牌库。</div>' +
+    '<div class="help-h">五、三种病原体</div>' +
+    '<div class="help-sub">· 细菌：每 2 回合分裂 +1（新个体血量减半，同通道最多 3 只），同一波共用表位，每 3 波变异 1 个符号。<br>· 病毒：走到通道尽头就寄生器官，被寄生的器官停止回血；每波表位都不同。<br>· 癌：血厚、走得慢（3 回合 1 格），表位不重复本关出现过的。<br>· 第 12 关：三阶段 Boss，第 8 波登场，打倒一阶段立刻出现下一阶段。</div>' +
+    '<div class="m-ver">' + VERSION + '</div></div>';
+}
+function menuHtml() {
+  var b = UI.battle;
+  var sub = b ? ('第 ' + b.stageId + ' 关 · ' + Core.stageById(b.stageId).name + ' · 第 ' + Math.min(b.wave, b.totalWaves) + '/' + b.totalWaves + ' 波') : '';
+  return '<div class="modal">' +
+    '<div class="m-head"><div class="m-title">暂停</div><button class="m-close" data-act="close" aria-label="关闭">' + iconSvg('close') + '</button></div>' +
+    '<div class="m-sub">' + sub + '</div>' +
+    '<div class="m-btns">' +
+      '<button class="btn primary" data-act="menu-resume">继续战斗</button>' +
+      '<button class="btn" data-act="menu-restart">重开本关</button>' +
+      '<div class="row2"><button class="btn ghost" data-act="menu-help">玩法说明</button><button class="btn ghost" data-act="menu-codex">免疫小课堂</button></div>' +
+      '<button class="btn ghost" data-act="menu-quit">退出到标题</button>' +
+    '</div>' +
+    '<div class="m-ver">' + VERSION + '</div></div>';
+}
+function resetHtml() {
+  return '<div class="modal">' +
+    '<div class="m-head"><div class="m-title">重置存档？</div><button class="m-close" data-act="close" aria-label="关闭">' + iconSvg('close') + '</button></div>' +
+    '<div class="m-sub">将清空通关进度、记忆符号和进行中的战斗，且无法恢复。</div>' +
+    '<div class="m-btns"><button class="btn danger" data-act="reset-yes">确认重置</button><button class="btn" data-act="reset-no">取消</button></div>' +
+  '</div>';
+}
+function resultHtml() {
+  var r = UI.result; if (!r) return '';
+  var st = Core.stageById(r.stageId), win = r.win;
+  var h = '<div class="modal">';
+  h += '<div class="res-head"><div class="stamp ' + (win ? 'win' : 'lose') + '">' + (win ? '清场成功' : '器官失守') + '</div>' +
+       '<div class="res-sub">第 ' + r.stageId + ' 关 · ' + st.name + (win ? (r.stageId === 12 ? ' · 战役通关！' : ' · 第 ' + r.turns + ' 回合清场') : ' · 第 ' + r.turns + ' 回合') + '</div></div>';
+  h += '<div class="res-stats">' +
+    '<div class="stat"><b>' + r.turns + '</b><span>总回合</span></div>' +
+    '<div class="stat"><b>' + r.perfects + '</b><span>完美抗体</span></div>' +
+    '<div class="stat"><b>' + r.kills + '</b><span>清除病原</span></div>' +
+    '<div class="stat"><b>' + r.minOrgan + '</b><span>最低器官余量</span></div>' +
+    '</div>';
+  if (win && r.unlocked && r.unlocked.length) {
+    h += '<div class="res-unlock-title">新牌已加入初始牌库</div><div class="res-unlocks">';
+    r.unlocked.forEach(function (id) {
+      var def = Core.CARDS[id], isFrag = def.kind === 'frag';
+      h += '<div class="unlock-card"><div class="uc-ico' + (isFrag ? '' : ' func') + '">' + (isFrag ? symSvg(def.sym) : iconSvg(FUNC_ICON[id])) + '</div>' +
+        '<div><b>' + def.name + '</b><span>' + def.desc + '</span></div></div>';
+    });
+    h += '</div>';
+  }
+  if (win && r.stageId === 12) h += '<div class="res-tip">你守住了全身三条血管，12 关战役全部通关！可以回关卡选择重玩任意一关，或者挑战把完美抗体打得更多。</div>';
+  if (!win) h += '<div class="res-tip">' + r.tip + '</div>';
+  h += '<div class="res-btns">';
+  if (win) {
+    if (r.stageId < 12) h += '<button class="btn primary" data-act="next">下一关 · 第 ' + (r.stageId + 1) + ' 关</button>';
+    h += '<button class="btn" data-act="retry">再玩本关</button>';
+  } else {
+    h += '<button class="btn primary" data-act="retry">再试一次</button>';
+  }
+  h += '<button class="btn ghost" data-act="to-map">返回关卡选择</button>';
+  h += '</div></div>';
+  return h;
+}
+function overlayHtml() {
+  var ov = UI.overlay; if (!ov) return '';
+  if (ov.type === 'codex') return codexHtml();
+  if (ov.type === 'album') return albumHtml();
+  if (ov.type === 'help') return helpHtml();
+  if (ov.type === 'menu') return menuHtml();
+  if (ov.type === 'reset') return resetHtml();
+  if (ov.type === 'result') return resultHtml();
+  return '';
+}
+function renderOverlay() {
+  var el = document.getElementById('overlay');
+  if (!UI.overlay) { el.classList.remove('show'); el.innerHTML = ''; return; }
+  el.innerHTML = overlayHtml();
+  el.classList.add('show');
+}
+function closeOverlay() { UI.overlay = null; renderOverlay(); }
+
+/* ================== 动作 ================== */
+function reasonText(res) {
+  if (!res) return '现在不能这么做';
+  switch (res.reason) {
+    case 'atp': return 'ATP 不足';
+    case 'need2': return '至少放 2 张碎片才能召唤抗体';
+    case 'full': return '拼图槽已满：先把槽里的碎片点回手牌';
+    case 'pending': return '先完成弃牌（洗澡的效果）';
+    case 'over': return '这一关已经结束了';
+    case 'nomem': return '现在没有待部署的免疫记忆抗体';
+    case 'noperfect': return '还没有完美匹配记录：先打出一发完美抗体';
+    case 'notfrag': return '只有碎片能放进拼图槽';
+    case 'nocard': return '这张牌已经不在手里了';
+    case 'badsym': return '不能改成同一个符号';
+    default: return '现在不能这么做';
+  }
+}
+function flashEl(sel, cls, ms) {
+  var el = $(sel); if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(function () { el.classList.remove(cls); }, ms || 500);
+}
+
+function startStage(id, seed) {
+  id = clamp(id | 0, 1, 12);
+  var sd = seed != null ? (seed >>> 0) : ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0);
+  UI.meta.plays = (UI.meta.plays || 0) + 1;
+  UI.battle = Core.createBattle(id, UI.meta, sd);
+  UI.screen = 'battle'; UI.overlay = null; UI.selUid = null; UI.pick = null; UI.memMode = false; UI.result = null;
+  UI.fx = { banner: '第 1 波 · 病原入侵！', spawnIds: UI.battle.pathogens.map(function (p) { return p.id; }), atpBump: true };
+  Sound.play('wave');
+  persist();
+  render();
+}
+
+function collectHits(ev, fx) {
+  if (ev.hits && ev.hits.length) {
+    var sum = {};
+    ev.hits.forEach(function (h) { sum[h.id] = (sum[h.id] || 0) + h.dmg; });
+    fx.hits = sum;
+  }
+  if (ev.deaths && ev.deaths.length) fx.kills = ev.deaths.map(function (d) { return d.lane; });
+}
+
+function onCardTap(uid) {
+  var b = UI.battle; if (!b || b.over) return;
+  if (b.pending && b.pending.kind === 'discard') {
+    var di = findHandIdx(uid); if (di < 0) return;
+    var dr = Core.discardFromHand(b, di);
+    if (dr.ok) { Sound.play('place'); UI.selUid = null; persist(); render(); }
+    return;
+  }
+  if (UI.pick) { Sound.play('deny'); return; }
+  var idx = findHandIdx(uid);
+  if (idx < 0) { UI.selUid = null; render(); return; }
+  var card = b.hand[idx], def = Core.CARDS[card.id];
+  if (def.kind === 'frag') {
+    UI.memMode = false;
+    var r = Core.placeCard(b, idx, null);
+    if (r.ok) { UI.selUid = null; Sound.play('place'); persist(); render(); }
+    else { Sound.play('deny'); toast(reasonText(r)); flashEl('#slots', 'shake', 420); }
+    return;
+  }
+  if (UI.selUid === uid) { activateFunc(uid); return; }
+  UI.selUid = uid; UI.memMode = false;
+  Sound.play('tap');
+  render();
+}
+
+function onFragDrop(uid, slot) {
+  var b = UI.battle; if (!b || b.over) return;
+  if (b.pending) { toast('先完成弃牌（洗澡的效果）'); return; }
+  if (UI.pick) { Sound.play('deny'); return; }
+  var idx = findHandIdx(uid); if (idx < 0) return;
+  var r = Core.placeCard(b, idx, slot);
+  if (r.ok) { UI.selUid = null; UI.memMode = false; Sound.play('place'); persist(); render(); }
+  else { Sound.play('deny'); toast(reasonText(r)); }
+}
+
+function onSlotClick(slot) {
+  var b = UI.battle; if (!b || b.over || UI.pick) return;
+  if (!b.slots[slot]) return;
+  var r = Core.removeSlot(b, slot);
+  if (r.ok) { Sound.play('tap'); UI.selUid = null; persist(); render(); }
+}
+
+function activateFunc(uid) {
+  var b = UI.battle; if (!b || b.over) return;
+  var idx = findHandIdx(uid);
+  if (idx < 0) { UI.selUid = null; render(); return; }
+  var id = b.hand[idx].id;
+  if (id === 'mutate') { UI.selUid = null; UI.pick = { kind: 'slot', uid: uid }; Sound.play('tap'); render(); return; }
+  if (id === 'comp') { UI.selUid = null; UI.pick = { kind: 'lane', uid: uid }; Sound.play('tap'); render(); return; }
+  var ev = Core.useFunc(b, idx, null);
+  if (!ev.ok) { UI.selUid = null; Sound.play('deny'); toast(reasonText(ev)); render(); return; }
+  UI.selUid = null; UI.pick = null; UI.memMode = false;
+  var fx = {};
+  if (ev.func === 'broad' || ev.func === 'comp' || ev.func === 'lyso' || ev.func === 'macro' || ev.func === 'hyper') {
+    collectHits(ev, fx);
+    Sound.play(fx.kills ? 'kill' : 'hit');
+  } else if (ev.func === 'wash' || ev.func === 'il2' || ev.func === 'clone') {
+    Sound.play('draw');
+    if (ev.func === 'clone') toast('克隆扩增：从弃牌堆收回 ' + ((ev.retrieved || []).length) + ' 张碎片');
+    if (ev.func === 'wash') toast('洗澡：弃掉 1 张手牌');
+  } else if (ev.func === 'repair') { fx.organHeal = 10; Sound.play('heal'); toast('组织修复：所有器官 +10 HP'); }
+  else if (ev.func === 'memory') { Sound.play('use'); toast('已存档：下回合开始可 0 ATP 部署这发完美抗体'); }
+  else if (ev.func === 'fever') { Sound.play('use'); toast('发热疗法：+2 ATP，本回合结算后所有器官 −4'); }
+  else if (ev.func === 'barrier') { Sound.play('use'); toast('黏膜屏障：本回合结算时器官不会被咬伤'); }
+  else if (ev.func === 'ifn') { Sound.play('use'); toast('干扰素：本回合结算时所有病原不前进'); }
+  else if (ev.func === 'igm') { Sound.play('use'); toast('免疫球蛋白M：下一次召唤保底按交叉抗体结算（伤害至少 4）'); }
+  else Sound.play('use');
+  if (ev.defeat || b.over) { UI.fx = fx; persist(); render(); handleOver(); return; }
+  UI.fx = fx;
+  persist(); render();
+}
+
+function resolveComp(lane) {
+  var b = UI.battle, pk = UI.pick; if (!b || !pk) return;
+  var idx = findHandIdx(pk.uid);
+  UI.pick = null;
+  if (idx < 0) { render(); return; }
+  var ev = Core.useFunc(b, idx, { lane: lane });
+  if (!ev.ok) { Sound.play('deny'); toast(reasonText(ev)); render(); return; }
+  var fx = {};
+  collectHits(ev, fx);
+  fx.banner = '补体轰击：第 ' + (lane + 1) + ' 条通道';
+  Sound.play(fx.kills ? 'kill' : 'use');
+  if (ev.defeat || b.over) { UI.fx = fx; persist(); render(); handleOver(); return; }
+  UI.fx = fx; persist(); render();
+}
+
+function resolveMemory(lane) {
+  var b = UI.battle; if (!b) return;
+  var res = Core.deployMemory(b, lane);
+  if (!res.ok) { UI.memMode = false; Sound.play('deny'); toast(reasonText(res)); render(); return; }
+  UI.memMode = false;
+  UI.fx = { unitUid: res.unit.uid };
+  Sound.play('deploy');
+  toast('免疫记忆抗体已部署：0 ATP，伤害 ' + res.unit.dmg);
+  persist(); render();
+}
+
+function resolveMutate(sym) {
+  var b = UI.battle, pk = UI.pick; if (!b || !pk) return;
+  var idx = findHandIdx(pk.uid);
+  UI.pick = null;
+  if (idx < 0) { render(); return; }
+  var res = Core.useMutate(b, idx, pk.slot, sym);
+  if (!res.ok) { Sound.play('deny'); toast(reasonText(res)); render(); return; }
+  Sound.play('mutate');
+  UI.fx = { mutSlot: res.slot, banner: '表位变异！第 ' + (res.slot + 1) + ' 位：' + SYM_GLYPH[res.from] + ' → ' + SYM_GLYPH[res.to] };
+  persist(); render();
+}
+
+function onMemBtn() {
+  var b = UI.battle; if (!b || b.over) return;
+  if (UI.pick) return;
+  if (!b.memoryReady) {
+    Sound.play('deny');
+    toast(b.memoryBank ? '免疫记忆抗体下回合开始时才就绪' : '还没有存下的抗体：先用「免疫记忆」牌存一发完美抗体');
+    return;
+  }
+  UI.memMode = !UI.memMode; UI.selUid = null; UI.pick = null;
+  Sound.play('tap'); render();
+}
+
+function onDeploy(lane) {
+  var b = UI.battle; if (!b || b.over) return;
+  if (UI.pick && UI.pick.kind === 'lane') { resolveComp(lane); return; }
+  if (UI.memMode) { resolveMemory(lane); return; }
+  var info = Core.assemble(b);
+  if (info.k < 2) { Sound.play('deny'); toast('先往拼图槽里放 2~3 张碎片'); flashEl('#slots', 'shake', 420); return; }
+  if (b.atp < info.cost) { Sound.play('deny'); toast('ATP 不足：还差 ' + (info.cost - b.atp) + ' 点'); flashEl('.atp', 'bump', 350); return; }
+  var res = Core.deploy(b, lane);
+  if (!res.ok) { Sound.play('deny'); toast(reasonText(res)); return; }
+  UI.selUid = null; UI.memMode = false;
+  UI.fx = { unitUid: res.unit.uid, atpBump: true };
+  if (res.kind === 'perfect') {
+    Sound.play('perfect');
+    flashEl('#puzzle-box', 'pulse', 700);
+    var extra = (res.memNew && res.memNew.length) ? ' · 记忆符号 ' + res.memNew.map(function (s) { return SYM_GLYPH[s]; }).join('') + ' 已升级为记忆卡' : '';
+    toast('完美抗体！伤害 ' + res.unit.dmg + ' 已就位' + extra + (res.drawn ? ' · 抽 ' + res.drawn + ' 张' : ''));
+  } else if (res.kind === 'cross') {
+    Sound.play('cross');
+    toast('交叉抗体：伤害 ' + res.unit.dmg + ' 已就位' + (res.drawn ? ' · 抽 ' + res.drawn + ' 张' : ''));
+  } else {
+    Sound.play('escape');
+    toast('免疫逃逸：这次白费了……（清掉 2 张牌，能继续抽牌）');
+  }
+  persist(); render();
+}
+
+function onSettle() {
+  var b = UI.battle; if (!b || b.over) return;
+  if (b.pending) { Sound.play('deny'); toast('先完成弃牌（洗澡的效果）'); return; }
+  var ev = Core.settle(b);
+  UI.selUid = null; UI.pick = null; UI.memMode = false;
+  var fx = {};
+  if (ev.attacks && ev.attacks.length) {
+    var sum = {};
+    ev.attacks.forEach(function (a) { if (a.dmg > 0) sum[a.target] = (sum[a.target] || 0) + a.dmg; });
+    if (Object.keys(sum).length) fx.hits = sum;
+  }
+  fx.spawnIds = (ev.splits || []).map(function (x) { return x.id; }).concat((ev.bossSpawn || []).map(function (x) { return x.id; }));
+  fx.kills = (ev.deaths || []).map(function (d) { return d.lane; });
+  fx.organDmg = ev.organDmg;
+  if (ev.fever) fx.fever = ev.fever;
+  if (ev.epiEvent && ev.epiEvent.kind === 'mutate' && ev.epiEvent.slot != null) fx.mutSlot = ev.epiEvent.slot;
+  if (!ev.over) {
+    if (ev.bossSpawn && ev.bossSpawn.length) {
+      var lp = ['Ⅰ', 'Ⅱ', 'Ⅲ'];
+      fx.banner = 'Boss 第 ' + lp[ev.bossSpawn[0].phase - 1] + ' 阶段现身！';
+    } else if (ev.epiEvent && ev.epiEvent.kind === 'mutate' && ev.epiEvent.slot != null) fx.banner = '抗原漂移！第 ' + (ev.epiEvent.slot + 1) + ' 位符号变异';
+    else if (ev.epiEvent && ev.epiEvent.kind === 'new') fx.banner = '新一波病原来袭 · 表位刷新';
+    else if (b.turn > b.totalWaves) fx.banner = '全部波次出完 · 清理残敌';
+    else fx.banner = '第 ' + b.turn + ' 波来袭';
+  }
+  var biteSum = ev.organDmg[0] + ev.organDmg[1] + ev.organDmg[2];
+  if (ev.over === 'victory') Sound.play('victory');
+  else if (ev.over === 'defeat') Sound.play('defeat');
+  else if (biteSum > 0 || ev.fever > 0) Sound.play('bite');
+  else if (fx.kills.length) Sound.play('kill');
+  else if (ev.attacks && ev.attacks.length) Sound.play('hit');
+  else Sound.play('wave');
+  UI.fx = fx;
+  persist();
+  render();
+  if (b.over) handleOver();
+}
+
+function handleOver() {
+  var b = UI.battle; if (!b || !b.over) return;
+  var m = UI.meta, sid = b.stageId, unlocked = [];
+  var win = b.over === 'victory';
+  if (win) {
+    if (sid > (m.cleared || 0)) { m.cleared = sid; unlocked = Core.unlockForClear(sid); }
+    m.wins = (m.wins || 0) + 1;
+  }
+  (b.memSyms || []).forEach(function (s) { if (m.memSyms.indexOf(s) < 0) m.memSyms.push(s); });
+  var dead = -1;
+  for (var i = 0; i < 3; i++) if (b.organs[i].hp <= 0) { dead = i; break; }
+  var tips = [
+    '心脏先撑不住了：第 1 条通道直通心脏，那条通道的病原快到闸门时，优先往那里部署抗体。',
+    '肺先撑不住了：第 2 条通道直通肺，被病毒寄生后肺就不能回血，尽早清掉闸门前的病毒。',
+    '肝先撑不住了：第 3 条通道直通肝，癌长得慢但血厚，记得把完美抗体留给它。'
+  ];
+  UI.result = {
+    win: win, stageId: sid, unlocked: unlocked,
+    turns: b.stats.turns || b.turn, perfects: b.stats.perfects, kills: b.stats.kills,
+    minOrgan: Math.min.apply(null, b.organs.map(function (o) { return Math.max(0, Math.ceil(o.hp)); })),
+    tip: (dead >= 0 ? tips[dead] : '') + ' 小技巧：3 槽全对伤害翻倍；ATP 攒着不会生利息，该部署就部署。'
+  };
+  UI.overlay = { type: 'result' };
+  persist();
+  renderOverlay();
+}
+
+function resetSave() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  UI.meta = Core.newMeta();
+  UI.battle = null; UI.screen = 'title'; UI.overlay = null; UI.result = null; UI.fx = null;
+  UI.selUid = null; UI.pick = null; UI.memMode = false;
+  Sound.setEnabled(true);
+  persist();
+  render();
+  toast('存档已重置');
+}
+
+function handleAct(act, el) {
+  switch (act) {
+    case 'start':
+      Sound.play('tap');
+      if (UI.battle && !UI.battle.over) { UI.screen = 'battle'; persist(); render(); }
+      else startStage(Math.min((UI.meta.cleared || 0) + 1, 12));
+      return;
+    case 'map': Sound.play('tap'); UI.screen = 'map'; render(); return;
+    case 'back-title': Sound.play('tap'); UI.screen = 'title'; render(); return;
+    case 'stage': { var sid = +el.dataset.stage; if (!sid) return; Sound.play('tap'); startStage(sid); return; }
+    case 'codex': Sound.play('tap'); UI.overlay = { type: 'codex' }; renderOverlay(); return;
+    case 'album': Sound.play('tap'); UI.overlay = { type: 'album' }; renderOverlay(); return;
+    case 'album-tab': Sound.play('tap'); UI.albumTab = el.dataset.tab; renderOverlay(); return;
+    case 'help': Sound.play('tap'); UI.overlay = { type: 'help' }; renderOverlay(); return;
+    case 'audio':
+      UI.meta.sound = !(UI.meta.sound !== false);
+      Sound.setEnabled(UI.meta.sound);
+      Sound.play('tap');
+      persist(); render(); return;
+    case 'reset-save': Sound.play('tap'); UI.overlay = { type: 'reset' }; renderOverlay(); return;
+    case 'reset-yes': resetSave(); return;
+    case 'reset-no': case 'close': Sound.play('tap'); closeOverlay(); return;
+    case 'menu': if (!UI.battle) return; Sound.play('tap'); UI.overlay = { type: 'menu' }; renderOverlay(); return;
+    case 'menu-resume': Sound.play('tap'); closeOverlay(); return;
+    case 'menu-restart': closeOverlay(); startStage(UI.battle ? UI.battle.stageId : 1); return;
+    case 'menu-quit': closeOverlay(); UI.screen = 'title'; UI.selUid = null; UI.pick = null; UI.memMode = false; persist(); render(); return;
+    case 'menu-help': UI.overlay = { type: 'help' }; renderOverlay(); return;
+    case 'menu-codex': UI.overlay = { type: 'codex' }; renderOverlay(); return;
+    case 'next': { closeOverlay(); var nid = Math.min((UI.result ? UI.result.stageId : 1) + 1, 12); startStage(nid); return; }
+    case 'retry': { closeOverlay(); startStage(UI.result ? UI.result.stageId : (UI.battle ? UI.battle.stageId : 1)); return; }
+    case 'to-map': closeOverlay(); UI.battle = null; UI.result = null; UI.screen = 'map'; persist(); render(); return;
+    case 'deploy': { var lane = +el.dataset.lane; if (lane >= 0 && lane <= 2) onDeploy(lane); return; }
+    case 'epi':
+      if (UI.pick && UI.pick.kind === 'slot') { UI.pick = { kind: 'symbol', uid: UI.pick.uid, slot: +el.dataset.slot }; Sound.play('tap'); render(); }
+      return;
+    case 'pick-cancel': UI.pick = null; UI.memMode = false; UI.selUid = null; Sound.play('tap'); render(); return;
+    case 'pick-sym': resolveMutate(el.dataset.sym); return;
+    case 'slot': onSlotClick(+el.dataset.slot); return;
+    case 'card': onCardTap(+el.dataset.uid); return;
+    case 'settle': onSettle(); return;
+    case 'mem': onMemBtn(); return;
+    default: return;
+  }
+}
+
+/* ================== 事件：点击 + 拖拽 ================== */
+var suppressClick = false;
+document.addEventListener('click', function (e) {
+  if (suppressClick) { suppressClick = false; return; }
+  var t = e.target;
+  var el = t && t.closest ? t.closest('[data-act]') : null;
+  if (!el) {
+    if (t && t.id === 'overlay' && UI.overlay && UI.overlay.type !== 'result') closeOverlay();
+    return;
+  }
+  if (el.disabled) return;
+  handleAct(el.dataset.act, el);
+});
+
+var drag = null;
+function clearSlotHover() { $$('.slot.hover').forEach(function (s) { s.classList.remove('hover'); }); }
+function onPointerDown(e) {
+  if (UI.screen !== 'battle' || UI.overlay) return;
+  var t = e.target;
+  var el = t && t.closest ? t.closest('.hcard') : null;
+  if (!el || !UI.battle || UI.battle.over) return;
+  if (UI.battle.pending) return;
+  if (el.dataset.kind !== 'frag') return;
+  drag = { uid: +el.dataset.uid, x0: e.clientX, y0: e.clientY, el: el, active: false, pid: e.pointerId, ghost: null, pType: e.pointerType || 'mouse' };
+}
+function onPointerMove(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (!drag.active) {
+    // 触屏：只有明显竖向拖动才算拖牌（横向留给手牌滚动）；鼠标：拖离卡片即开始拖牌，斜着拖到任意槽都算
+    var startDrag = drag.pType === 'mouse' ? (Math.abs(dx) + Math.abs(dy) > 8) : (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx) * 0.75);
+    if (startDrag) {
+      drag.active = true;
+      drag.el.classList.add('dragging');
+      var ghost = drag.el.cloneNode(true);
+      ghost.classList.remove('dragging');
+      ghost.classList.add('drag-ghost');
+      ghost.style.cssText = 'position:fixed;left:0;top:0;width:' + drag.el.offsetWidth + 'px;height:' + drag.el.offsetHeight + 'px;pointer-events:none;z-index:99;opacity:.95;transform:translate(-50%,-50%) rotate(-4deg);';
+      document.getElementById('app').appendChild(ghost);
+      drag.ghost = ghost;
+    } else return;
+  }
+  if (e.cancelable) e.preventDefault();
+  drag.ghost.style.left = e.clientX + 'px';
+  drag.ghost.style.top = e.clientY + 'px';
+  var u = document.elementFromPoint(e.clientX, e.clientY);
+  var slot = u && u.closest ? u.closest('.slot') : null;
+  $$('.slot.hover').forEach(function (s) { if (s !== slot) s.classList.remove('hover'); });
+  if (slot) slot.classList.add('hover');
+}
+function onPointerUp(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  var d = drag; drag = null;
+  if (!d.active) return;
+  if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+  d.el.classList.remove('dragging');
+  clearSlotHover();
+  suppressClick = true;
+  setTimeout(function () { suppressClick = false; }, 160);
+  var u = document.elementFromPoint(e.clientX, e.clientY);
+  var slot = u && u.closest ? u.closest('.slot') : null;
+  if (slot) onFragDrop(d.uid, +slot.dataset.slot);
+}
+function onPointerCancel(e) {
+  if (!drag) return;
+  if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+  if (drag.el) drag.el.classList.remove('dragging');
+  clearSlotHover();
+  drag = null;
+}
+document.addEventListener('pointerdown', onPointerDown);
+document.addEventListener('pointermove', onPointerMove, { passive: false });
+document.addEventListener('pointerup', onPointerUp);
+document.addEventListener('pointercancel', onPointerCancel);
+document.addEventListener('contextmenu', function (e) { if (e.target && e.target.closest && e.target.closest('.hcard')) e.preventDefault(); });
+
+/* ================== 启动 & 调试钩子 ================== */
+function boot() {
+  var s = loadSave();
+  if (s) {
+    UI.meta = Object.assign(Core.newMeta(), s.meta);
+    if (!Array.isArray(UI.meta.memSyms)) UI.meta.memSyms = [];
+    UI.meta.memSyms = UI.meta.memSyms.filter(function (x) { return Core.SYMS.indexOf(x) >= 0; });
+    if (s.battle && !s.battle.over && s.battle.stageId >= 1 && s.battle.stageId <= 12) {
+      UI.battle = s.battle;
+      UI.screen = 'battle';
+      UI.fx = { banner: '继续战斗 · 第 ' + Math.min(UI.battle.wave, UI.battle.totalWaves) + '/' + UI.battle.totalWaves + ' 波' };
+    } else UI.screen = 'title';
+  } else {
+    UI.meta = Core.newMeta();
+    UI.screen = 'title';
+  }
+  Sound.setEnabled(UI.meta.sound !== false);
+  render();
+}
+
+window.__debug = {
+  version: VERSION,
+  get UI() { return UI; },
+  get state() { return { screen: UI.screen, meta: UI.meta, battle: UI.battle, overlay: UI.overlay, result: UI.result }; },
+  startStage: startStage,
+  setAtp: function (n) { if (UI.battle) { UI.battle.atp = n; render(); } },
+  killOrgan: function (l) { if (UI.battle && UI.battle.organs[l]) { UI.battle.organs[l].hp = 0; render(); } },
+  winNow: function () {
+    var b = UI.battle; if (!b || b.over) return false;
+    var last = b.waveEpi[b.waveEpi.length - 1] || ['C', 'T', 'S'];
+    for (var w = 0; w < b.totalWaves; w++) if (!b.waveEpi[w]) b.waveEpi[w] = last.slice();
+    b.turn = b.totalWaves; b.wave = b.totalWaves;
+    b.pathogens = [];
+    if (b.boss) { b.boss.phase = 3; b.boss.done = true; }
+    b.flags.blockBite = false; b.flags.freeze = false;
+    return true;
+  },
+  grant: function (id) {
+    var b = UI.battle; if (!b || !Core.CARDS[id]) return false;
+    b.hand.push({ uid: ++b.uid, id: id });
+    render();
+    return true;
+  }
+};
+
+boot();
+})();
+</script>
+</body>
+</html>

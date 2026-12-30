@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120a24">
+<title>生发中心 · 3 分钟免疫肉鸽</title>
+<!--
+  《生发中心》v0.3-v1
+  单文件、离线可跑、手机竖屏（360–430px）
+  设计依据：../03_生发中心_三分钟肉鸽.md
+  结构：背景层 #bg → 主舞台 #app（标题页 / 游戏页）→ 弹层（筛选 / 突发事件 / 结算 / 指南 / 图鉴 / 试玩反馈）
+  规则：12 回合，每回合从 3–5 张突变牌里选 1 张（60 张牌池），选完克隆扩增 +1 亲和力；
+        第 3/6/9/12 回合筛选（亲和力 / 广度 双门槛）；未达标消耗「存活」，
+        存活为 0 再失败 → 凋亡；带伤过关会留下「炎症」：此后每道筛选亲和门槛 +2（可叠加）；
+        第 4/7/10 回合开始各触发一次「突发事件」，二选一立刻生效；
+        第 12 回合为最终筛选，必须通过才算「中和成功」。
+-->
+<style>
+  :root{
+    --bg:#120a24;
+    --bg2:#1B1033;
+    --ink:#F3EEFF;
+    --dim:#9b8ec4;
+    --line:rgba(255,255,255,.11);
+    --card:rgba(255,255,255,.06);
+    --teal:#3CF5C8;
+    --pink:#FF6EA9;
+    --amber:#FFC857;
+    --cyan:#6FE3FF;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    overflow:hidden;
+    -webkit-user-select:none;user-select:none;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;color:inherit}
+
+  /* ---------- 背景 ---------- */
+  #bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+    background:radial-gradient(130% 90% at 50% -10%, #2c1754 0%, #1B1033 46%, #0d071d 100%);
+  }
+  #bg .blob{position:absolute;border-radius:50%;filter:blur(64px);opacity:.55;
+    animation:blobFloat 16s ease-in-out infinite alternate;}
+  #bg .b1{width:320px;height:320px;background:#5b2cff66;top:-90px;left:-90px}
+  #bg .b2{width:280px;height:280px;background:#3cf5c840;bottom:-100px;right:-80px;animation-delay:-6s}
+  #bg .b3{width:220px;height:220px;background:#ff6ea930;top:42%;right:-90px;animation-delay:-11s}
+  @keyframes blobFloat{from{transform:translate(0,0) scale(1)}to{transform:translate(28px,-24px) scale(1.1)}}
+
+  #app{position:relative;z-index:1;height:100vh;height:100dvh;max-width:480px;margin:0 auto;overflow:hidden;}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;
+    padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));}
+  .screen.show{display:flex;animation:screenIn .32s ease both;}
+  @keyframes screenIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- 标题页 ---------- */
+  #scr-title{justify-content:center;align-items:center;text-align:center;}
+  .t-deco{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .t-deco i{position:absolute;border-radius:50%;border:1px solid rgba(60,245,200,.22);
+    box-shadow:0 0 24px rgba(60,245,200,.12) inset;animation:drift 9s ease-in-out infinite alternate}
+  .t-deco i:nth-child(1){width:46px;height:46px;left:9%;top:16%;animation-delay:-1s}
+  .t-deco i:nth-child(2){width:20px;height:20px;right:14%;top:22%;animation-delay:-4s}
+  .t-deco i:nth-child(3){width:70px;height:70px;right:6%;bottom:20%;animation-delay:-2s;border-color:rgba(255,110,169,.22)}
+  .t-deco i:nth-child(4){width:28px;height:28px;left:14%;bottom:18%;animation-delay:-6s;border-color:rgba(255,200,87,.25)}
+  .t-deco i:nth-child(5){width:14px;height:14px;left:46%;top:8%;animation-delay:-3s}
+  @keyframes drift{from{transform:translateY(-8px)}to{transform:translateY(10px)}}
+
+  .t-kicker{font-size:12px;letter-spacing:.22em;color:var(--teal);opacity:.8;margin-bottom:8px;position:relative}
+  .t-title{font-size:56px;font-weight:900;letter-spacing:.08em;margin:0;line-height:1.05;position:relative;
+    background:linear-gradient(180deg,#ffffff 30%,#9df7e2 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 26px rgba(60,245,200,.25));}
+  .t-en{font-size:11px;letter-spacing:.42em;color:var(--dim);margin-top:6px;position:relative}
+  .t-lead{margin:22px 0 0;font-size:14px;line-height:1.8;color:#cfc6ea;position:relative}
+  .t-actions{width:100%;max-width:300px;margin-top:24px;display:flex;flex-direction:column;gap:9px;position:relative}
+  .t-record{margin-top:14px;font-size:12px;color:var(--dim);position:relative}
+  .fb-link{background:none;border:none;color:var(--dim);font-size:12px;padding:6px 10px;cursor:pointer;
+    text-decoration:underline;text-underline-offset:3px;position:relative;margin-top:2px}
+  .fb-link:active{opacity:.6}
+  .ver{position:absolute;font-size:10px;color:rgba(255,255,255,.3);letter-spacing:.05em;pointer-events:none}
+  #ver-title{right:14px;bottom:12px}
+  .ver-game{right:14px;bottom:10px}
+
+  /* ---------- 按钮 ---------- */
+  .btn{border:none;border-radius:14px;padding:13px 18px;font-size:15px;font-weight:700;
+    cursor:pointer;min-height:48px;width:100%;transition:transform .12s ease, opacity .2s;
+    letter-spacing:.02em;}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(135deg,#3CF5C8,#39c9ff);color:#062a24;
+    box-shadow:0 8px 26px rgba(60,245,200,.22)}
+  .btn.big{font-size:18px;padding:16px 20px;min-height:56px}
+  .btn.ghost{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink)}
+  .btn.small{font-size:13px;min-height:42px;padding:10px 14px}
+
+  .icon-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);
+    background:rgba(255,255,255,.05);font-size:17px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;color:var(--ink);
+    transition:transform .12s ease;}
+  .icon-btn:active{transform:scale(.92)}
+  .icon-btn.off{opacity:.35;text-decoration:line-through}
+
+  /* ---------- 游戏页 ---------- */
+  .hud{display:flex;align-items:center;justify-content:space-between;height:40px;flex:none}
+  .hud-mid{font-size:13px;letter-spacing:.16em;color:var(--dim)}
+  .hud-right{display:flex;gap:8px}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px;flex:none}
+  .stat{position:relative;background:var(--card);border:1px solid var(--line);
+    border-radius:13px;padding:8px 2px 7px;text-align:center;overflow:visible;}
+  .stat .sl{font-size:11px;color:var(--dim);letter-spacing:.12em}
+  .stat .sv{font-size:27px;font-weight:800;line-height:1.12;font-variant-numeric:tabular-nums;margin-top:1px}
+  .stat .sv small{font-size:12px;font-weight:600;color:var(--dim)}
+  .stat-a .sv{color:var(--pink)}
+  .stat-b .sv{color:var(--amber)}
+  .stat-s .sv{color:var(--cyan)}
+  .stat-r .sv{color:var(--teal)}
+  .stat.pop{animation:pop .32s ease}
+  @keyframes pop{45%{transform:scale(1.13)}}
+  .delta{position:absolute;right:8px;top:2px;font-size:12px;font-weight:800;pointer-events:none;
+    animation:rise .9s ease-out forwards;text-shadow:0 0 10px rgba(0,0,0,.5)}
+  @keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-16px)}}
+
+  .next{margin-top:9px;flex:none;background:var(--card);border:1px solid var(--line);
+    border-radius:13px;padding:8px 11px 9px;}
+  .next-head{display:flex;justify-content:space-between;align-items:center;gap:6px;
+    font-size:11.5px;color:var(--dim);letter-spacing:.03em}
+  .thr-tag{color:var(--teal);font-weight:700;white-space:nowrap}
+  .thr-tag .thr-bad{color:var(--pink)}
+  .reqs{display:flex;gap:8px;margin-top:6px}
+  .req{flex:1;display:flex;justify-content:space-between;align-items:baseline;
+    padding:5px 9px;border-radius:9px;font-size:12px;background:rgba(255,255,255,.045)}
+  .req b{font-size:15px;font-variant-numeric:tabular-nums}
+  .req i{font-style:normal;font-size:11px;opacity:.75;margin-left:1px}
+  .req.ok{background:rgba(60,245,200,.13);color:var(--teal)}
+  .req.miss{background:rgba(255,110,169,.13);color:var(--pink)}
+
+  .hand{flex:1;display:flex;flex-direction:column;justify-content:center;gap:9px;
+    min-height:0;padding:6px 0 2px;}
+  .card{position:relative;display:flex;align-items:center;gap:12px;width:100%;
+    padding:11px 13px 11px 16px;min-height:74px;border-radius:16px;
+    border:1px solid var(--line);color:var(--ink);text-align:left;cursor:pointer;
+    background:linear-gradient(135deg,rgba(255,255,255,.085),rgba(255,255,255,.03));
+    transition:transform .12s ease,border-color .2s,box-shadow .2s,opacity .25s;
+    animation:cardIn .3s ease both;overflow:hidden;}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+  .card[data-type="A"]{--accent:var(--pink)}
+  .card[data-type="B"]{--accent:var(--amber)}
+  .card[data-type="S"]{--accent:var(--cyan)}
+  .card[data-type="X"]{--accent:var(--teal)}
+  .card:active{transform:scale(.975)}
+  @keyframes cardIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .c-ico{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;background:rgba(255,255,255,.07);color:var(--accent);}
+  .c-ico svg{width:23px;height:23px;display:block}
+  .c-main{flex:1;min-width:0}
+  .c-name{font-size:15.5px;font-weight:800;letter-spacing:.02em}
+  .c-desc{font-size:11.5px;color:#c9bfe6;margin-top:2px;line-height:1.42}
+  .c-tag{flex:none;align-self:flex-start;font-size:10px;color:var(--accent);
+    border:1px solid var(--accent);border-radius:99px;padding:1px 7px;opacity:.85}
+  .hand.locked .card{pointer-events:none}
+  .hand.locked .card:not(.picked){opacity:.22}
+  .hand.locked .card.picked{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 26px rgba(60,245,200,.15)}
+  .card.boom{animation:boom .3s ease}
+  @keyframes boom{50%{transform:scale(1.03)}}
+
+  .tip{flex:none;text-align:center;font-size:12px;color:var(--dim);min-height:18px;padding-top:4px}
+
+  /* ---------- 弹层 ---------- */
+  .overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:rgba(8,4,18,.74);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .2s ease;}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .sheet{width:100%;max-width:400px;background:linear-gradient(180deg,#261744,#180d30);
+    border:1px solid rgba(255,255,255,.13);border-radius:22px;padding:20px 18px 18px;
+    box-shadow:0 24px 70px rgba(0,0,0,.65);transform:translateY(14px) scale(.97);
+    transition:transform .24s cubic-bezier(.2,.9,.3,1.2);}
+  .overlay.show .sheet{transform:none}
+  .eyebrow{font-size:11px;letter-spacing:.2em;color:var(--teal);opacity:.85}
+  .sheet-title{font-size:28px;font-weight:900;margin:4px 0 12px;letter-spacing:.03em}
+  .sheet-title.ok{color:var(--teal)}
+  .sheet-title.bad{color:var(--pink)}
+  .sheet-note{font-size:13px;line-height:1.7;color:#cfc6ea;margin:10px 0 16px}
+
+  .chk-rows{display:flex;flex-direction:column;gap:8px}
+  .chk-row{display:flex;justify-content:space-between;align-items:baseline;
+    padding:9px 12px;border-radius:11px;font-size:14px;background:rgba(255,255,255,.05)}
+  .chk-row b{font-size:19px;font-variant-numeric:tabular-nums}
+  .chk-row i{font-style:normal;font-size:12px;opacity:.7;margin-left:2px}
+  .chk-row .mark{font-size:16px;margin-left:6px}
+  .chk-row.ok{background:rgba(60,245,200,.13);color:var(--teal)}
+  .chk-row.miss{background:rgba(255,110,169,.14);color:var(--pink)}
+
+  .end-stats{display:flex;gap:8px;margin-bottom:16px}
+  .end-stat{flex:1;background:rgba(255,255,255,.05);border-radius:11px;padding:8px 6px;text-align:center}
+  .end-stat .el{font-size:10.5px;color:var(--dim)}
+  .end-stat .ev{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .end-actions{display:flex;flex-direction:column;gap:8px}
+
+  /* 指南 / 图鉴 / 反馈 */
+  .guide{max-height:86vh;display:flex;flex-direction:column;padding-top:16px}
+  .guide-head{display:flex;justify-content:space-between;align-items:center;flex:none}
+  .guide-head .sheet-title{font-size:22px;margin:0}
+  .guide-body{overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:8px;padding-right:2px}
+  .guide-body h3{font-size:14px;color:var(--teal);margin:14px 0 6px;letter-spacing:.06em}
+  .guide-body ul{margin:0;padding-left:18px;font-size:13px;line-height:1.75;color:#d6cdf0}
+  .guide-body li{margin-bottom:3px}
+  .guide-body dl{margin:0;font-size:13px;line-height:1.65;color:#d6cdf0}
+  .guide-body dt{font-weight:700;color:#fff;margin-top:7px}
+  .guide-body dd{margin:0 0 0 0;color:#c3b9e2}
+  .guide-ver{font-size:11px;color:var(--dim);margin:16px 0 8px}
+  .guide-reset{font-size:12px;margin-top:2px}
+  .guide-reset.done{color:var(--teal)}
+
+  /* 突发事件 */
+  .ev-opts{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .ev-opt{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;width:100%;
+    background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);border-radius:14px;
+    padding:12px 14px;color:var(--ink);font-family:inherit;cursor:pointer;
+    transition:transform .1s ease,background .15s ease,border-color .15s ease}
+  .ev-opt:active{transform:scale(.985);background:rgba(60,245,200,.13);border-color:rgba(60,245,200,.5)}
+  .ev-label{font-size:15px;font-weight:800;letter-spacing:.02em}
+  .ev-desc{font-size:13px;color:#a9e7d8;font-weight:600}
+  .ev-hint{font-size:11px;color:var(--dim);margin:8px 0 0}
+
+  .codex-hint{font-size:12px;color:var(--dim);margin:2px 0 4px;line-height:1.6}
+  .codex-row{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);
+    font-size:12.5px;line-height:1.5}
+  .codex-name{flex:0 0 98px;font-weight:700;color:#fff}
+  .codex-desc{flex:1;color:#c3b9e2}
+
+  .fb-intro{font-size:12.5px;line-height:1.7;color:#c3b9e2;margin:6px 0 8px}
+  .fb-q{font-size:13px;color:#d6cdf0;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+  .fb-text{width:100%;margin-top:10px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(0,0,0,.28);color:var(--ink);font-size:12.5px;line-height:1.6;
+    padding:10px;resize:vertical;font-family:inherit;-webkit-user-select:text;user-select:text}
+  .fb-status{font-size:12px;color:var(--teal);min-height:16px;margin-top:6px;text-align:center}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001s !important;transition-duration:.001s !important}
+  }
+</style>
+</head>
+<body>
+<div id="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+
+<main id="app">
+  <!-- ================= 标题页 ================= -->
+  <section class="screen show" id="scr-title">
+    <div class="t-deco" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="t-kicker">B 细胞 · 肉鸽 · 12 回合</div>
+    <h1 class="t-title">生发中心</h1>
+    <div class="t-en">G E R M I N A L&nbsp;&nbsp;C E N T E R</div>
+    <p class="t-lead">你是一颗刚进入生发中心的 B 细胞。<br>60 张突变牌里每回合选 1 张，<br>熬过第 3 / 6 / 9 / 12 回合的筛选。</p>
+    <div class="t-actions">
+      <button class="btn primary big" id="btn-start">进入生发中心</button>
+      <button class="btn ghost" id="btn-guide-title">玩法 &amp; 科普</button>
+      <button class="btn ghost" id="btn-codex-title">突变图鉴 · <span id="codex-count">60</span> 张</button>
+    </div>
+    <div class="t-record" id="title-record"></div>
+    <button class="fb-link" id="btn-feedback">试玩反馈 · 帮作者改进</button>
+    <div class="ver" id="ver-title">v0.3-v1</div>
+  </section>
+
+  <!-- ================= 游戏页 ================= -->
+  <section class="screen" id="scr-game">
+    <header class="hud">
+      <button class="icon-btn" id="btn-back" aria-label="回到标题">‹</button>
+      <div class="hud-mid">生发中心</div>
+      <div class="hud-right">
+        <button class="icon-btn" id="btn-sound" aria-label="音效开关">♪</button>
+        <button class="icon-btn" id="btn-guide" aria-label="玩法与科普">?</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat stat-a"><div class="sl">亲和力</div><div class="sv" id="v-a">1</div></div>
+      <div class="stat stat-b"><div class="sl">广度</div><div class="sv" id="v-b">1</div></div>
+      <div class="stat stat-s"><div class="sl">存活</div><div class="sv" id="v-s">3</div></div>
+      <div class="stat stat-r"><div class="sl">回合</div><div class="sv" id="v-r">1<small>/12</small></div></div>
+    </div>
+
+    <div class="next" id="next-bar"></div>
+
+    <div class="hand" id="hand"></div>
+
+    <div class="tip" id="tip">第 1 回合 · 选 1 张突变牌</div>
+    <div class="ver ver-game" id="ver-game">v0.3-v1</div>
+  </section>
+</main>
+
+<!-- ================= 筛选弹层 ================= -->
+<div class="overlay" id="ov-check" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="eyebrow" id="chk-eyebrow">第 3 回合 · 筛选</div>
+    <h2 class="sheet-title" id="chk-title">通过</h2>
+    <div class="chk-rows" id="chk-rows"></div>
+    <p class="sheet-note" id="chk-note"></p>
+    <button class="btn primary" id="btn-next">继续</button>
+  </div>
+</div>
+
+<!-- ================= 突发事件弹层 ================= -->
+<div class="overlay" id="ov-event" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="eyebrow" id="ev-eyebrow">第 4 回合 · 突发事件</div>
+    <h2 class="sheet-title" id="ev-title">突发事件</h2>
+    <p class="sheet-note" id="ev-text"></p>
+    <div class="ev-opts" id="ev-opts"></div>
+    <p class="ev-hint">二选一，选定立刻生效</p>
+  </div>
+</div>
+
+<!-- ================= 结算弹层 ================= -->
+<div class="overlay" id="ov-end" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="eyebrow" id="end-eyebrow">第 12 回合 · 最终筛选</div>
+    <h2 class="sheet-title" id="end-title">中和成功</h2>
+    <p class="sheet-note" id="end-note"></p>
+    <div class="end-stats" id="end-stats"></div>
+    <div class="end-actions">
+      <button class="btn primary" id="btn-again">再试一次</button>
+      <button class="btn ghost" id="btn-home">回到标题</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 指南弹层 ================= -->
+<div class="overlay" id="ov-guide" role="dialog" aria-modal="true">
+  <div class="sheet guide">
+    <div class="guide-head">
+      <h2 class="sheet-title">玩法 &amp; 科普</h2>
+      <button class="icon-btn" id="btn-guide-close" aria-label="关闭">✕</button>
+    </div>
+    <div class="guide-body">
+      <h3>怎么玩</h3>
+      <ul>
+        <li>每回合从 3–5 张突变牌里选 1 张，数值立刻生效。</li>
+        <li>选完牌，<b>克隆扩增</b>：亲和力 +1（有些牌会让它变多或变少）。</li>
+        <li>第 3 / 6 / 9 / 12 回合结束时<b>筛选</b>：亲和力与广度都要达到门槛。</li>
+        <li>没达标：消耗 1 点「存活」带伤过关，并留下 <b>炎症</b>：此后每道筛选的亲和力门槛 +2（可叠加，通过筛选也不消）。存活为 0 时再失败 → <b>凋亡</b>。</li>
+        <li>第 12 回合是最终筛选，必须通过才算「中和成功」。</li>
+        <li>「存活」＝ 还能承受的失败次数；顶部「下一道筛选」条会实时告诉你差多少。</li>
+        <li>第 4 / 7 / 10 回合开始时会有一次<b>突发事件</b>：二选一，选完立刻生效。</li>
+        <li>全部 60 张牌可在标题页的「突变图鉴」里翻看。</li>
+      </ul>
+      <h3>这些词什么意思</h3>
+      <dl>
+        <dt>生发中心</dt><dd>淋巴结里 B 细胞“考试”的地方，B 细胞在这里变异、被筛选、长成高亲和力抗体。</dd>
+        <dt>体细胞高频突变</dt><dd>B 细胞分裂时故意把抗体基因改乱，赌一个更会抓抗原的形状——就是每回合的「突变牌」。</dd>
+        <dt>克隆选择</dt><dd>突变完要看谁会抓抗原：抓得牢的活下来，抓不住的就淘汰——就是「筛选」。</dd>
+        <dt>克隆扩增</dt><dd>选中的 B 细胞大量复制自己——就是选完牌后亲和力 +1。滤泡辅助 T 细胞（Tfh）和 Bcl-6 会让它更多，调节性 T 细胞（Treg）会让它变少。</dd>
+        <dt>凋亡</dt><dd>细胞按程序自杀。在这里就是：筛选没通过、存活耗尽，本局结束。</dd>
+        <dt>炎症</dt><dd>免疫系统被激活后留下的“火气”。在生发中心里，带伤过关的 B 细胞会留下炎症印记，让后面的筛选越来越严——每带伤一次，此后所有筛选的亲和力门槛 +2，可叠加；只有「凋亡豁免」能干净过关，不留炎症。</dd>
+        <dt>亲和力</dt><dd>抗体抓抗原抓得牢不牢。</dd>
+        <dt>广度</dt><dd>能认几种表位。越广，越有机会中和多种病毒（广谱中和抗体）。</dd>
+        <dt>类别转换</dt><dd>抗体从 IgM 换成 IgG，效率更高——游戏里表现为「亲和力牌收益 ×1.3」。</dd>
+        <dt>滤泡树突细胞（FDC）</dt><dd>把抗原“摆”出来给 B 细胞看，帮它们更容易通过筛选——表现为降低筛选门槛。</dd>
+        <dt>克隆爆发</dt><dd>一分为二、立刻再来一次——本回合额外再选 1 张牌。</dd>
+        <dt>克隆聚焦</dt><dd>把资源集中到一个表位上：把当前广度加到亲和力上，但广度会掉一点。</dd>
+        <dt>IL-21 信号</dt><dd>Tfh 分泌的帮手信号，让 B 细胞有更多选择——每回合可选牌 +1。</dd>
+        <dt>调节性 T 细胞（Treg）</dt><dd>免疫系统的“刹车”。它给你一大笔即时提升，但从那以后每回合的克隆扩增会变少。</dd>
+        <dt>记忆 B 细胞</dt><dd>通关后你成为的东西：下次同一个病原再来，反应会快得多——疫苗的原理。</dd>
+        <dt>突发事件</dt><dd>生发中心里总会出意外：炎症风暴、发烧、抗原漂移……每局会在第 4 / 7 / 10 回合各碰上一次，二选一，怎么选自己权衡（比如炎症风暴：顶着上可以多突变，但可能伤身）。</dd>
+      </dl>
+      <p class="guide-ver">《生发中心》 <span id="guide-ver">v0.3-v1</span> · 单文件离线可玩</p>
+      <button class="btn ghost small guide-reset" id="btn-reset">清空本地记录</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 图鉴弹层 ================= -->
+<div class="overlay" id="ov-codex" role="dialog" aria-modal="true">
+  <div class="sheet guide">
+    <div class="guide-head">
+      <h2 class="sheet-title">突变图鉴</h2>
+      <button class="icon-btn" id="btn-codex-close" aria-label="关闭">✕</button>
+    </div>
+    <div class="guide-body" id="codex-body"></div>
+  </div>
+</div>
+
+<!-- ================= 试玩反馈弹层 ================= -->
+<div class="overlay" id="ov-feedback" role="dialog" aria-modal="true">
+  <div class="sheet guide">
+    <div class="guide-head">
+      <h2 class="sheet-title">试玩反馈</h2>
+      <button class="icon-btn" id="btn-fb-close" aria-label="关闭">✕</button>
+    </div>
+    <div class="guide-body">
+      <p class="fb-intro">玩 2–3 局后，点「生成我的反馈」，在文本框里补两句感受，再点复制发回给作者就行。数据只存在你本机，不会上传。</p>
+      <div class="fb-q">1. 玩了多久、玩了几局？</div>
+      <div class="fb-q">2. 最多打到第几回合？赢了几次？</div>
+      <div class="fb-q">3. 有没有哪张牌 / 哪个词看不懂？</div>
+      <div class="fb-q">4. 哪张牌最强或最没用？哪一回合最难？</div>
+      <div class="fb-q">5. 还想再开一局吗？为什么？</div>
+      <button class="btn primary small" id="btn-fb-gen" style="margin-top:12px">生成我的反馈</button>
+      <textarea id="fb-text" class="fb-text" rows="7" placeholder="点上面按钮生成，然后在空白处补几句，再复制发给作者"></textarea>
+      <button class="btn ghost small" id="btn-fb-copy" style="margin-top:8px">复制反馈内容</button>
+      <div class="fb-status" id="fb-status"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 常量 ================= */
+var VERSION = 'v0.3-v1';
+var MAXR = 12;
+/* 筛选门槛（v0.3-v1：加入「突发事件」后重新校准。sim_balance.mjs 实测 2 万局：贪心策略通关 ~55%，随机乱选 ~3%
+   第 3/6/9/12 回合通过率（贪心，含带伤后果）约 91% / 79% / 65% / 56%）
+   炎症：每次「带伤过关」存活 −1，且 炎症 +2 —— 之后每一道筛选的亲和力门槛都 +2（可叠加，通过筛选也不清） */
+var TA = {3:5, 6:15, 9:29, 12:48};
+var TB = {3:2, 6:3, 9:5, 12:9};
+var INFLAM = 2; /* 每次带伤过关累积的炎症值（加到此后每道筛选的亲和门槛上） */
+
+/* 60 张突变牌（v0.2 牌池）
+   type: A=亲和 B=广度 S=存活 X=特殊
+   字段：a/b/s 加减值；igg 类别转换；exempt 凋亡豁免；thrNext 降亲和门槛；thrB 降广度门槛；
+        autoA 每回合克隆扩增额外值（可负）；drawEach 每回合可选牌加成；convB 广度转亲和；
+        mult 亲和乘区；drawNext 下回合可选牌变化；dark 随机；redraw 重随；again 再选一张 */
+var CARDS = [
+  /* ---------- T1：第 1–3 回合（18 张） ---------- */
+  {id:'point',   tier:1, type:'A', name:'点突变',         a:1},
+  {id:'strong',  tier:1, type:'A', name:'强化突变',       a:2, drawNext:-1},
+  {id:'broad1',  tier:1, type:'B', name:'扩增信号',       b:1},
+  {id:'surv1',   tier:1, type:'S', name:'存活因子',       s:1},
+  {id:'redraw',  tier:1, type:'X', name:'高频突变',       redraw:true},
+  {id:'drift',   tier:1, type:'B', name:'广谱漂移',       b:2, a:-1},
+  {id:'proli',   tier:1, type:'X', name:'代谢加速',       drawNext:1},
+  {id:'fdc',     tier:1, type:'X', name:'滤泡树突细胞',   thrNext:2},
+  {id:'tcr',     tier:1, type:'B', name:'抗原识别',       b:1, thrB:1},
+  {id:'mito',    tier:1, type:'S', name:'线粒体增援',     a:1, s:1},
+  {id:'edit',    tier:1, type:'A', name:'受体编辑',       a:2, b:-1},
+  {id:'shuffle', tier:1, type:'X', name:'抗体库重排',     drawNext:2},
+  {id:'rest',    tier:1, type:'S', name:'静息态',         s:1, drawNext:-1},
+  {id:'tbet',    tier:1, type:'B', name:'谱系分化',       b:2, s:-1},
+  {id:'c3d',     tier:1, type:'A', name:'补体标记',       a:1, thrNext:1},
+  {id:'spread',  tier:1, type:'B', name:'表位扩展',       b:2, drawNext:-1},
+  {id:'marginal',tier:1, type:'X', name:'边缘区迁移',     thrB:2},
+  {id:'recycle', tier:1, type:'S', name:'自噬回收',       s:2, a:-1},
+
+  /* ---------- T2：第 4–6 回合（22 张） ---------- */
+  {id:'possel',  tier:2, type:'A', name:'正向选择',       a:2},
+  {id:'risky',   tier:2, type:'A', name:'冒险突变',       a:3, s:-1},
+  {id:'broad2',  tier:2, type:'B', name:'抗原拓展',       b:2},
+  {id:'igg',     tier:2, type:'S', name:'类别转换',       a:1, igg:true},
+  {id:'dark',    tier:2, type:'X', name:'暗牌突变',       dark:true},
+  {id:'exempt',  tier:2, type:'S', name:'凋亡豁免',       exempt:true},
+  {id:'synergy', tier:2, type:'A', name:'协同突变',       a:2, b:1},
+  {id:'tfh',     tier:2, type:'X', name:'滤泡辅助 T 细胞', autoA:1},
+  {id:'clonal',  tier:2, type:'X', name:'克隆爆发',       again:true},
+  {id:'bispec',  tier:2, type:'B', name:'双特异性抗体',   a:1, b:2},
+  {id:'ifng',    tier:2, type:'A', name:'干扰素 γ',       a:3, b:-1},
+  {id:'il4',     tier:2, type:'B', name:'白细胞介素 4',   b:3, a:-1},
+  {id:'il7',     tier:2, type:'S', name:'IL-7 存活信号',  s:2},
+  {id:'dual',    tier:2, type:'X', name:'免疫检查点调节', thrNext:2, thrB:2},
+  {id:'adjuvant',tier:2, type:'A', name:'疫苗佐剂',       a:2, drawNext:1},
+  {id:'crosspres',tier:2, type:'B', name:'交叉呈递',      b:2, drawNext:1},
+  {id:'persist', tier:2, type:'S', name:'持续刺激',       a:2, s:1},
+  {id:'glyco',   tier:2, type:'X', name:'代谢重编程',     a:1, drawNext:2},
+  {id:'apc',     tier:2, type:'B', name:'树突状细胞',     a:1, b:1, drawNext:1},
+  {id:'fastmut', tier:2, type:'A', name:'易错聚合酶',     a:3, drawNext:-1},
+  {id:'chemokine',tier:2, type:'A', name:'生发中心趋化',  a:2, thrB:1},
+  {id:'memorypre',tier:2, type:'S', name:'记忆前体',      a:1, exempt:true},
+
+  /* ---------- T3：第 7–12 回合（20 张） ---------- */
+  {id:'highaff', tier:3, type:'A', name:'高亲和突变',     a:4, drawNext:-1},
+  {id:'cross',   tier:3, type:'A', name:'交叉拓展',       a:2, b:2},
+  {id:'broad3',  tier:3, type:'B', name:'广谱突变',       b:3},
+  {id:'mult',    tier:3, type:'A', name:'亲和爆发',       mult:1.5},
+  {id:'shield',  tier:3, type:'X', name:'滤泡庇护',       thrNext:3, s:1},
+  {id:'memoryB', tier:3, type:'S', name:'记忆 B 细胞',    s:1, exempt:true},
+  {id:'focus',   tier:3, type:'A', name:'克隆聚焦',       convB:2},
+  {id:'iggmature',tier:3, type:'S', name:'类别转换·成熟', a:2, igg:true},
+  {id:'il21',    tier:3, type:'X', name:'IL-21 信号',     drawEach:1},
+  {id:'autoboost',tier:3, type:'A', name:'加强免疫',      a:2, autoA:1},
+  {id:'hyper',   tier:3, type:'A', name:'高风突变',       a:5, s:-1},
+  {id:'finaldiff',tier:3, type:'A', name:'终末分化',      a:5, drawNext:-2},
+  {id:'epitope', tier:3, type:'B', name:'双表位疫苗',     a:2, b:3},
+  {id:'storm',   tier:3, type:'A', name:'补体风暴',       a:4, b:2, s:-1},
+  {id:'broad4',  tier:3, type:'B', name:'广谱中和抗体',   b:4},
+  {id:'refine',  tier:3, type:'A', name:'亲和精修',       a:4, b:1},
+  {id:'treg',    tier:3, type:'X', name:'调节性 T 细胞',  a:4, b:2, autoA:-1},
+  {id:'bcl6',    tier:3, type:'X', name:'Bcl-6 主控',     autoA:2},
+  {id:'mult2',   tier:3, type:'A', name:'亲和爆发·极',    mult:1.6},
+  {id:'trispec', tier:3, type:'A', name:'三特异性抗体',   a:3, b:2}
+];
+var CARD = {};
+CARDS.forEach(function(c){ CARD[c.id] = c; });
+var AGAIN_IDS = CARDS.filter(function(c){ return c.again; }).map(function(c){ return c.id; });
+var TIER_COUNT = [0,0,0,0];
+CARDS.forEach(function(c){ TIER_COUNT[c.tier]++; });
+
+var ICO = {
+  A:'<svg viewBox="0 0 24 24"><path d="M12 3.5v7m0 0-4.6 10M12 10.5l4.6 10" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>',
+  B:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.3" fill="currentColor"/><circle cx="5" cy="6" r="1.8" fill="currentColor"/><circle cx="19" cy="6" r="1.8" fill="currentColor"/><circle cx="5" cy="18" r="1.8" fill="currentColor"/><circle cx="19" cy="18" r="1.8" fill="currentColor"/><path d="M6.3 7.2 10.4 10.9M17.7 7.2 13.6 10.9M6.3 16.8 10.4 13.1M17.7 16.8 13.6 13.1" stroke="currentColor" stroke-width="1.4"/></svg>',
+  S:'<svg viewBox="0 0 24 24"><path d="M12 20.5s-7-4.5-7-10.2A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7 2.7c0 5.7-7 10.2-7 10.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  X:'<svg viewBox="0 0 24 24"><path d="M12 2.6 14 9l6.4 2-6.4 2-2 6.4-2-6.4L3.6 11 10 9z" fill="currentColor"/></svg>'
+};
+var TAG = {A:'亲和', B:'广度', S:'存活', X:'特殊'};
+
+/* ================= 突发事件（v0.3：第 4 / 7 / 10 回合开始各来一次，二选一） ================= */
+var EVENTS = [
+  {id:'inflamstorm', name:'炎症风暴', text:'局部炎症因子飙升，危险和机会一起砸下来。', opts:[
+    {label:'顶着炎症继续突变', desc:'亲和力 +4', eff:{a:4}},
+    {label:'先撤一步养伤', desc:'存活 +1', eff:{s:1}}
+  ]},
+  {id:'booster', name:'疫苗加强针', text:'一针加强免疫打下去，全身的记忆反应都被唤醒。', opts:[
+    {label:'立刻扩增', desc:'亲和力 +3 · 广度 +1', eff:{a:3, b:1}},
+    {label:'广谱覆盖', desc:'广度 +3', eff:{b:3}}
+  ]},
+  {id:'fdc_ot', name:'滤泡树突细胞加班', text:'FDC 今晚多摆了一批抗原出来，机会难得。', opts:[
+    {label:'借它过关', desc:'下次筛选亲和门槛 −3', eff:{thrRed:3}},
+    {label:'埋头突变', desc:'亲和力 +2', eff:{a:2}}
+  ]},
+  {id:'darkzone', name:'生发中心暗带', text:'暗带里的细胞正在疯狂分裂。', opts:[
+    {label:'疯狂增殖', desc:'此后每回合克隆扩增 +1', eff:{autoA:1}},
+    {label:'稳一手', desc:'存活 +2', eff:{s:2}}
+  ]},
+  {id:'complement', name:'补体系统激活', text:'补体级联反应被点燃，整条防线都沸腾了。', opts:[
+    {label:'全面助阵', desc:'下次筛选 亲和 −2 · 广度 −2', eff:{thrRed:2, thrB:2}},
+    {label:'清道夫模式', desc:'存活 +1 · 亲和力 +1', eff:{s:1, a:1}}
+  ]},
+  {id:'fever', name:'发烧', text:'体温升高，代谢加快——练得更狠，也更容易累。', opts:[
+    {label:'顶着发烧练', desc:'亲和力 +3 · 存活 −1', eff:{a:3, s:-1}},
+    {label:'退烧休息', desc:'存活 +1', eff:{s:1}}
+  ]},
+  {id:'memhelp', name:'记忆 B 细胞回援', text:'一位“老朋友”回来了，带来了它上一次的经验。', opts:[
+    {label:'借它的免死金牌', desc:'获得一次凋亡豁免（最终筛选无效）', eff:{ex:true}},
+    {label:'直接扩增', desc:'亲和力 +2 · 广度 +1', eff:{a:2, b:1}}
+  ]},
+  {id:'drift', name:'抗原漂移', text:'病毒换掉了几个表位，旧抗体有点认不准了。', opts:[
+    {label:'重新瞄准', desc:'亲和力 +2 · 广度 +2', eff:{a:2, b:2}},
+    {label:'守住基本盘', desc:'下次筛选 亲和 −2 · 广度 −1', eff:{thrRed:2, thrB:1}}
+  ]},
+  {id:'swollen', name:'淋巴结肿大', text:'生发中心扩张，能调动的资源变多了。', opts:[
+    {label:'多挑几张', desc:'本回合可选牌 +2', eff:{dd:2}},
+    {label:'集中火力', desc:'亲和力 +3', eff:{a:3}}
+  ]},
+  {id:'crossreact', name:'交叉反应', text:'抗体认出了一个长得很像的表位。', opts:[
+    {label:'趁机拓宽', desc:'广度 +3', eff:{b:3}},
+    {label:'打磨亲和', desc:'亲和力 +3', eff:{a:3}}
+  ]}
+];
+var EV_AT = {4:1, 7:1, 10:1};
+var EVENTS_BY_ID = {};
+EVENTS.forEach(function(e){ EVENTS_BY_ID[e.id] = e; });
+var EVENTS_ON = true; /* 自动化测试可关掉事件（__gc.setEvents(false)） */
+function shuffleEvents(){
+  var ids = EVENTS.map(function(e){ return e.id; });
+  for(var i=ids.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=ids[i]; ids[i]=ids[j]; ids[j]=t; }
+  return ids;
+}
+
+/* ================= 存档 ================= */
+var SAVE_KEY = 'germinal-center-save-v1';
+function loadRec(){
+  try{
+    var o = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    return {best:o.best|0, wins:o.wins|0, runs:o.runs|0, muted:!!o.muted};
+  }catch(e){ return {best:0, wins:0, runs:0, muted:false}; }
+}
+function saveRec(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(rec)); }catch(e){} }
+var rec = loadRec();
+
+/* ================= 轻量音效（WebAudio 合成，无外部资源） ================= */
+var ac = null;
+function ensureAC(){
+  try{
+    if(!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if(ac && ac.state === 'suspended') ac.resume();
+  }catch(e){ ac = null; }
+}
+function tone(f, d, type, vol, delay){
+  if(rec.muted || !ac) return;
+  try{
+    var t0 = ac.currentTime + (delay || 0);
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol || 0.05, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + d + 0.03);
+  }catch(e){}
+}
+function sfx(name){
+  if(rec.muted) return;
+  ensureAC();
+  if(!ac) return;
+  if(name === 'pick'){ tone(520,.08,'triangle',.055); tone(780,.12,'triangle',.045,.05); }
+  if(name === 'redraw'){ tone(600,.06,'square',.03); tone(480,.08,'square',.03,.06); }
+  if(name === 'pass'){ tone(523,.1,'sine',.05); tone(659,.1,'sine',.05,.09); tone(784,.2,'sine',.06,.18); }
+  if(name === 'fail'){ tone(190,.3,'sawtooth',.04); }
+  if(name === 'dead'){ tone(220,.35,'sawtooth',.05); tone(130,.6,'sawtooth',.05,.15); }
+  if(name === 'win'){ [523,659,784,1047].forEach(function(f,i){ tone(f,.22,'sine',.05,i*.11); }); }
+}
+
+/* ================= DOM ================= */
+function $(id){ return document.getElementById(id); }
+var el = {
+  scrTitle: $('scr-title'), scrGame: $('scr-game'),
+  vA: $('v-a'), vB: $('v-b'), vS: $('v-s'), vR: $('v-r'),
+  next: $('next-bar'), hand: $('hand'), tip: $('tip'),
+  ovCheck: $('ov-check'), ovEnd: $('ov-end'), ovGuide: $('ov-guide'), ovCodex: $('ov-codex'), ovFeedback: $('ov-feedback'), ovEvent: $('ov-event'),
+  evEyebrow: $('ev-eyebrow'), evTitle: $('ev-title'), evText: $('ev-text'), evOpts: $('ev-opts'),
+  chkEyebrow: $('chk-eyebrow'), chkTitle: $('chk-title'), chkRows: $('chk-rows'), chkNote: $('chk-note'), btnNext: $('btn-next'),
+  endEyebrow: $('end-eyebrow'), endTitle: $('end-title'), endNote: $('end-note'), endStats: $('end-stats'),
+  btnAgain: $('btn-again'), btnHome: $('btn-home'),
+  titleRecord: $('title-record'), btnSound: $('btn-sound'),
+  codexBody: $('codex-body'), fbText: $('fb-text'), fbStatus: $('fb-status')
+};
+
+/* ================= 状态 ================= */
+var st = null;
+var pendingContinue = null;
+
+/* ================= 抽牌 ================= */
+/* 各阶段品阶占比（与 sim_balance.mjs 的 tierWeights 完全一致） */
+function tierShare(r){
+  if(r <= 3) return [1, 0, 0];
+  if(r <= 6) return [0.42, 0.58, 0];
+  if(r <= 9) return [0.17, 0.45, 0.38];
+  return [0, 0.44, 0.56];
+}
+function poolFor(r){
+  var tw = tierShare(r);
+  var out = [];
+  for(var t = 1; t <= 3; t++){
+    if(!tw[t-1]) continue;
+    var each = tw[t-1] / TIER_COUNT[t];
+    for(var i = 0; i < CARDS.length; i++){
+      if(CARDS[i].tier === t) out.push([CARDS[i].id, each]);
+    }
+  }
+  return out;
+}
+function weightedPick(pool){
+  var total = 0;
+  for(var i=0;i<pool.length;i++) total += pool[i][1];
+  var t = Math.random() * total;
+  for(var j=0;j<pool.length;j++){ t -= pool[j][1]; if(t <= 0) return pool[j][0]; }
+  return pool[pool.length-1][0];
+}
+function drawCards(r, k, exclude){
+  exclude = exclude || [];
+  var pool = poolFor(r).filter(function(p){ return exclude.indexOf(p[0]) === -1; });
+  var hand = [], guard = 0;
+  while(hand.length < k && guard++ < 400){
+    var id = weightedPick(pool);
+    if(hand.indexOf(id) === -1) hand.push(id);
+  }
+  return hand;
+}
+
+/* ================= 规则 ================= */
+function effA(c){
+  var addA = c.a || 0;
+  if(addA > 0 && st && st.igg && !c.igg) addA = Math.round(addA * 1.3);
+  return addA;
+}
+function cloneGain(){
+  return Math.max(0, 1 + (st.autoA || 0));
+}
+function handSize(){
+  return Math.max(2, Math.min(5, 3 + (st.dd || 0) + (st.drawEach || 0)));
+}
+function sign(n){ return (n > 0 ? '+' : '') + n; }
+function cardDesc(c){
+  if(c.dark) return '随机：亲和力 +1~3 / 广度 +1~2 / 存活 +1';
+  var p = [];
+  if(c.convB){
+    p.push('亲和力 + 当前广度');
+  }else{
+    var a = effA(c);
+    if(a) p.push('亲和力 ' + sign(a));
+  }
+  if(c.b) p.push('广度 ' + sign(c.b));
+  if(c.s) p.push('存活 ' + sign(c.s));
+  if(c.mult) p.push('当前亲和力 ×' + c.mult);
+  if(c.convB) p.push('广度 −' + c.convB + '（最低 1）');
+  if(c.igg) p.push('此后亲和力牌收益 ×1.3');
+  if(c.autoA) p.push(c.autoA > 0 ? ('此后每回合克隆扩增额外 +' + c.autoA + ' 亲和力') : ('此后每回合克隆扩增 ' + c.autoA + '（每回合最低 +0）'));
+  if(c.drawEach) p.push('此后每回合可选牌 +' + c.drawEach);
+  if(c.drawNext === 1) p.push('下回合可选牌 +1');
+  if(c.drawNext === -1) p.push('下回合可选牌 −1');
+  if(c.drawNext === 2) p.push('下回合可选牌 +2');
+  if(c.drawNext === -2) p.push('下回合可选牌 −2');
+  if(c.thrNext) p.push('下次筛选亲和力门槛 −' + c.thrNext);
+  if(c.thrB) p.push('下次筛选广度门槛 −' + c.thrB);
+  if(c.again) p.push('立刻再选 1 张牌（每回合一次）');
+  if(c.exempt) p.push('获得一次免死（最终筛选无效）');
+  if(c.redraw) p.push('重随本回合的牌');
+  return p.join(' · ');
+}
+
+function newRun(){
+  st = {round:1, a:1, b:1, s:3, igg:false, ex:false, thrRed:0, thrB:0, inflam:0, autoA:0, drawEach:0, dd:0, againUsed:false, hand:[], phase:'pick', evQueue:shuffleEvents(), evCur:null};
+  drawCurrentHand();
+  closeAllOverlays();
+  showScreen('game');
+  renderAll();
+}
+function drawCurrentHand(){
+  var k = handSize();
+  st.hand = drawCards(st.round, k);
+  st.dd = 0;
+  st.againUsed = false;
+  st.phase = 'pick';
+}
+
+/* ================= 突发事件 ================= */
+function applyEventEff(e){
+  if(!e) return;
+  if(e.a) st.a += e.a;
+  if(e.b) st.b += e.b;
+  if(e.s) st.s = Math.max(0, st.s + e.s);
+  if(e.ex) st.ex = true;
+  if(e.thrRed) st.thrRed = Math.max(st.thrRed || 0, e.thrRed);
+  if(e.thrB) st.thrB = Math.max(st.thrB || 0, e.thrB);
+  if(e.autoA) st.autoA = (st.autoA || 0) + e.autoA;
+  if(e.dd) st.dd = (st.dd || 0) + e.dd;
+}
+/* 每回合开始入口：第 4 / 7 / 10 回合先弹突发事件，选完再发牌 */
+function beginRound(){
+  if(EV_AT[st.round] && EVENTS_ON){
+    if(!st.evQueue || !st.evQueue.length) st.evQueue = shuffleEvents();
+    showEvent(st.evQueue.shift());
+    return;
+  }
+  drawCurrentHand();
+  renderAll();
+}
+function showEvent(id){
+  var ev = EVENTS_BY_ID[id];
+  if(!ev){ drawCurrentHand(); renderAll(); return; }
+  st.evCur = id;
+  el.evEyebrow.textContent = '第 ' + st.round + ' 回合 · 突发事件';
+  el.evTitle.textContent = ev.name;
+  el.evText.textContent = ev.text;
+  el.evOpts.innerHTML = '';
+  ev.opts.forEach(function(o, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ev-opt';
+    b.dataset.i = i;
+    b.innerHTML = '<span class="ev-label">' + o.label + '</span><span class="ev-desc">' + o.desc + '</span>';
+    b.addEventListener('click', function(){ chooseEvent(i); });
+    el.evOpts.appendChild(b);
+  });
+  sfx('pick');
+  openOv(el.ovEvent);
+}
+function chooseEvent(i){
+  var ev = st.evCur ? EVENTS_BY_ID[st.evCur] : null;
+  if(!ev || !ev.opts[i]) return;
+  var o = ev.opts[i];
+  applyEventEff(o.eff);
+  st.evCur = null;
+  el.ovEvent.classList.remove('show');
+  drawCurrentHand();
+  renderAll();
+  el.tip.textContent = '突发事件「' + ev.name + '」 → ' + o.desc;
+  sfx('pick');
+}
+
+/* 应用一张牌（不做克隆扩增） */
+function applyCard(c){
+  if(c.dark){
+    var outs = [{t:'a',v:1},{t:'a',v:2},{t:'a',v:3},{t:'b',v:1},{t:'b',v:2},{t:'s',v:1}];
+    var o = outs[Math.floor(Math.random() * outs.length)];
+    if(o.t === 'a') st.a += o.v;
+    else if(o.t === 'b') st.b += o.v;
+    else st.s += o.v;
+    st.darkResult = o;
+    return;
+  }
+  var addA = effA(c);
+  st.a += addA;
+  if(c.b) st.b += c.b;
+  if(c.s) st.s += c.s;
+  if(c.igg) st.igg = true;
+  if(c.exempt) st.ex = true;
+  if(c.thrNext) st.thrRed = Math.max(st.thrRed || 0, c.thrNext);
+  if(c.thrB) st.thrB = Math.max(st.thrB || 0, c.thrB);
+  if(c.autoA) st.autoA = (st.autoA || 0) + c.autoA;
+  if(c.drawEach) st.drawEach = (st.drawEach || 0) + c.drawEach;
+  if(c.convB){ st.a += st.b; st.b = Math.max(1, st.b - c.convB); }
+  if(c.mult) st.a = Math.floor(st.a * c.mult);
+  if(c.drawNext) st.dd = c.drawNext;
+}
+
+function pickCard(id, btn){
+  if(!st || st.phase !== 'pick') return;
+  var c = CARD[id];
+  if(c.redraw){
+    var ex = ['redraw'].concat(st.againUsed ? AGAIN_IDS : []);
+    st.hand = drawCards(st.round, handSize(), ex);
+    sfx('redraw');
+    el.tip.textContent = '高频突变：重随了 ' + st.hand.length + ' 张牌';
+    renderHand();
+    return;
+  }
+  st.phase = 'resolving';
+  var before = {a: st.a, b: st.b, s: st.s};
+  applyCard(c);
+  st.a += cloneGain(); /* 克隆扩增 */
+
+  el.hand.classList.add('locked');
+  if(btn) btn.classList.add('picked');
+  sfx('pick');
+  renderStats(before);
+  renderNext();
+
+  setTimeout(function(){
+    if(c.again && !st.againUsed){
+      st.againUsed = true;
+      st.hand = drawCards(st.round, handSize(), AGAIN_IDS);
+      st.phase = 'pick';
+      renderAll();
+      el.tip.textContent = '克隆爆发：再选 1 张牌（本回合只触发一次）';
+      return;
+    }
+    if(TA[st.round]) doCheckpoint();
+    else { st.round += 1; drawCurrentHand(); renderAll(); }
+  }, 430);
+}
+
+function deficitText(ta, tb){
+  var arr = [];
+  if(st.a < ta) arr.push('亲和力差 ' + (ta - st.a));
+  if(st.b < tb) arr.push('广度差 ' + (tb - st.b));
+  return arr.join('、');
+}
+
+function doCheckpoint(){
+  var r = st.round;
+  var usedRed = st.thrRed || 0, usedRedB = st.thrB || 0, usedInflam = st.inflam || 0;
+  var ta = Math.max(1, TA[r] - usedRed + usedInflam);
+  var tb = Math.max(1, TB[r] - usedRedB);
+  var pass = (st.a >= ta && st.b >= tb);
+
+  if(r === 12){
+    endGame(pass ? 'win' : 'lose', {ta:ta, tb:tb, usedRed:usedRed, usedRedB:usedRedB, usedInflam:usedInflam});
+    return;
+  }
+
+  var saved = null;
+  if(!pass){
+    if(st.ex){ st.ex = false; saved = 'exempt'; }
+    else if(st.s > 0){ st.s -= 1; st.inflam = (st.inflam || 0) + INFLAM; saved = 'survival'; } /* 带伤：存活 −1 且 炎症 +2（永久） */
+    else { endGame('dead', {ta:ta, tb:tb, usedRed:usedRed, usedRedB:usedRedB, usedInflam:usedInflam}); return; }
+  }
+  st.thrRed = 0;
+  st.thrB = 0;
+  showCheckOverlay({pass:pass, ta:ta, tb:tb, saved:saved, usedRed:usedRed, usedRedB:usedRedB, usedInflam:usedInflam});
+}
+
+/* ================= 渲染 ================= */
+function setNum(node, val, old, color){
+  node.textContent = val;
+  if(old !== undefined && old !== val){
+    var p = node.parentElement;
+    p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
+    var d = document.createElement('span');
+    d.className = 'delta';
+    d.textContent = (val > old ? '+' : '') + (val - old);
+    d.style.color = color;
+    p.appendChild(d);
+    setTimeout(function(){ if(d.parentNode) d.remove(); }, 950);
+  }
+}
+function renderStats(before){
+  setNum(el.vA, st.a, before ? before.a : undefined, 'var(--pink)');
+  setNum(el.vB, st.b, before ? before.b : undefined, 'var(--amber)');
+  setNum(el.vS, st.s, before ? before.s : undefined, 'var(--cyan)');
+  el.vR.innerHTML = st.round + '<small>/12</small>';
+}
+
+function nextCheckpoint(r){
+  var list = [3,6,9,12];
+  for(var i=0;i<list.length;i++) if(list[i] >= r) return list[i];
+  return 12;
+}
+function renderNext(){
+  if(!st) return;
+  var r = st.round;
+  var nr = nextCheckpoint(r);
+  var ta = Math.max(1, TA[nr] - (st.thrRed || 0) + (st.inflam || 0)), tb = Math.max(1, TB[nr] - (st.thrB || 0));
+  var okA = st.a >= ta, okB = st.b >= tb;
+  var head = (nr === r)
+    ? '本回合筛选 · 第 ' + r + ' 回合'
+    : '下一道筛选 · 第 ' + nr + ' 回合（还有 ' + (nr - r) + ' 回合）';
+  var tag = '';
+  if(st.thrRed || st.thrB || st.inflam){
+    var bits = [];
+    if(st.thrRed) bits.push('亲和 −' + st.thrRed);
+    if(st.thrB) bits.push('广度 −' + st.thrB);
+    if(st.inflam) bits.push('<span class="thr-bad">炎症 +' + st.inflam + '</span>');
+    tag = '<span class="thr-tag">门槛 ' + bits.join(' · ') + '</span>';
+  }
+  var html = '';
+  html += '<div class="next-head"><span>' + head + '</span>' + tag + '</div>';
+  html += '<div class="reqs">';
+  html += '<div class="req ' + (okA ? 'ok' : 'miss') + '"><span>亲和力</span><b>' + st.a + '<i>/' + ta + '</i></b></div>';
+  html += '<div class="req ' + (okB ? 'ok' : 'miss') + '"><span>广度</span><b>' + st.b + '<i>/' + tb + '</i></b></div>';
+  html += '</div>';
+  el.next.innerHTML = html;
+}
+
+function renderHand(){
+  el.hand.classList.remove('locked');
+  el.hand.innerHTML = '';
+  st.hand.forEach(function(id, i){
+    var c = CARD[id];
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'card';
+    btn.dataset.type = c.type;
+    btn.dataset.id = id;
+    btn.style.animationDelay = (i * 55) + 'ms';
+    btn.innerHTML =
+      '<div class="c-ico">' + ICO[c.type] + '</div>' +
+      '<div class="c-main"><div class="c-name">' + c.name + '</div>' +
+      '<div class="c-desc">' + cardDesc(c) + '</div></div>' +
+      '<div class="c-tag">' + TAG[c.type] + '</div>';
+    btn.addEventListener('click', function(){ pickCard(id, btn); });
+    el.hand.appendChild(btn);
+  });
+}
+
+function renderAll(){
+  renderStats();
+  renderNext();
+  renderHand();
+  el.tip.textContent = '第 ' + st.round + ' 回合 · 选 1 张突变牌';
+}
+
+function renderTitle(){
+  if(rec.runs === 0){
+    el.titleRecord.textContent = '还没有记录 · 一局 12 回合，约 2 分钟';
+  }else{
+    el.titleRecord.textContent = '最佳 第 ' + rec.best + ' 回合 · 通关 ' + rec.wins + ' / ' + rec.runs + ' 局';
+  }
+}
+function renderSoundBtn(){
+  el.btnSound.classList.toggle('off', !!rec.muted);
+}
+function renderCodex(){
+  var labels = {1:'T1 · 第 1–3 回合', 2:'T2 · 第 4–6 回合', 3:'T3 · 第 7–12 回合'};
+  var html = '<p class="codex-hint">共 ' + CARDS.length + ' 张 · 第 1–3 回合只出 T1；第 4–6 回合多出 T2；第 7 回合起出 T3；第 10 回合起只出 T2 / T3。</p>';
+  for(var t = 1; t <= 3; t++){
+    html += '<h3>' + labels[t] + ' · ' + TIER_COUNT[t] + ' 张</h3>';
+    CARDS.forEach(function(c){
+      if(c.tier !== t) return;
+      html += '<div class="codex-row"><span class="codex-name">' + c.name + '</span><span class="codex-desc">' + cardDesc(c) + '</span></div>';
+    });
+  }
+  el.codexBody.innerHTML = html;
+}
+
+/* ================= 弹层 ================= */
+function openOv(ov){ ov.classList.add('show'); }
+function closeAllOverlays(){
+  [el.ovCheck, el.ovEnd, el.ovGuide, el.ovCodex, el.ovFeedback, el.ovEvent].forEach(function(o){ o.classList.remove('show'); });
+}
+
+function showCheckOverlay(o){
+  var redTxt = [];
+  if(o.usedRed) redTxt.push('亲和 −' + o.usedRed);
+  if(o.usedRedB) redTxt.push('广度 −' + o.usedRedB);
+  if(o.usedInflam) redTxt.push('炎症 +' + o.usedInflam);
+  el.chkEyebrow.textContent = '第 ' + st.round + ' 回合 · 筛选' + (redTxt.length ? '（门槛 ' + redTxt.join(' · ') + '）' : '');
+  if(o.pass){
+    el.chkTitle.textContent = '通过 · 克隆选择';
+    el.chkTitle.className = 'sheet-title ok';
+  }else if(o.saved === 'exempt'){
+    el.chkTitle.textContent = '豁免生效';
+    el.chkTitle.className = 'sheet-title';
+  }else{
+    el.chkTitle.textContent = '未达标 · 带伤过关';
+    el.chkTitle.className = 'sheet-title bad';
+  }
+  var rows = '';
+  rows += chkRow('亲和力', st.a, o.ta, st.a >= o.ta);
+  rows += chkRow('广度', st.b, o.tb, st.b >= o.tb);
+  el.chkRows.innerHTML = rows;
+
+  var note;
+  if(o.pass){
+    var nr = nextCheckpoint(st.round + 1);
+    var nta = TA[nr] + (st.inflam || 0);
+    note = '下一道筛选：第 ' + nr + ' 回合（亲和力 ≥ ' + nta + ' · 广度 ≥ ' + TB[nr] + '）' + (st.inflam ? '（含炎症 +' + st.inflam + '）' : '');
+  }else if(o.saved === 'exempt'){
+    note = '凋亡豁免生效：这一次不扣存活，也不留下炎症，直接过关。';
+  }else{
+    note = deficitText(o.ta, o.tb) + '。消耗 1 点存活（剩 ' + st.s + '），并留下炎症 +' + INFLAM + '：此后每道筛选亲和力门槛 +2（已累计 +' + st.inflam + '）。带伤过关。';
+  }
+  el.chkNote.textContent = note;
+  el.btnNext.textContent = '继续 → 第 ' + (st.round + 1) + ' 回合';
+
+  pendingContinue = function(){
+    el.ovCheck.classList.remove('show');
+    st.round += 1;
+    beginRound();
+  };
+  sfx(o.pass ? 'pass' : 'fail');
+  openOv(el.ovCheck);
+}
+function chkRow(label, cur, need, ok){
+  return '<div class="chk-row ' + (ok ? 'ok' : 'miss') + '">' +
+    '<span>' + label + '</span>' +
+    '<span><b>' + cur + '</b><i>/ ' + need + '</i><span class="mark">' + (ok ? '✓' : '✗') + '</span></span>' +
+    '</div>';
+}
+
+function endGame(kind, info){
+  st.phase = 'end';
+  rec.runs += 1;
+  if(kind === 'win') rec.wins += 1;
+  if(st.round > rec.best) rec.best = st.round;
+  saveRec();
+  renderTitle();
+
+  var statsHtml =
+    '<div class="end-stat"><div class="el">亲和力</div><div class="ev" style="color:var(--pink)">' + st.a + '</div></div>' +
+    '<div class="end-stat"><div class="el">广度</div><div class="ev" style="color:var(--amber)">' + st.b + '</div></div>' +
+    '<div class="end-stat"><div class="el">存活</div><div class="ev" style="color:var(--cyan)">' + st.s + '</div></div>' +
+    '<div class="end-stat"><div class="el">回合</div><div class="ev" style="color:var(--teal)">' + st.round + '<span style="font-size:11px">/12</span></div></div>';
+
+  if(kind === 'win'){
+    el.endEyebrow.textContent = '第 12 回合 · 最终筛选';
+    el.endTitle.textContent = '中和成功';
+    el.endTitle.className = 'sheet-title ok';
+    el.endNote.textContent = '你扛过了最终筛选，成为了一颗记忆 B 细胞。下次同一个病原再来，你会第一时间认出它。';
+  }else if(kind === 'lose'){
+    el.endEyebrow.textContent = '第 12 回合 · 最终筛选';
+    el.endTitle.textContent = '没能中和';
+    el.endTitle.className = 'sheet-title bad';
+    el.endNote.textContent = '最终筛选：' + deficitText(info.ta, info.tb) + '。就差一点——再养一轮吧。';
+  }else{
+    el.endEyebrow.textContent = '第 ' + st.round + ' 回合 · 筛选';
+    el.endTitle.textContent = '你凋亡了';
+    el.endTitle.className = 'sheet-title bad';
+    el.endNote.textContent = deficitText(info.ta, info.tb) + '，存活也耗尽了。这颗 B 细胞被淘汰了。';
+  }
+  el.endStats.innerHTML = statsHtml;
+  sfx(kind === 'win' ? 'win' : 'dead');
+  openOv(el.ovEnd);
+}
+
+/* ================= 试玩反馈（纯本地，不上传） ================= */
+function buildFeedback(){
+  var lines = [];
+  lines.push('《生发中心》' + VERSION + ' 试玩反馈');
+  lines.push('本机记录：玩了 ' + rec.runs + ' 局，通关 ' + rec.wins + ' 次，最高第 ' + rec.best + ' 回合');
+  lines.push('');
+  lines.push('1. 玩了多久、玩了几局：');
+  lines.push('');
+  lines.push('2. 最多打到第几回合、赢了几次：');
+  lines.push('');
+  lines.push('3. 看不懂的牌 / 词：');
+  lines.push('');
+  lines.push('4. 最强或最没用的牌、最难的回合：');
+  lines.push('');
+  lines.push('5. 还想再开一局吗，为什么：');
+  return lines.join('\n');
+}
+function copyFeedback(){
+  var text = el.fbText.value;
+  var done = function(){ el.fbStatus.textContent = '已复制 ✓ 去粘贴发回给作者吧'; };
+  var fail = function(){ el.fbStatus.textContent = '复制没成功：请长按文本框全选复制'; };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){
+        el.fbText.focus(); el.fbText.select();
+        try{ document.execCommand('copy') ? done() : fail(); }catch(e){ fail(); }
+      });
+      return;
+    }
+  }catch(e){}
+  el.fbText.focus(); el.fbText.select();
+  try{ document.execCommand('copy') ? done() : fail(); }catch(e){ fail(); }
+}
+
+/* ================= 屏幕切换 ================= */
+function showScreen(name){
+  el.scrTitle.classList.toggle('show', name === 'title');
+  el.scrGame.classList.toggle('show', name === 'game');
+}
+
+/* ================= 事件绑定 ================= */
+$('btn-start').addEventListener('click', function(){ ensureAC(); newRun(); });
+$('btn-guide-title').addEventListener('click', function(){ openOv(el.ovGuide); });
+$('btn-guide').addEventListener('click', function(){ openOv(el.ovGuide); });
+$('btn-guide-close').addEventListener('click', function(){ el.ovGuide.classList.remove('show'); });
+el.ovGuide.addEventListener('click', function(e){ if(e.target === el.ovGuide) el.ovGuide.classList.remove('show'); });
+$('btn-codex-title').addEventListener('click', function(){ renderCodex(); openOv(el.ovCodex); });
+$('btn-codex-close').addEventListener('click', function(){ el.ovCodex.classList.remove('show'); });
+el.ovCodex.addEventListener('click', function(e){ if(e.target === el.ovCodex) el.ovCodex.classList.remove('show'); });
+$('btn-feedback').addEventListener('click', function(){ el.fbStatus.textContent = ''; openOv(el.ovFeedback); });
+$('btn-fb-close').addEventListener('click', function(){ el.ovFeedback.classList.remove('show'); });
+el.ovFeedback.addEventListener('click', function(e){ if(e.target === el.ovFeedback) el.ovFeedback.classList.remove('show'); });
+$('btn-fb-gen').addEventListener('click', function(){
+  el.fbText.value = buildFeedback();
+  el.fbStatus.textContent = '已生成：可以在文本框里补充，再点复制';
+  try{ el.fbText.scrollIntoView({block:'nearest'}); }catch(e){}
+});
+$('btn-fb-copy').addEventListener('click', copyFeedback);
+el.btnNext.addEventListener('click', function(){ if(pendingContinue){ var f = pendingContinue; pendingContinue = null; f(); } });
+el.btnAgain.addEventListener('click', function(){ newRun(); });
+el.btnHome.addEventListener('click', function(){ closeAllOverlays(); showScreen('title'); renderTitle(); });
+$('btn-back').addEventListener('click', function(){ closeAllOverlays(); showScreen('title'); renderTitle(); });
+el.btnSound.addEventListener('click', function(){
+  rec.muted = !rec.muted; saveRec(); renderSoundBtn();
+  if(!rec.muted){ ensureAC(); sfx('pick'); }
+});
+$('btn-reset').addEventListener('click', function(){
+  var b = this;
+  rec = {best:0, wins:0, runs:0, muted: rec.muted}; saveRec(); renderTitle();
+  b.textContent = '已清空 ✓'; b.classList.add('done');
+  setTimeout(function(){ b.textContent = '清空本地记录'; b.classList.remove('done'); }, 1500);
+});
+
+/* ================= 初始化 ================= */
+$('ver-title').textContent = VERSION;
+$('ver-game').textContent = VERSION;
+$('guide-ver').textContent = VERSION;
+$('codex-count').textContent = CARDS.length;
+renderTitle();
+renderSoundBtn();
+showScreen('title');
+
+/* 调试 / 自动化测试接口（不影响游玩） */
+window.__gc = {
+  version: VERSION,
+  get state(){ return st; },
+  newRun: newRun,
+  endGame: endGame,
+  renderAll: renderAll,
+  cardDesc: cardDesc,
+  set: function(patch){ if(!st) return; Object.assign(st, patch); renderAll(); },
+  setEvents: function(on){ EVENTS_ON = !!on; },
+  TA: TA, TB: TB, CARDS: CARDS, EVENTS: EVENTS
+};
+})();
+</script>
+</body>
+</html>

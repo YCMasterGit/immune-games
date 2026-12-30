@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>免疫系统游戏合集 · 五款网页游戏在线玩</title>
+<meta name="description" content="免疫系统五款原创网页游戏合集：表位、炎症风暴、生发中心、器官前线、免疫指挥。单文件、零外链、手机电脑打开即玩，版本自动同步。">
+<meta name="theme-color" content="#06111a">
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#06111a; --bg2:#0a1b29; --ink:#ecf7ff; --muted:#95b5ca; --dim:#65869c;
+  --line:rgba(146,214,255,.14); --line2:rgba(146,214,255,.26);
+  --panel:rgba(10,26,40,.7); --panel2:rgba(13,33,51,.86);
+  --cyan:#5fe1ff; --green:#7ff0b8; --gold:#ffd166;
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+  --radius:24px; --maxw:1180px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;color:inherit;}
+::selection{background:rgba(95,225,255,.28);}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px;}
+.skip{position:absolute;left:-999px;top:8px;z-index:99;padding:8px 14px;border-radius:10px;background:var(--cyan);color:#04121c;font-weight:700;}
+.skip:focus{left:12px;}
+
+/* ---------- backdrop ---------- */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
+  radial-gradient(120% 90% at 50% -10%,#0e2a3d 0%,#071622 46%,#050e16 100%);}
+.bg::before{content:"";position:absolute;inset:0;opacity:.5;background-image:
+  radial-gradient(rgba(146,214,255,.14) 1px,transparent 1.3px);background-size:26px 26px;
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 62%);-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent 62%);}
+.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;pointer-events:none;}
+.orb-a{width:420px;height:420px;left:-130px;top:-120px;background:radial-gradient(circle,#1a7fb8,transparent 65%);opacity:.42;}
+.orb-b{width:460px;height:460px;right:-160px;top:120px;background:radial-gradient(circle,#7a3a9e,transparent 65%);opacity:.28;}
+.orb-c{width:520px;height:520px;left:32%;bottom:-280px;background:radial-gradient(circle,#147a68,transparent 65%);opacity:.26;}
+.cell-dot{position:absolute;border-radius:50%;border:1px solid rgba(146,214,255,.12);pointer-events:none;}
+.cell-dot::after{content:"";position:absolute;inset:18%;border-radius:50%;border:1px dashed rgba(146,214,255,.12);}
+.cell-dot.c1{width:120px;height:120px;right:8%;top:26%;animation:drift 18s ease-in-out infinite alternate;}
+.cell-dot.c2{width:64px;height:64px;left:4%;top:58%;animation:drift 22s ease-in-out infinite alternate-reverse;}
+.cell-dot.c3{width:38px;height:38px;right:18%;top:62%;animation:drift 15s ease-in-out infinite alternate;}
+@keyframes drift{from{transform:translate3d(0,0,0) rotate(0deg);}to{transform:translate3d(18px,-22px,0) rotate(24deg);}}
+
+/* ---------- top bar ---------- */
+.topbar{max-width:var(--maxw);margin:0 auto;padding:22px 24px 8px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.brand{display:flex;align-items:center;gap:11px;min-width:0;}
+.brand-logo{width:40px;height:40px;flex:none;border-radius:13px;background:linear-gradient(145deg,rgba(95,225,255,.18),rgba(127,240,184,.1));border:1px solid var(--line2);display:grid;place-items:center;box-shadow:0 6px 22px rgba(95,225,255,.12);}
+.brand-logo svg{width:26px;height:26px;display:block;}
+.brand-text{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;}
+.brand-text strong{font-size:15px;letter-spacing:.02em;white-space:nowrap;}
+.brand-ver{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--cyan);padding:2px 7px;border:1px solid rgba(95,225,255,.32);border-radius:999px;background:rgba(95,225,255,.08);}
+.top-right{display:flex;align-items:center;gap:10px;flex:none;}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#b9dfd2;padding:6px 11px;border-radius:999px;border:1px solid rgba(127,240,184,.25);background:rgba(127,240,184,.07);white-space:nowrap;}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(127,240,184,.55);animation:ping 2.2s infinite;}
+@keyframes ping{70%{box-shadow:0 0 0 7px rgba(127,240,184,0);}100%{box-shadow:0 0 0 0 rgba(127,240,184,0);}}
+.icon-btn{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:rgba(12,32,49,.65);display:grid;place-items:center;cursor:pointer;transition:border-color .2s,background .2s,transform .15s;}
+.icon-btn:hover{border-color:var(--line2);background:rgba(18,45,68,.85);}
+.icon-btn:active{transform:scale(.94);}
+.icon-btn svg{width:16px;height:16px;display:block;}
+.icon-btn.spin svg{animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---------- layout ---------- */
+main{max-width:var(--maxw);margin:0 auto;padding:0 24px 40px;}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,.82fr);gap:36px;align-items:center;padding:44px 0 34px;}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--cyan);text-transform:uppercase;padding:7px 12px;border-radius:999px;border:1px solid rgba(95,225,255,.24);background:rgba(95,225,255,.06);}
+.eyebrow .dot{width:3px;height:3px;border-radius:50%;background:var(--dim);}
+.eyebrow .cn{font-family:var(--font);letter-spacing:.08em;color:#bfe0f2;}
+.hero h1{margin:22px 0 18px;font-size:clamp(38px,5.4vw,68px);line-height:1.06;letter-spacing:-.035em;font-weight:800;text-wrap:balance;}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,#8ce9ff 0%,#7ff0b8 46%,#ffd166 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.lead{margin:0;max-width:590px;font-size:15.5px;line-height:1.86;color:#b4d0e2;text-wrap:pretty;}
+.lead b{color:#ecf7ff;font-weight:600;}
+.hero-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:26px;}
+.cta{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 19px;border-radius:14px;background:linear-gradient(180deg,#6fe7ff,#2aa8dd);color:#04131f;font-size:14px;font-weight:800;letter-spacing:.02em;box-shadow:0 10px 28px rgba(42,168,221,.28),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .15s,box-shadow .2s;}
+.cta:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(42,168,221,.38),inset 0 1px 0 rgba(255,255,255,.45);}
+.hero-meta{font-size:12px;color:var(--dim);letter-spacing:.02em;}
+
+/* live board */
+.board{position:relative;background:linear-gradient(160deg,rgba(15,39,58,.88),rgba(8,22,35,.86));border:1px solid var(--line2);border-radius:22px;padding:18px 18px 14px;box-shadow:0 24px 60px rgba(0,0,0,.36);overflow:hidden;}
+.board::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(95,225,255,.08),transparent 28%);pointer-events:none;}
+.board::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(95,225,255,.75),transparent);opacity:.6;}
+.board-head{display:flex;align-items:center;gap:8px;font-size:12px;color:#cfe8f7;font-weight:600;letter-spacing:.03em;}
+.board-head .spark{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px rgba(127,240,184,.85);flex:none;}
+.board-head time{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--dim);font-weight:400;}
+.board-list{list-style:none;margin:12px 0 10px;padding:0;display:grid;gap:2px;}
+.board-row a{display:grid;grid-template-columns:22px 1fr auto auto;align-items:center;gap:9px;padding:9px 8px;border-radius:11px;transition:background .18s;}
+.board-row a:hover{background:rgba(146,214,255,.07);}
+.board-row .no{font-family:var(--mono);font-size:10px;color:var(--dim);}
+.board-row .nm{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px;min-width:0;}
+.board-row .nm i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);flex:none;}
+.board-row .ver{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.02em;white-space:nowrap;}
+.board-row .arrow{font-size:12px;color:var(--dim);}
+.board-foot{border-top:1px dashed var(--line);padding-top:10px;font-size:11px;line-height:1.65;color:var(--dim);}
+
+/* ---------- ticker ---------- */
+.ticker{margin:2px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;background:rgba(6,18,28,.5);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
+.ticker-track{display:flex;width:max-content;animation:marquee 34s linear infinite;padding:11px 0;}
+.ticker-track span{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:#7fa6be;padding:0 18px;white-space:nowrap;display:inline-flex;align-items:center;gap:18px;}
+.ticker-track span::after{content:"✦";color:rgba(95,225,255,.55);font-size:9px;}
+@keyframes marquee{to{transform:translateX(-50%);}}
+
+/* ---------- section head ---------- */
+.games-section{padding-top:46px;}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:20px;}
+.sec-kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:var(--cyan);}
+.sec-head h2{margin:8px 0 0;font-size:clamp(24px,3vw,34px);letter-spacing:-.02em;font-weight:800;}
+.sec-note{margin:0;max-width:390px;font-size:12.5px;line-height:1.7;color:var(--muted);text-align:right;}
+
+/* ---------- cards ---------- */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;}
+.game-card{position:relative;border-radius:var(--radius);border:1px solid var(--line);background:linear-gradient(165deg,rgba(15,37,55,.86),rgba(8,21,33,.9));overflow:hidden;display:flex;flex-direction:column;min-width:0;transition:transform .28s cubic-bezier(.2,.7,.2,1),border-color .25s,box-shadow .3s;}
+.game-card.span-5{grid-column:span 5;}
+.game-card.span-7{grid-column:span 7;}
+.game-card.span-12{grid-column:span 12;}
+.game-card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2),transparent 88%);opacity:.85;z-index:4;}
+.game-card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--accent) 46%,transparent);box-shadow:0 22px 54px rgba(0,0,0,.44),0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent),0 0 46px -18px var(--accent);}
+.card-art{position:relative;display:block;height:186px;background:#07151f;overflow:hidden;isolation:isolate;}
+.card-art svg{display:block;width:100%;height:100%;transition:transform .6s cubic-bezier(.2,.7,.2,1);}
+.game-card:hover .card-art svg{transform:scale(1.035);}
+.card-art::after{content:"";position:absolute;inset:auto 0 0 0;height:64px;background:linear-gradient(180deg,transparent,rgba(7,20,31,.82));pointer-events:none;z-index:1;}
+.art-no,.art-ver,.art-genre{position:absolute;z-index:2;font-family:var(--mono);}
+.art-no{left:14px;top:13px;font-size:10px;letter-spacing:.12em;color:rgba(236,247,255,.78);padding:4px 8px;border-radius:999px;background:rgba(4,15,24,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);}
+.art-ver{right:14px;top:13px;font-size:11px;font-weight:700;letter-spacing:.04em;color:#06131d;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 72%,#000));padding:4px 10px;border-radius:999px;box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 35%,transparent);}
+.art-genre{left:16px;bottom:13px;font-family:var(--font);font-size:11px;letter-spacing:.08em;color:rgba(236,247,255,.84);padding:4px 10px;border-radius:999px;background:rgba(5,16,26,.55);border:1px solid rgba(255,255,255,.13);backdrop-filter:blur(6px);}
+.card-body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;flex:1;min-width:0;}
+.title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.title-row h3{margin:0;font-size:27px;line-height:1.14;letter-spacing:-.015em;font-weight:800;}
+.title-row .sub{margin-top:5px;font-size:12px;color:var(--muted);letter-spacing:.04em;}
+.title-row .date{flex:none;font-family:var(--mono);font-size:10px;color:var(--dim);padding-top:4px;white-space:nowrap;}
+.card-desc{margin:0;font-size:13.6px;line-height:1.78;color:#b6d2e4;flex:1;}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:7px;}
+.chips li{font-size:11.5px;line-height:1.4;color:#d9edf9;padding:5px 9px;border-radius:8px;border:1px solid color-mix(in srgb,var(--accent) 26%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent);display:inline-flex;align-items:center;gap:6px;}
+.chips li::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--accent);flex:none;}
+.notes{border:1px solid var(--line);border-radius:12px;background:rgba(4,14,23,.42);overflow:hidden;}
+.notes summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 11px;font-size:11.5px;color:var(--muted);user-select:none;}
+.notes summary::-webkit-details-marker{display:none;}
+.notes summary b{font-family:var(--mono);font-size:10.5px;font-weight:500;color:var(--accent);}
+.notes summary i{margin-left:auto;font-style:normal;font-size:14px;line-height:1;color:var(--dim);transition:transform .2s;}
+.notes[open] summary i{transform:rotate(45deg);}
+.notes p{margin:0;padding:0 11px 10px;font-size:11.5px;line-height:1.75;color:#a9c8dc;border-top:1px dashed var(--line);padding-top:9px;}
+.card-foot{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:2px;}
+.play-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 18px;border-radius:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 96%,#fff 4%),color-mix(in srgb,var(--accent) 76%,#000));color:#05131d;font-size:13.5px;font-weight:800;letter-spacing:.02em;box-shadow:0 8px 22px -8px color-mix(in srgb,var(--accent) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,filter .2s;}
+.play-btn:hover{transform:translateY(-1px);filter:brightness(1.06);}
+.play-btn svg{width:14px;height:14px;}
+.copy-btn{min-height:44px;padding:0 13px;border-radius:12px;border:1px solid var(--line2);background:rgba(11,31,48,.62);color:#c3dfef;font-size:12px;font-weight:600;cursor:pointer;transition:border-color .2s,background .2s,transform .15s;}
+.copy-btn:hover{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:rgba(17,43,65,.85);}
+.copy-btn:active{transform:scale(.97);}
+.copy-btn.copied{border-color:rgba(127,240,184,.55);color:var(--green);}
+
+/* full-width card */
+.game-card.span-12{display:grid;grid-template-columns:minmax(300px,.92fr) minmax(0,1.08fr);}
+.game-card.span-12 .card-art{height:100%;min-height:296px;}
+.game-card.span-12 .card-art::after{inset:0 0 0 auto;width:120px;height:auto;background:linear-gradient(90deg,transparent,rgba(8,22,35,.9));}
+.game-card.span-12 .card-body{padding:26px 28px 24px;gap:13px;}
+.game-card.span-12 .title-row h3{font-size:32px;}
+.game-card.span-12 .card-desc{font-size:14.2px;}
+
+/* ---------- about ---------- */
+.about{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:34px;}
+.about-card{border:1px solid var(--line);border-radius:20px;background:rgba(9,24,37,.58);padding:24px 24px 22px;}
+.about-card h2{margin:0 0 10px;font-size:18px;letter-spacing:-.01em;}
+.about-card p{margin:0 0 14px;font-size:13px;line-height:1.8;color:var(--muted);}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:9px;}
+.checks li{display:flex;gap:9px;align-items:flex-start;font-size:12.8px;line-height:1.65;color:#c5dfee;}
+.checks li::before{content:"✓";flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;color:#052016;background:linear-gradient(180deg,#8ff2c4,#54cfa0);}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:11px;counter-reset:step;}
+.steps li{position:relative;padding-left:32px;font-size:12.8px;line-height:1.7;color:#c5dfee;counter-increment:step;}
+.steps li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);font-size:9.5px;color:var(--cyan);border:1px solid rgba(95,225,255,.3);background:rgba(95,225,255,.08);}
+.steps code{font-family:var(--mono);font-size:11px;color:#d7f0ff;background:rgba(146,214,255,.09);padding:1px 5px;border-radius:5px;}
+
+/* ---------- footer ---------- */
+footer{max-width:var(--maxw);margin:0 auto;padding:6px 24px 34px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);}
+footer .foot-right{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:80;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:999px;border:1px solid rgba(146,214,255,.28);background:rgba(7,21,34,.94);color:#dff3ff;font-size:12.5px;line-height:1.4;box-shadow:0 16px 40px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;text-align:center;}
+.toast.show{opacity:1;transform:translate(-50%,0);}
+noscript p{margin:12px 0;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(12,32,49,.8);font-size:13px;}
+noscript a{color:var(--cyan);margin-right:12px;}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .hero{grid-template-columns:1fr;gap:24px;padding-top:30px;}
+  .board{max-width:560px;}
+  .game-card.span-5,.game-card.span-7{grid-column:span 6;}
+  .game-card.span-12{grid-column:span 12;}
+  .game-card.span-12{grid-template-columns:1fr;}
+  .game-card.span-12 .card-art{height:196px;min-height:0;}
+  .game-card.span-12 .card-art::after{inset:auto 0 0 0;width:auto;height:64px;background:linear-gradient(180deg,transparent,rgba(7,20,31,.82));}
+  .sec-note{text-align:left;}
+}
+@media (max-width:760px){
+  .topbar{padding:16px 16px 6px;}
+  main{padding:0 16px 30px;}
+  .game-card.span-5,.game-card.span-7,.game-card.span-12{grid-column:span 12;}
+  .about{grid-template-columns:1fr;}
+  footer{padding:6px 16px 28px;}
+  .hero h1{margin:18px 0 14px;}
+  .lead{font-size:14.5px;}
+  .brand-text strong{font-size:14px;}
+  .live{padding:5px 9px;font-size:11px;}
+  .card-art{height:176px;}
+  .title-row h3{font-size:25px;}
+  .game-card.span-12 .title-row h3{font-size:28px;}
+  .game-card.span-12 .card-body{padding:18px 20px 20px;}
+}
+@media (max-width:400px){
+  .icon-btn{display:none;}
+  .brand-text strong{font-size:13.5px;}
+  .card-body{padding:16px 16px 18px;}
+  .play-btn{flex:1;min-width:138px;}
+  .copy-btn{flex:none;}
+  .board{padding:14px 13px 12px;}
+  .board-row a{grid-template-columns:20px 1fr auto;gap:7px;}
+  .board-row .arrow{display:none;}
+  .hero-actions{gap:11px;}
+  .hero-meta{font-size:11px;}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+  html{scroll-behavior:auto;}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#games">跳到五款游戏</a>
+<div class="bg" aria-hidden="true">
+  <div class="orb orb-a"></div><div class="orb orb-b"></div><div class="orb orb-c"></div>
+  <div class="cell-dot c1"></div><div class="cell-dot c2"></div><div class="cell-dot c3"></div>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="免疫系统游戏合集 首页">
+    <span class="brand-logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="12.5" stroke="#5fe1ff" stroke-opacity=".38"/>
+        <circle cx="16" cy="16" r="7.5" stroke="#7ff0b8" stroke-opacity=".65"/>
+        <path d="M16 20.5V15M16 15L11.8 10.8M16 15L20.2 10.8" stroke="#ecf7ff" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="11.8" cy="10.8" r="2" fill="#7ff0b8"/><circle cx="20.2" cy="10.8" r="2" fill="#5fe1ff"/>
+        <circle cx="16" cy="20.5" r="2" fill="#ffd166"/>
+      </svg>
+    </span>
+    <span class="brand-text">
+      <strong>免疫系统游戏合集</strong>
+      <span class="brand-ver" id="brandVer">v1.0-v1</span>
+    </span>
+  </a>
+  <div class="top-right">
+    <span class="live" id="livePill"><i></i><span id="liveText">5 / 5 在线</span></span>
+    <button class="icon-btn" id="refreshBtn" type="button" title="检查版本更新" aria-label="检查版本更新">
+      <svg viewBox="0 0 20 20" fill="none" stroke="#bfe4f7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16.2 10a6.2 6.2 0 1 1-1.8-4.4"/><path d="M16.4 3.8v3.4H13"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-copy">
+      <div class="eyebrow"><span>IMMUNE SYSTEM ARCADE</span><span class="dot"></span><span class="cn">五款单文件网页游戏</span></div>
+      <h1 id="heroTitle">把免疫应答，<br><em>做成能玩的五分钟。</em></h1>
+      <p class="lead">从<b>拼对一个表位</b>开始，压下炎症风暴、筛出高亲和 B 细胞、在六边形棋盘上守住器官，再调度整支免疫军团。五款游戏都打开网页就能玩，<b>手机和电脑都适配</b>，进度存在你自己的设备里。</p>
+      <div class="hero-actions">
+        <a class="cta" href="#games">挑一款开玩 <span aria-hidden="true">↓</span></a>
+        <span class="hero-meta">单文件 · 零外链 · 离线可玩 · 存档在本机</span>
+      </div>
+    </div>
+    <aside class="board" aria-label="当前在线版本看板">
+      <div class="board-head"><span class="spark"></span><span>当前在线版本</span><time id="boardTime">--:--</time></div>
+      <ul class="board-list" id="boardList"></ul>
+      <div class="board-foot">五个直链固定不变；任意一款游戏更新后，本页版本号与入口会自动同步到最新版。</div>
+    </aside>
+  </section>
+</main>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" id="tickerTrack">
+    <span>表位拼图 · 锁钥互补</span><span>炎症风暴 · 四段炎症条</span><span>生发中心 · 四道亲和筛选</span><span>器官前线 · 六边形 3 AP 战棋</span><span>免疫指挥 · 侦察登记解锁</span><span>五款单文件 · 零外链</span><span>版本自动同步 · 直链永久固定</span>
+  </div>
+</div>
+
+<main>
+  <section class="games-section" id="games" aria-labelledby="gamesTitle">
+    <div class="sec-head">
+      <div>
+        <div class="sec-kicker">PLAY THE IMMUNE SYSTEM · 05 GAMES</div>
+        <h2 id="gamesTitle">五款游戏，全部在线</h2>
+      </div>
+      <p class="sec-note" id="syncNote">版本号直接取自每款游戏本体；更新后本页会自动刷新。</p>
+    </div>
+    <div class="grid" id="gameGrid"></div>
+    <noscript>
+      <p>当前浏览器未启用脚本，可直接打开五款游戏：
+        <a href="./epitope/">表位</a><a href="./inflammation/">炎症风暴</a><a href="./germinal-center/">生发中心</a><a href="./organ-frontline/">器官前线</a><a href="./immune-command/">免疫指挥</a>
+      </p>
+    </noscript>
+  </section>
+
+  <section class="about" aria-label="合集说明">
+    <div class="about-card">
+      <h2>和过往游戏一样的要求，一个不少</h2>
+      <p>五款游戏沿用同一套交付底线：网页直开、单文件、零外部请求，断网也能继续玩；手机 360–430 宽竖屏适配，主界面角落显示完整版本号（如 v0.2-v3）。</p>
+      <ul class="checks">
+        <li><span>每个直链固定不变，新版直接覆盖旧版，旧链接持续可用。</span></li>
+        <li><span>游戏本体 <code>index.html</code> 与 <code>version.json</code> 一一对应，页面上的版本号不靠手填。</span></li>
+        <li><span>存档写在浏览器本机 <code>localStorage</code>，合集页不收集任何数据。</span></li>
+        <li><span>每次发布由 GitHub Actions 校验五款游戏齐全后才上线。</span></li>
+      </ul>
+    </div>
+    <div class="about-card">
+      <h2>自动全更新怎么运作</h2>
+      <ol class="steps">
+        <li>本地只改五款游戏目录里的 <code>index.html</code>（以及 <code>version.json</code>）。</li>
+        <li>项目根目录的 <code>发布五款游戏.ps1</code> 扫描五款游戏，自动读取版本号、同步清单和本页。</li>
+        <li>改动提交并推到 GitHub 仓库 <code id="repoName">immune-games</code>，工作流校验通过后自动部署到 GitHub Pages。</li>
+        <li>后台监视脚本（<code>启动自动更新.cmd</code>）会盯住五个目录，改动落盘后自动完成上面全部步骤；本页每 30 秒也会重新读取最新版本清单。</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span id="footLeft">免疫系统游戏合集 · 五款原创网页游戏</span>
+  <span class="foot-right" id="buildInfo">v1.0-v1</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const MANIFEST = {"name":"免疫系统游戏合集","version":"v1.0-v1","updated":"2026-12-30","generatedAt":"2026-12-30T23:30:49+08:00","baseUrl":"https://ycmastergit.github.io/immune-games/","repo":"YCMasterGit/immune-games","branch":"main","games":[{"id":"epitope","order":1,"span":5,"name":"表位","subtitle":"免疫识别拼图塔防","genre":"卡牌 · 拼图 · 塔防","accent":"#f0a14a","accent2":"#62d2a2","desc":"把抗体受体的三个表位槽拼对，再部署抗体守住心、肺、肝三条通道。细菌会变异、病毒会寄生，12 关一路打到三阶段 Boss。","highlights":["12 关战役 + 三阶段 Boss","表位拼图 / 完美 8 伤","突变 · 记忆卡 · 牌库解锁"],"version":"v0.4-v1","updated":"2026-12-30","notes":"平衡重调：器官每回合回血 1→2，每关病原血量成长 0.015→0.006，癌细胞血量倍率 1.5→1.3；第 12 关三阶段 Boss 改到第 8 波登场，Boss 血量 55/70/85→40/50/62、咬伤 5/5/6→4/4/5，给后期拉锯战留出容错","path":"epitope/","url":"https://ycmastergit.github.io/immune-games/epitope/","bytes":135689,"sha256":"21e55199e91b4fa7dfc7afc68e5bf5364e3c622eee8999dcc1d1395f01ededdc"},{"id":"inflammation","order":2,"span":7,"name":"炎症风暴","subtitle":"双轴资源策略","genre":"资源取舍 · 策略","accent":"#ff6b5e","accent2":"#ffb35c","desc":"在「免疫攻击」与「炎症损伤」两条轴上做取舍：15 波里调度 7 种免疫细胞、Treg 与抗炎针，别让失控的炎症风暴先压垮器官。","highlights":["15 波 + 3 场 Boss","7 种免疫细胞 + Treg","四段炎症条 · 无尽模式"],"version":"v0.2-v1","updated":"2026-12-30","notes":"炎症轴全程带电：Treg 炎值 −8 → −6（[树突+T+Treg]×4 不再零净增，每回合还会 +3），必须用「休息」把炎症稳在 40–69 加速带里；第 9–15 波加压（W10 Boss ×2.75、W15 Boss ×3.5 并加到 6 只小怪）；炎症预测行改显示「下回合数值 · 所在带」；玩法说明新增控温进阶提示","path":"inflammation/","url":"https://ycmastergit.github.io/immune-games/inflammation/","bytes":76952,"sha256":"468a86d3acf915c54a761bbf47870a94fea0544d1bee810e12711dbb5895762c"},{"id":"germinal-center","order":3,"span":7,"name":"生发中心","subtitle":"3 分钟免疫肉鸽","genre":"肉鸽 · 牌组构筑","accent":"#d68bff","accent2":"#ff7bc5","desc":"三分钟一局的免疫肉鸽：12 回合里从 60 张突变中选牌，把亲和力与广度推过四道筛选；第 4 / 7 / 10 回合触发突发事件二选一，带伤过关还会留下持续加码的「炎症」。","highlights":["12 回合 · 60 张突变","四道筛选 + 突发事件","炎症机制 · 凋亡豁免"],"version":"v0.3-v1","updated":"2026-12-30","notes":"新增「突发事件」系统：10 个免疫主题二选一事件，每局洗牌，第 4 / 7 / 10 回合开始时弹出（同一局不重复），选完立刻生效再发手牌；门槛按新规则重校为 亲和 5 / 15 / 29 / 48、广度 2 / 3 / 5 / 9（2 万局复跑：贪心通关约 55%、乱选 2.6%，各关通过率约 91% / 78% / 65% / 55%）；玩法指南新增突发事件说明与词条","path":"germinal-center/","url":"https://ycmastergit.github.io/immune-games/germinal-center/","bytes":58506,"sha256":"f09b31a411d4ca0e7194276e3ee7ee1c39a393d7271c207ab3ea813b152cfa8a"},{"id":"organ-frontline","order":4,"span":5,"name":"器官前线","subtitle":"六边形回合战棋","genre":"回合战棋 · 策略","accent":"#50e3b3","accent2":"#ffd166","desc":"9×12 六边形棋盘上的回合制战棋：每回合 3 AP，指挥 6 种免疫细胞移动、标记、清创、清寄生，对抗细菌、病毒与不断长大的癌细胞。","highlights":["六边形战棋 · 3 AP","6 种免疫细胞 · 标记集火","3 类病原 + 敌方预告"],"version":"v0.2-v1","updated":"2026-12-30","notes":"第 2 版：6 种免疫细胞（新增自然杀伤、树突、B 细胞、T 细胞，共 6 张召唤卡）、3 种病原（细菌 / 病毒寄生器官 / 癌细胞每回合 +2 HP）、标记—集火系统（树突「呈递」标记 3 回合，B / T 细胞只打被标记的病原，每 5 回合 1 只变异为必须标记才能打的高抗原型）、T 细胞清创 1 AP 与「清寄生」、NK 每回合免费走 2 格、敌方预告覆盖寄生 / 变异 / 癌细胞成长","path":"organ-frontline/","url":"https://ycmastergit.github.io/immune-games/organ-frontline/","bytes":100935,"sha256":"60f77a973636dcd131564f4aec86ad77e309122e49dc7023e953e12a081c76b9"},{"id":"immune-command","order":5,"span":12,"name":"免疫指挥","subtitle":"高还原度战略版","genre":"塔防 · 即时策略","accent":"#5fe1ff","accent2":"#8fb7ff","desc":"病原体正从四条血管口涌入：拖拽部署吞噬、杀伤、侦察等 5 种细胞，用侦察登记抗原解锁抗体与细胞毒细胞，守住五脏防线。","highlights":["5 种细胞 · 侦察登记解锁链","3 类病原 + 主线 / 演练关","拖拽布防 · 自动攻击 · 暂停倍速"],"version":"v0.2-v1","updated":"2026-12-30","notes":"5 种免疫细胞（吞噬 / 杀伤 / 侦察 / 抗体 / 细胞毒）+ 侦察采样 2 份同型抗原 → 登记解锁链；3 类病原（病毒冲器官寄生、肺炎链球菌到边角定殖分裂、癌变细胞增殖掉血）；新增演练关「三重来袭」（6 波，病毒 + 细菌 + 癌变细胞）；第 1 关「流感来袭」改到新病原模型并保留 4 波主病原；存档 v2（抗原登记档案 6 项 + 演练记录 + 旧 v1 存档自动迁移）；能量节奏调整（开局 16 / 每 2.5 秒 +1 / 清波 +4）；单文件离线、零外链、360–430 竖屏适配","path":"immune-command/","url":"https://ycmastergit.github.io/immune-games/immune-command/","bytes":144429,"sha256":"f8232ac97eff8050e2cd4f3eb21c4b1bf610e1f2b8f168a00effef670d3907aa"}]};
+
+/* ---------- inline SVG artwork (single-file, zero external assets) ---------- */
+const ART = {
+  epitope: () => `
+  <svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="epBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#152b22"/><stop offset="1" stop-color="#08120e"/></linearGradient>
+      <radialGradient id="epGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f0a14a" stop-opacity=".5"/><stop offset="1" stop-color="#f0a14a" stop-opacity="0"/></radialGradient>
+      <pattern id="epDots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#f5ecd9" opacity=".1"/></pattern>
+    </defs>
+    <rect width="640" height="280" fill="url(#epBg)"/>
+    <rect width="640" height="280" fill="url(#epDots)"/>
+    <circle cx="152" cy="138" r="128" fill="url(#epGlow)" opacity=".55"/>
+    <g fill="none" stroke="#f5ecd9" stroke-width="13" stroke-linecap="round">
+      <path d="M160 238V158"/><path d="M160 158L104 98"/><path d="M160 158L216 98"/>
+    </g>
+    <rect x="82" y="66" width="44" height="44" rx="12" fill="#f0a14a"/>
+    <rect x="138" y="48" width="44" height="44" rx="12" fill="#62d2a2"/>
+    <rect x="194" y="66" width="44" height="44" rx="12" fill="#101f18" stroke="#f0a14a" stroke-width="2.6" stroke-dasharray="6 6"/>
+    <path d="M102 88l7 7 13-15" stroke="#1a241f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M158 70l7 7 13-15" stroke="#0f1c16" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="216" y="95" font-family="ui-monospace,Consolas,monospace" font-size="18" fill="#f0a14a" text-anchor="middle">?</text>
+    <g stroke="#f5ecd9" stroke-opacity=".16" stroke-width="1.5" stroke-dasharray="4 8">
+      <path d="M314 84H616"/><path d="M314 142H616"/><path d="M314 200H616"/>
+    </g>
+    <g stroke="#f5ecd9" stroke-opacity=".34" stroke-width="1.5"><path d="M314 72V96"/><path d="M314 130V154"/><path d="M314 188V212"/></g>
+    <circle cx="566" cy="84" r="17" fill="none" stroke="#f0a14a" stroke-width="3"/><circle cx="566" cy="84" r="6" fill="#f0a14a"/>
+    <circle cx="500" cy="142" r="17" fill="none" stroke="#f5ecd9" stroke-opacity=".42" stroke-width="3"/><circle cx="500" cy="142" r="6" fill="#f5ecd9" fill-opacity=".45"/>
+    <circle cx="588" cy="200" r="17" fill="none" stroke="#ff8d6b" stroke-width="3"/><circle cx="588" cy="200" r="6" fill="#ff8d6b"/>
+    <g transform="translate(420,84)"><circle r="19" fill="#62d2a2" fill-opacity=".16" stroke="#62d2a2" stroke-opacity=".72"/><path d="M0 8V-2M0-2L-8-10M0-2L8-10" stroke="#d9fff0" stroke-width="3" stroke-linecap="round" fill="none"/></g>
+    <g transform="translate(410,200)"><circle r="19" fill="#f0a14a" fill-opacity=".16" stroke="#f0a14a" stroke-opacity=".72"/><path d="M0 8V-2M0-2L-8-10M0-2L8-10" stroke="#ffe4c0" stroke-width="3" stroke-linecap="round" fill="none"/></g>
+    <g transform="translate(358,142)"><rect x="-18" y="-16" width="36" height="32" rx="9" fill="#f0a14a" fill-opacity=".14" stroke="#f0a14a" stroke-opacity=".58"/><path d="M-7 0H7M0-7V7" stroke="#f0a14a" stroke-width="2.4" stroke-linecap="round"/></g>
+    <text x="444" y="252" font-family="ui-monospace,Consolas,monospace" font-size="9.5" fill="#f5ecd9" opacity=".42" letter-spacing="2">PERFECT 8 DMG · CROSS 4 DMG</text>
+  </svg>`,
+
+  inflammation: () => `
+  <svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="inBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#341017"/><stop offset=".55" stop-color="#1d0a0d"/><stop offset="1" stop-color="#100609"/></linearGradient>
+      <radialGradient id="inGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff6b5e" stop-opacity=".45"/><stop offset="1" stop-color="#ff6b5e" stop-opacity="0"/></radialGradient>
+      <linearGradient id="inArc" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffd166"/><stop offset=".5" stop-color="#ff8b55"/><stop offset="1" stop-color="#ff5e5e"/></linearGradient>
+      <pattern id="inDots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#ffe9d6" opacity=".09"/></pattern>
+    </defs>
+    <rect width="640" height="280" fill="url(#inBg)"/>
+    <rect width="640" height="280" fill="url(#inDots)"/>
+    <circle cx="180" cy="142" r="140" fill="url(#inGlow)" opacity=".6"/>
+    <g transform="translate(176,144)">
+      <circle r="74" fill="none" stroke="#ffb35c" stroke-opacity=".16" stroke-width="1.5" stroke-dasharray="3 9"/>
+      <circle r="46" fill="none" stroke="#ff8b55" stroke-opacity=".24" stroke-width="1.5"/>
+      <path d="M-66 6A66 66 0 0 1 6-66" fill="none" stroke="#ffd166" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+      <path d="M58-32A66 66 0 0 1 54 34" fill="none" stroke="#ff6b5e" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+      <path d="M-6 66A66 66 0 0 1-56 36" fill="none" stroke="#ffb35c" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+      <circle r="24" fill="#ff6b5e" fill-opacity=".2" stroke="#ff8b55" stroke-width="2"/>
+      <circle r="9" fill="#ffd166"/>
+      <circle cx="-48" cy="-2" r="9" fill="#ff5e5e" fill-opacity=".85"/><circle cx="34" cy="-44" r="7" fill="#ffb35c"/><circle cx="36" cy="48" r="7" fill="#ff8b55"/><circle cx="-24" cy="58" r="6" fill="#ffd166"/>
+    </g>
+    <g transform="translate(62,40)">
+      <circle cx="0" cy="0" r="10" fill="#7ff0b8" fill-opacity=".16" stroke="#7ff0b8" stroke-opacity=".75"/><circle cx="0" cy="0" r="3" fill="#7ff0b8"/>
+      <circle cx="26" cy="16" r="6" fill="#5fe1ff" fill-opacity=".2" stroke="#5fe1ff" stroke-opacity=".65"/>
+      <circle cx="-10" cy="30" r="5" fill="#7ff0b8" fill-opacity=".22" stroke="#7ff0b8" stroke-opacity=".55"/>
+    </g>
+    <g transform="translate(468,138)">
+      <circle r="102" fill="#ff6b5e" fill-opacity=".05" stroke="#ffb35c" stroke-opacity=".14"/>
+      <path d="M-61 61A84 84 0 1 1 59 61" fill="none" stroke="#ffe9d6" stroke-opacity=".14" stroke-width="12" stroke-linecap="round"/>
+      <path d="M-59.4 59.4A84 84 0 0 1-77.6-32.1" fill="none" stroke="#ffd166" stroke-width="12" stroke-linecap="round"/>
+      <path d="M-74.6-39.4A84 84 0 0 1-1-84" fill="none" stroke="#ffb35c" stroke-width="12" stroke-linecap="round"/>
+      <path d="M7-83.7A84 84 0 0 1 77.6-32.1" fill="none" stroke="#ff8b55" stroke-width="12" stroke-linecap="round"/>
+      <path d="M79.6-25.4A84 84 0 0 1 59.4 59.4" fill="none" stroke="#ff5e5e" stroke-width="12" stroke-linecap="round" opacity=".8"/>
+      <g transform="rotate(167.4)"><path d="M0 0V-69" stroke="#fff3df" stroke-width="3" stroke-linecap="round"/><circle cy="-69" r="7" fill="#fff3df"/></g>
+      <circle r="33" fill="#1b0a0d" stroke="#ff8b55" stroke-opacity=".45" stroke-width="1.5"/>
+      <text y="-2" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="22" font-weight="700" fill="#fff3df">62%</text>
+      <text y="15" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="8" letter-spacing="1.5" fill="#ffb35c">INFLAMMATION</text>
+    </g>
+    <g transform="translate(468,252)" font-family="ui-monospace,Consolas,monospace" font-size="9" fill="#ffd9b8" text-anchor="middle">
+      <rect x="-136" y="-13" width="40" height="18" rx="6" fill="#ffd166" fill-opacity=".18" stroke="#ffd166" stroke-opacity=".4"/><text y="0" fill="#ffd166">25%</text>
+      <rect x="-88" y="-13" width="40" height="18" rx="6" fill="#ffb35c" fill-opacity=".12" stroke="#ffb35c" stroke-opacity=".3"/><text y="0" fill="#ffb35c">50%</text>
+      <rect x="-40" y="-13" width="40" height="18" rx="6" fill="#ff8b55" fill-opacity=".16" stroke="#ff8b55" stroke-opacity=".4"/><text y="0" fill="#ff8b55">75%</text>
+      <rect x="8" y="-13" width="44" height="18" rx="6" fill="#ff5e5e" fill-opacity=".2" stroke="#ff5e5e" stroke-opacity=".5"/><text y="0" fill="#ff8b8b">风暴</text>
+    </g>
+  </svg>`,
+
+  'germinal-center': () => `
+  <svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="gcBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#211238"/><stop offset=".6" stop-color="#140c25"/><stop offset="1" stop-color="#0b0717"/></linearGradient>
+      <radialGradient id="gcFol" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7bc5" stop-opacity=".55"/><stop offset=".55" stop-color="#d68bff" stop-opacity=".22"/><stop offset="1" stop-color="#d68bff" stop-opacity="0"/></radialGradient>
+      <pattern id="gcDots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#f3e6ff" opacity=".09"/></pattern>
+      <linearGradient id="gcCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2061"/><stop offset="1" stop-color="#1c1033"/></linearGradient>
+    </defs>
+    <rect width="640" height="280" fill="url(#gcBg)"/>
+    <rect width="640" height="280" fill="url(#gcDots)"/>
+    <circle cx="466" cy="142" r="160" fill="url(#gcFol)" opacity=".8"/>
+    <g transform="translate(466,142)">
+      <circle r="108" fill="none" stroke="#d68bff" stroke-opacity=".2" stroke-width="1.5"/>
+      <circle r="84" fill="none" stroke="#ff7bc5" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="2 8"/>
+      <circle r="56" fill="#2a1548" fill-opacity=".7" stroke="#d68bff" stroke-opacity=".4" stroke-width="1.5"/>
+      <circle cx="-18" cy="-12" r="10" fill="#ff7bc5"/><circle cx="16" cy="-20" r="7" fill="#d68bff"/><circle cx="24" cy="12" r="11" fill="#ffd166"/>
+      <circle cx="-8" cy="18" r="8" fill="#8ce9ff"/><circle cx="-30" cy="12" r="5" fill="#ff9bd5"/><circle cx="4" cy="-2" r="6" fill="#f3e6ff" fill-opacity=".8"/>
+      <circle cx="-54" cy="-38" r="4" fill="#d68bff"/><circle cx="62" cy="-44" r="5" fill="#ff7bc5"/><circle cx="72" cy="36" r="4" fill="#ffd166"/><circle cx="-66" cy="34" r="5" fill="#8ce9ff"/>
+    </g>
+    <path d="M206 150C250 88 300 206 362 140" fill="none" stroke="#ff7bc5" stroke-opacity=".45" stroke-width="2" stroke-dasharray="5 8"/>
+    <g font-family="ui-monospace,Consolas,monospace" font-size="9" fill="#f3e6ff">
+      <g transform="translate(252,122)"><circle r="13" fill="#24143d" stroke="#d68bff" stroke-width="2"/><text y="3.5" text-anchor="middle">3</text></g>
+      <g transform="translate(294,164)"><circle r="13" fill="#24143d" stroke="#ff7bc5" stroke-width="2"/><text y="3.5" text-anchor="middle">6</text></g>
+      <g transform="translate(328,112)"><circle r="13" fill="#24143d" stroke="#d68bff" stroke-width="2"/><text y="3.5" text-anchor="middle">9</text></g>
+      <g transform="translate(372,152)"><circle r="13" fill="#24143d" stroke="#ffd166" stroke-width="2"/><text y="3.5" text-anchor="middle">12</text></g>
+    </g>
+    <g transform="translate(128,160)">
+      <g transform="rotate(-22) translate(-52,0)"><rect x="-24" y="-38" width="48" height="76" rx="9" fill="url(#gcCard)" stroke="#8d6bc4" stroke-width="1.4"/><circle cy="-6" r="9" fill="none" stroke="#b99be8" stroke-width="2"/><path d="M-10 20H10" stroke="#b99be8" stroke-width="2" stroke-linecap="round" opacity=".55"/></g>
+      <g transform="rotate(-11) translate(-24,0)"><rect x="-24" y="-38" width="48" height="76" rx="9" fill="url(#gcCard)" stroke="#a684dd" stroke-width="1.4"/><path d="M0-16L12-4L0 8L-12-4Z" fill="none" stroke="#ffd166" stroke-width="2"/><path d="M-10 22H10" stroke="#ffd166" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/></g>
+      <g transform="rotate(0) translate(4,-2)"><rect x="-26" y="-40" width="52" height="80" rx="10" fill="url(#gcCard)" stroke="#ff7bc5" stroke-width="2"/><path d="M0-18L15-2L0 14L-15-2Z" fill="#ff7bc5" fill-opacity=".22" stroke="#ff9bd5" stroke-width="2"/><circle cy="-2" r="4" fill="#ffd166"/><path d="M-11 24H11" stroke="#ff9bd5" stroke-opacity=".65" stroke-width="2" stroke-linecap="round"/></g>
+      <g transform="rotate(11) translate(30,0)"><rect x="-24" y="-38" width="48" height="76" rx="9" fill="url(#gcCard)" stroke="#a684dd" stroke-width="1.4"/><path d="M0-14L13 0L0 14L-13 0Z" fill="none" stroke="#8ce9ff" stroke-width="2"/><path d="M-10 22H10" stroke="#8ce9ff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/></g>
+      <g transform="rotate(22) translate(56,0)"><rect x="-24" y="-38" width="48" height="76" rx="9" fill="url(#gcCard)" stroke="#8d6bc4" stroke-width="1.4"/><circle cy="-6" r="9" fill="none" stroke="#b99be8" stroke-width="2"/><path d="M-10 20H10" stroke="#b99be8" stroke-width="2" stroke-linecap="round" opacity=".55"/></g>
+    </g>
+    <text x="44" y="252" font-family="ui-monospace,Consolas,monospace" font-size="9.5" fill="#f3e6ff" opacity=".48" letter-spacing="2">12 ROUNDS · 60 MUTATIONS · 4 GATES</text>
+  </svg>`,
+
+  'organ-frontline': () => {
+    /* hexagonal board generated deterministically so the art follows the game's 9×12 odd-r grid language */
+    const r = 30, w = Math.sqrt(3) * r, vstep = 1.5 * r;
+    const hex = (cx, cy) => {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 180 * (60 * i - 90);
+        pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1));
+      }
+      return pts.join(' ');
+    };
+    const hot = {
+      '4,2': { fill: '#ff7a6b', stroke: '#ffb0a6', glyph: '心' },
+      '3,3': { fill: '#50e3b3', stroke: '#b7ffe6', glyph: '肺' },
+      '4,4': { fill: '#ffd166', stroke: '#ffe9b0', glyph: '肝' }
+    };
+    const units = { '3,2': '巨', '2,3': '中', '4,3': 'T', '3,4': 'NK', '5,4': 'B' };
+    const bugs = { '5,2': '#ff7a6b', '2,4': '#d68bff', '5,3': '#ffd166', '2,2': '#ff7a6b', '6,3': '#ff7a6b' };
+    let cells = '', marks = '';
+    const x0 = 236, rows = 6, cols = 8;
+    for (let row = 0; row < rows; row++) {
+      const cy = 12 + row * vstep + 2;
+      const off = (row % 2) * (w / 2);
+      for (let col = 0; col < cols; col++) {
+        const cx = x0 + off + col * w;
+        if (cx > 660) continue;
+        const key = col + ',' + row;
+        const h = hot[key];
+        cells += `<polygon points="${hex(cx, cy)}" fill="${h ? h.fill : 'none'}" fill-opacity="${h ? '.24' : '0'}" stroke="${h ? h.stroke : '#a9ecd8'}" stroke-opacity="${h ? '.9' : '.14'}" stroke-width="${h ? '2.4' : '1.3'}"/>`;
+        if (h) marks += `<text x="${cx}" y="${cy + 6}" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="16" font-weight="700" fill="${h.stroke}">${h.glyph}</text>`;
+        if (units[key]) marks += `<g transform="translate(${cx.toFixed(1)},${cy})"><circle r="13" fill="#0d2b25" stroke="#50e3b3" stroke-width="1.8"/><text y="4" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="${units[key].length > 1 ? 9 : 12}" font-weight="700" fill="#d9fff2">${units[key]}</text></g>`;
+        if (bugs[key]) marks += `<g transform="translate(${cx.toFixed(1)},${cy})"><circle r="8" fill="${bugs[key]}" fill-opacity=".2" stroke="${bugs[key]}" stroke-width="1.8"/><circle r="2.6" fill="${bugs[key]}"/></g>`;
+      }
+    }
+    return `
+  <svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="ofBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2a24"/><stop offset=".6" stop-color="#071813"/><stop offset="1" stop-color="#050f0d"/></linearGradient>
+      <radialGradient id="ofGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#50e3b3" stop-opacity=".35"/><stop offset="1" stop-color="#50e3b3" stop-opacity="0"/></radialGradient>
+      <pattern id="ofDots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#d9fff2" opacity=".08"/></pattern>
+    </defs>
+    <rect width="640" height="280" fill="url(#ofBg)"/>
+    <rect width="640" height="280" fill="url(#ofDots)"/>
+    <circle cx="438" cy="140" r="160" fill="url(#ofGlow)" opacity=".65"/>
+    ${cells}
+    <path d="M612 164C568 164 552 118 498 118C470 118 458 136 448 144" fill="none" stroke="#ff9b8f" stroke-opacity=".65" stroke-width="2.2" stroke-dasharray="7 7" stroke-linecap="round"/>
+    <path d="M600 204C544 212 488 200 436 188" fill="none" stroke="#ff9b8f" stroke-opacity=".4" stroke-width="2.2" stroke-dasharray="7 7" stroke-linecap="round"/>
+    <g transform="translate(42,64)">
+      <text y="0" font-family="ui-monospace,Consolas,monospace" font-size="9" fill="#8fb9ae" letter-spacing="2">3 AP / TURN</text>
+      <g transform="translate(0,18)">
+        <circle cx="0" cy="0" r="8" fill="#50e3b3" fill-opacity=".2" stroke="#50e3b3" stroke-width="1.8"/>
+        <circle cx="27" cy="0" r="8" fill="#50e3b3" fill-opacity=".2" stroke="#50e3b3" stroke-width="1.8"/>
+        <circle cx="54" cy="0" r="8" fill="#50e3b3" fill-opacity=".2" stroke="#50e3b3" stroke-width="1.8"/>
+      </g>
+    </g>
+    <g transform="translate(42,238)">
+      <text y="-14" font-family="ui-monospace,Consolas,monospace" font-size="9" fill="#8fb9ae" letter-spacing="1.8">6 IMMUNE CELLS</text>
+      <g font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="10.5" font-weight="700" fill="#d9fff2" text-anchor="middle">
+        <rect x="-14" y="-4" width="26" height="24" rx="8" fill="#12382f" stroke="#50e3b3" stroke-opacity=".4"/><text y="13">中</text>
+        <rect x="16" y="-4" width="26" height="24" rx="8" fill="#12382f" stroke="#50e3b3" stroke-opacity=".4"/><text y="13">巨</text>
+        <rect x="46" y="-4" width="30" height="24" rx="8" fill="#12382f" stroke="#50e3b3" stroke-opacity=".4"/><text y="13">NK</text>
+        <rect x="80" y="-4" width="26" height="24" rx="8" fill="#12382f" stroke="#ffd166" stroke-opacity=".4"/><text y="13">树</text>
+        <rect x="110" y="-8" width="24" height="24" rx="8" fill="#12382f" stroke="#5fe1ff" stroke-opacity=".4"/><text y="9">B</text>
+        <rect x="138" y="-4" width="26" height="24" rx="8" fill="#12382f" stroke="#5fe1ff" stroke-opacity=".4"/><text y="13">T</text>
+      </g>
+    </g>
+    ${marks}
+  </svg>`;
+  },
+
+  'immune-command': () => `
+  <svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="icBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#082339"/><stop offset=".55" stop-color="#06182a"/><stop offset="1" stop-color="#040f1b"/></linearGradient>
+      <radialGradient id="icGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#5fe1ff" stop-opacity=".42"/><stop offset="1" stop-color="#5fe1ff" stop-opacity="0"/></radialGradient>
+      <pattern id="icGrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#8fd7ff" stroke-opacity=".08"/></pattern>
+      <linearGradient id="icSweep" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5fe1ff" stop-opacity="0"/><stop offset="1" stop-color="#5fe1ff" stop-opacity=".26"/></linearGradient>
+    </defs>
+    <rect width="640" height="280" fill="url(#icBg)"/>
+    <rect width="640" height="280" fill="url(#icGrid)"/>
+    <circle cx="352" cy="142" r="170" fill="url(#icGlow)" opacity=".7"/>
+    <g transform="translate(356,140)" fill="none" stroke="#5fe1ff">
+      <circle r="150" stroke-opacity=".12"/><circle r="112" stroke-opacity=".16"/><circle r="74" stroke-opacity=".2" stroke-dasharray="3 7"/><circle r="38" stroke-opacity=".25"/>
+      <path d="M-158 0H158M0-158V158" stroke-opacity=".1"/>
+      <path d="M0 0L108-108A153 153 0 0 0 153 0Z" fill="url(#icSweep)" stroke="none"/>
+    </g>
+    <path d="M32 44C144 54 214 92 298 124" fill="none" stroke="#ff8c9b" stroke-opacity=".65" stroke-width="2.2" stroke-dasharray="7 7"/>
+    <path d="M40 244C150 232 214 196 296 156" fill="none" stroke="#ff8c9b" stroke-opacity=".55" stroke-width="2.2" stroke-dasharray="7 7"/>
+    <path d="M612 52C508 66 448 92 386 118" fill="none" stroke="#ff8c9b" stroke-opacity=".55" stroke-width="2.2" stroke-dasharray="7 7"/>
+    <path d="M608 240C512 228 456 196 388 160" fill="none" stroke="#ff8c9b" stroke-opacity=".65" stroke-width="2.2" stroke-dasharray="7 7"/>
+    <g transform="translate(336,140)">
+      <polygon points="0,-25 22,-12.5 22,12.5 0,25 -22,12.5 -22,-12.5" fill="#0d324d" stroke="#5fe1ff" stroke-width="2.2"/>
+      <circle r="6" fill="#7ff0b8"/>
+      <text y="44" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="9.5" fill="#9fd4ee" letter-spacing="1.5">免疫中枢</text>
+    </g>
+    <g font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+      <g transform="translate(428,82)"><circle r="19" fill="#3a1820" stroke="#ff8c9b" stroke-width="2.2"/><circle r="27" fill="none" stroke="#ff8c9b" stroke-opacity=".3" stroke-dasharray="3 5"/><text y="4.5" fill="#ffd3d8">心</text></g>
+      <g transform="translate(462,122)"><circle r="18" fill="#0f2c3f" stroke="#5fe1ff" stroke-width="2.2"/><circle r="25" fill="none" stroke="#5fe1ff" stroke-opacity=".28" stroke-dasharray="3 5"/><text y="4.5" fill="#cdefff">肺</text></g>
+      <g transform="translate(462,178)"><circle r="18" fill="#332a14" stroke="#ffd166" stroke-width="2.2"/><circle r="25" fill="none" stroke="#ffd166" stroke-opacity=".28" stroke-dasharray="3 5"/><text y="4.5" fill="#ffeab5">肝</text></g>
+      <g transform="translate(426,214)"><circle r="18" fill="#102f2a" stroke="#7ff0b8" stroke-width="2.2"/><circle r="25" fill="none" stroke="#7ff0b8" stroke-opacity=".28" stroke-dasharray="3 5"/><text y="4.5" fill="#d0ffe8">肾</text></g>
+    </g>
+    <g transform="translate(250,102)"><circle r="15" fill="#0c2a40" stroke="#5fe1ff" stroke-width="1.8"/><text y="4.5" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="11" font-weight="700" fill="#d9f4ff">吞</text></g>
+    <g transform="translate(240,180)"><circle r="15" fill="#0c2a40" stroke="#5fe1ff" stroke-width="1.8"/><text y="4.5" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="11" font-weight="700" fill="#d9f4ff">杀</text></g>
+    <g transform="translate(300,214)"><circle r="14" fill="#0c2a40" stroke="#7ff0b8" stroke-width="1.8"/><text y="4.5" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="11" font-weight="700" fill="#d9fff0">侦</text></g>
+    <g transform="translate(214,72)"><circle r="14" fill="#0c2a40" stroke="#8fb7ff" stroke-width="1.8"/><text y="4.5" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="11" font-weight="700" fill="#dbe9ff">抗</text></g>
+    <g transform="translate(196,116)"><circle r="14" fill="#0c2a40" stroke="#ffd166" stroke-width="1.8"/><text y="4.5" text-anchor="middle" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="11" font-weight="700" fill="#ffeab5">毒</text></g>
+  </svg>`
+};
+
+/* ---------- helpers ---------- */
+const $ = (s, root) => (root || document).querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const state = { manifest: MANIFEST, lastToastTimer: 0 };
+
+function fmtClock(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '--:--';
+  const p = (n) => String(n).padStart(2, '0');
+  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function fmtDate(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[1] + '-' + m[2] + '-' + m[3] : (iso || '');
+}
+function sortedGames(m) {
+  return (m.games || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+function gameHref(g) {
+  return './' + g.path + '?v=' + encodeURIComponent(g.version);
+}
+function officialUrl(g) {
+  const href = gameHref(g);
+  if (location.protocol === 'http:' || location.protocol === 'https:') return new URL(href, location.href).href;
+  return g.url || href;
+}
+
+function cardHtml(g, total) {
+  const href = gameHref(g);
+  const artFn = ART[g.id];
+  const art = artFn ? artFn() : '';
+  const chips = (g.highlights || []).map((h) => '<li>' + esc(h) + '</li>').join('');
+  const cls = g.span === 5 ? 'span-5' : (g.span === 7 ? 'span-7' : (g.span === 12 ? 'span-12' : 'span-6'));
+  return `
+  <article class="game-card ${cls}" id="game-${esc(g.id)}" style="--accent:${esc(g.accent)};--accent2:${esc(g.accent2)}" data-game="${esc(g.id)}">
+    <a class="card-art" href="${href}" aria-label="打开《${esc(g.name)}》 ${esc(g.version)}">
+      ${art}
+      <span class="art-no">${String(g.order).padStart(2, '0')} / ${String(total).padStart(2, '0')}</span>
+      <span class="art-ver" data-ver="${esc(g.id)}">${esc(g.version)}</span>
+      <span class="art-genre">${esc(g.genre)}</span>
+    </a>
+    <div class="card-body">
+      <div class="title-row">
+        <div><h3>${esc(g.name)}</h3><div class="sub">${esc(g.subtitle)}</div></div>
+        <span class="date">更新于 ${esc(fmtDate(g.updated))}</span>
+      </div>
+      <p class="card-desc">${esc(g.desc)}</p>
+      <ul class="chips">${chips}</ul>
+      <details class="notes">
+        <summary><span>本版更新</span><b data-ver="${esc(g.id)}">${esc(g.version)}</b><i aria-hidden="true">+</i></summary>
+        <p>${esc(g.notes || '已同步最新版本。')}</p>
+      </details>
+      <div class="card-foot">
+        <a class="play-btn" href="${href}" data-play="${esc(g.id)}">开始游戏
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </a>
+        <button class="copy-btn" type="button" data-copy="${esc(g.id)}">复制直链</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function renderBoard(m) {
+  const list = $('#boardList');
+  list.innerHTML = sortedGames(m).map((g) => `
+    <li class="board-row" style="--accent:${esc(g.accent)}">
+      <a href="#game-${esc(g.id)}" aria-label="查看《${esc(g.name)}》 ${esc(g.version)}">
+        <span class="no">${String(g.order).padStart(2, '0')}</span>
+        <span class="nm"><i></i>${esc(g.name)}</span>
+        <span class="ver" data-ver="${esc(g.id)}">${esc(g.version)}</span>
+        <span class="arrow" aria-hidden="true">↓</span>
+      </a>
+    </li>`).join('');
+}
+
+function renderAll(m) {
+  state.manifest = m;
+  document.title = esc(m.name || '免疫系统游戏合集') + ' ' + esc(m.version || '') + ' · 五款网页游戏在线玩';
+  $('#brandVer').textContent = m.version || '';
+  const count = sortedGames(m).length;
+  $('#liveText').textContent = count + ' / ' + count + ' 在线';
+  $('#syncNote').textContent = '最近同步 ' + fmtClock(m.generatedAt) + ' · 版本号直接取自每款游戏本体，更新后本页会自动刷新。';
+  $('#boardTime').textContent = fmtClock(m.generatedAt);
+  $('#boardTime').setAttribute('datetime', m.generatedAt || '');
+  $('#buildInfo').textContent = '合集 ' + (m.version || '') + ' · 同步于 ' + fmtClock(m.generatedAt);
+  $('#repoName').textContent = m.repo || 'immune-games';
+  const footYear = new Date().getFullYear();
+  $('#footLeft').textContent = (m.name || '免疫系统游戏合集') + ' · 五款原创网页游戏 · ' + footYear;
+  renderBoard(m);
+  $('#gameGrid').innerHTML = sortedGames(m).map((g) => cardHtml(g, count)).join('');
+  bindCopy();
+}
+
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(state.lastToastTimer);
+  state.lastToastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function copyDirect(id, btn) {
+  const g = sortedGames(state.manifest).find((x) => x.id === id);
+  if (!g) return;
+  const text = officialUrl(g);
+  const ok = () => {
+    toast('已复制《' + g.name + '》直链');
+    if (btn) { btn.classList.add('copied'); btn.textContent = '已复制 ✓'; setTimeout(() => { btn.classList.remove('copied'); btn.textContent = '复制直链'; }, 1800); }
+  };
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-999px;top:0;opacity:0;';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
+    let done = false;
+    try { done = document.execCommand('copy'); } catch (e) { done = false; }
+    ta.remove();
+    if (done) ok(); else toast('复制失败，请长按或手动复制：' + text);
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(ok).catch(fallback);
+  } else fallback();
+}
+
+function bindCopy() {
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', () => copyDirect(btn.getAttribute('data-copy'), btn));
+  });
+}
+
+let refreshing = false;
+async function refreshManifest(manual) {
+  if (refreshing) return;
+  refreshing = true;
+  const btn = $('#refreshBtn');
+  if (manual) btn.classList.add('spin');
+  try {
+    const res = await fetch('games.json?ts=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const next = await res.json();
+    if (!next || !Array.isArray(next.games) || !next.games.length) throw new Error('bad manifest');
+    const prev = state.manifest;
+    if (!prev || next.generatedAt !== prev.generatedAt) {
+      const prevMap = {};
+      (prev && prev.games || []).forEach((g) => { prevMap[g.id] = g.version; });
+      const updated = next.games.filter((g) => prevMap[g.id] !== g.version);
+      renderAll(next);
+      if (updated.length) toast('已同步最新版本：' + updated.map((g) => g.name + ' ' + g.version).join(' · '));
+      else if (manual) toast('已同步到最新版本清单');
+    } else if (manual) {
+      toast('已是最新版本');
+    }
+  } catch (e) {
+    if (manual) toast('暂时无法连接更新服务，已显示内置版本');
+  } finally {
+    refreshing = false;
+    btn.classList.remove('spin');
+  }
+}
+
+/* ---------- boot ---------- */
+function boot() {
+  if (!MANIFEST || !Array.isArray(MANIFEST.games)) {
+    $('#gameGrid').innerHTML = '<p style="grid-column:1/-1;color:#b6d2e4">版本清单加载失败，请刷新页面重试。</p>';
+    return;
+  }
+  renderAll(MANIFEST);
+  // duplicate ticker content for a seamless marquee loop
+  const track = $('#tickerTrack');
+  track.innerHTML += track.innerHTML;
+  $('#refreshBtn').addEventListener('click', () => refreshManifest(true));
+  setInterval(() => { if (!document.hidden) refreshManifest(false); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshManifest(false); });
+  window.addEventListener('online', () => refreshManifest(false));
+}
+boot();
+</script>
+</body>
+</html>

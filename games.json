@@ -2,7 +2,7 @@
   "name": "免疫系统游戏合集",
   "version": "v1.0-v1",
   "updated": "2026-12-30",
-  "generatedAt": "2026-12-30T23:33:51+08:00",
+  "generatedAt": "2026-12-30T23:35:10+08:00",
   "baseUrl": "https://ycmastergit.github.io/immune-games/",
   "repo": "YCMasterGit/immune-games",
   "branch": "main",
@@ -47,7 +47,7 @@
       ],
       "version": "v0.3-v1",
       "updated": "2026-12-30",
-      "notes": "自动同步：游戏本体已更新至 v0.3-v1（请在 炎症风暴/version.json 补充本版变更说明）",
+      "notes": "控温教练：首次进入加速带 / 红线带 / 满场仍上涨时各弹一次首触教学提示（写入存档，只弹一次）；点顶部炎症表可看「炎症账单」（下回合数值、所在带、细胞炎 / 衰减 / 净增拆解）；结算面板新增「最高炎症」；模拟器加 --endless 并重新压测无尽模式",
       "path": "inflammation/",
       "url": "https://ycmastergit.github.io/immune-games/inflammation/",
       "bytes": 80093,
@@ -68,13 +68,13 @@
         "四道筛选 + 突发事件",
         "炎症机制 · 凋亡豁免"
       ],
-      "version": "v0.3-v1",
+      "version": "v0.3-v2",
       "updated": "2026-12-30",
-      "notes": "新增「突发事件」系统：10 个免疫主题二选一事件，每局洗牌，第 4 / 7 / 10 回合开始时弹出（同一局不重复），选完立刻生效再发手牌；门槛按新规则重校为 亲和 5 / 15 / 29 / 48、广度 2 / 3 / 5 / 9（2 万局复跑：贪心通关约 55%、乱选 2.6%，各关通过率约 91% / 78% / 65% / 55%）；玩法指南新增突发事件说明与词条",
+      "notes": "自动同步：游戏本体已更新至 v0.3-v2（请在 生发中心/version.json 补充本版变更说明）",
       "path": "germinal-center/",
       "url": "https://ycmastergit.github.io/immune-games/germinal-center/",
-      "bytes": 60625,
-      "sha256": "0ed4b90b4fd86d87ccf354eeacd0b367b598710253d58b83554525b363749cdc"
+      "bytes": 69132,
+      "sha256": "fd634f31f85274f5f329263ab9c0ab105ab1966fdde6bad9c9522892b5c26921"
     },
     {
       "id": "organ-frontline",
@@ -96,8 +96,8 @@
       "notes": "自动同步：游戏本体已更新至 v0.3-v1（请在 器官前线/version.json 补充本版变更说明）",
       "path": "organ-frontline/",
       "url": "https://ycmastergit.github.io/immune-games/organ-frontline/",
-      "bytes": 113605,
-      "sha256": "9f0df27138145864839c5e154b04f1c944ced9417971f09a144bd667b3430b4d"
+      "bytes": 113677,
+      "sha256": "5fb8a64cba598a66f3e194512dc96c948a247426f6dd7feeba816272024e7c57"
     },
     {
       "id": "immune-command",

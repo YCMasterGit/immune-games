@@ -234,6 +234,28 @@
     font-size:12.5px;line-height:1.5}
   .codex-name{flex:0 0 98px;font-weight:700;color:#fff}
   .codex-desc{flex:1;color:#c3b9e2}
+  .codex-row.locked{opacity:.52}
+  .codex-row.locked .codex-name::after{content:"未解锁";display:inline-block;margin-left:4px;font-size:9.5px;
+    font-weight:700;color:var(--amber);border:1px solid rgba(255,200,87,.5);border-radius:99px;padding:0 4px;
+    vertical-align:1px;letter-spacing:0}
+
+  /* 记忆细胞（局外解锁） */
+  .mem-intro{font-size:12.5px;line-height:1.7;color:#c3b9e2;margin:4px 0 8px}
+  .mem-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;color:#d6cdf0;
+    background:rgba(60,245,200,.1);border:1px solid rgba(60,245,200,.25);border-radius:12px;padding:8px 12px}
+  .mem-head b{font-size:18px;color:var(--teal)}
+  .mem-tip{font-size:12px;color:var(--teal);min-height:16px;margin:6px 0 0}
+  .mem-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+  .mem-info{flex:1;min-width:0}
+  .mem-name{font-size:13.5px;font-weight:800;color:#fff}
+  .mem-desc{font-size:11.5px;color:#c3b9e2;line-height:1.45;margin-top:2px}
+  .mem-btn{flex:none;min-width:76px;min-height:40px;padding:6px 8px;border-radius:11px;font-size:12px;font-weight:800;
+    border:1px solid rgba(60,245,200,.5);background:rgba(60,245,200,.14);color:var(--teal);cursor:pointer;
+    transition:transform .1s ease,opacity .2s}
+  .mem-btn:active{transform:scale(.95)}
+  .mem-btn:disabled{opacity:.36;border-color:var(--line);background:rgba(255,255,255,.05);color:var(--dim);cursor:default}
+  .mem-btn.done{border-color:rgba(255,255,255,.16);background:transparent;color:var(--dim);opacity:.85}
+  .end-mem{font-size:13px;color:var(--teal);text-align:center;font-weight:700;margin:-4px 0 14px;line-height:1.5}
 
   .fb-intro{font-size:12.5px;line-height:1.7;color:#c3b9e2;margin:6px 0 8px}
   .fb-q{font-size:13px;color:#d6cdf0;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
@@ -360,7 +382,7 @@
         <dt>克隆选择</dt><dd>突变完要看谁会抓抗原：抓得牢的活下来，抓不住的就淘汰——就是「筛选」。</dd>
         <dt>克隆扩增</dt><dd>选中的 B 细胞大量复制自己——就是选完牌后亲和力 +1。滤泡辅助 T 细胞（Tfh）和 Bcl-6 会让它更多，调节性 T 细胞（Treg）会让它变少。</dd>
         <dt>凋亡</dt><dd>细胞按程序自杀。在这里就是：筛选没通过、存活耗尽，本局结束。</dd>
-        <dt>炎症</dt><dd>免疫系统被激活后留下的“火气”。在生发中心里，带伤过关的 B 细胞会留下炎症印记，让后面的筛选越来越严——每带伤一次，此后所有筛选的亲和力门槛 +2，可叠加；只有「凋亡豁免」能干净过关，不留炎症。</dd>
+        <dt>炎症</dt><dd>免疫系统被激活后留下的“火气”。在生发中心里，带伤过关的 B 细胞会留下炎症印记，让后面的筛选越来越严——每带伤一次，此后所有筛选的亲和力门槛 +2，可叠加；只有「凋亡豁免」能干净过关，不留炎症。记忆牌「训练免疫」会利用炎症：带炎症时额外给亲和力。</dd>
         <dt>亲和力</dt><dd>抗体抓抗原抓得牢不牢。</dd>
         <dt>广度</dt><dd>能认几种表位。越广，越有机会中和多种病毒（广谱中和抗体）。</dd>
         <dt>类别转换</dt><dd>抗体从 IgM 换成 IgG，效率更高——游戏里表现为「亲和力牌收益 ×1.3」。</dd>
@@ -373,9 +395,8 @@
         <dt>突发事件</dt><dd>生发中心里总会出意外：炎症风暴、发烧、抗原漂移……每局会在第 4 / 7 / 10 回合各碰上一次，二选一，怎么选自己权衡（比如炎症风暴：顶着上可以多突变，但可能伤身）。</dd>
         <dt>记忆细胞（局外成长）</dt><dd>你上一次打完留下的小本本：撑到的回合越久记得越多，中和成功再多给 6 点。它们能在标题页解锁新的记忆牌——相当于“上一局学到的经验带进下一局”，越玩牌池越丰富。清空本地记录会把记忆细胞和解锁一起清掉。</dd>
         <dt>记忆牌</dt><dd>12 张需要记忆细胞解锁的牌，每阶 4 张。多数带「条件加成」：满足条件（比如当前广度 ≥ 4、或带着炎症）时额外给数值——解锁后在牌池里正常抽到，同阶内等概率。</dd>
-        <dt>炎症</dt><dd>免疫系统被激活后留下的“火气”。在生发中心里，带伤过关的 B 细胞会留下炎症印记，让后面的筛选越来越严——每带伤一次，此后所有筛选的亲和力门槛 +2，可叠加；只有「凋亡豁免」能干净过关，不留炎症。记忆牌「训练免疫」会利用炎症：带炎症时额外给亲和力。</dd>
       </dl>
-      <p class="guide-ver">《生发中心》 <span id="guide-ver">v0.3-v1</span> · 单文件离线可玩</p>
+      <p class="guide-ver">《生发中心》 <span id="guide-ver">v0.3-v2</span> · 单文件离线可玩</p>
       <button class="btn ghost small guide-reset" id="btn-reset">清空本地记录</button>
     </div>
   </div>
@@ -430,7 +451,7 @@
 'use strict';
 
 /* ================= 常量 ================= */
-var VERSION = 'v0.3-v1';
+var VERSION = 'v0.3-v2';
 var MAXR = 12;
 /* 筛选门槛（v0.3-v1：加入「突发事件」后重新校准。sim_balance.mjs 实测 2 万局：贪心策略通关 ~55%，随机乱选 ~3%
    第 3/6/9/12 回合通过率（贪心，含带伤后果）约 91% / 79% / 65% / 56%）
@@ -439,11 +460,12 @@ var TA = {3:5, 6:15, 9:29, 12:48};
 var TB = {3:2, 6:3, 9:5, 12:9};
 var INFLAM = 2; /* 每次带伤过关累积的炎症值（加到此后每道筛选的亲和门槛上） */
 
-/* 60 张突变牌（v0.2 牌池）
+/* 60 张突变牌（v0.2 牌池）+ 12 张记忆牌（v0.3-v2：解锁后才进牌池，带 mem:1 与 cost）
    type: A=亲和 B=广度 S=存活 X=特殊
    字段：a/b/s 加减值；igg 类别转换；exempt 凋亡豁免；thrNext 降亲和门槛；thrB 降广度门槛；
         autoA 每回合克隆扩增额外值（可负）；drawEach 每回合可选牌加成；convB 广度转亲和；
-        mult 亲和乘区；drawNext 下回合可选牌变化；dark 随机；redraw 重随；again 再选一张 */
+        mult 亲和乘区；drawNext 下回合可选牌变化；dark 随机；redraw 重随；again 再选一张；
+        cond 条件加成 {stat:'a'|'b'|'inflam', min:N, a/b/s:额外值} —— 出牌前若 stat ≥ min 则额外给（记忆牌专用） */
 var CARDS = [
   /* ---------- T1：第 1–3 回合（18 张） ---------- */
   {id:'point',   tier:1, type:'A', name:'点突变',         a:1},
@@ -509,10 +531,28 @@ var CARDS = [
   {id:'treg',    tier:3, type:'X', name:'调节性 T 细胞',  a:4, b:2, autoA:-1},
   {id:'bcl6',    tier:3, type:'X', name:'Bcl-6 主控',     autoA:2},
   {id:'mult2',   tier:3, type:'A', name:'亲和爆发·极',    mult:1.6},
-  {id:'trispec', tier:3, type:'A', name:'三特异性抗体',   a:3, b:2}
+  {id:'trispec', tier:3, type:'A', name:'三特异性抗体',   a:3, b:2},
+
+  /* ---------- 记忆牌（v0.3-v2：用记忆细胞解锁后才进牌池，共 12 张） ---------- */
+  /* T1（6 点） */
+  {id:'bcr',      tier:1, type:'A', name:'BCR 交联',        a:1, cond:{stat:'a', min:4, a:2}, mem:1, cost:6},
+  {id:'cd21',     tier:1, type:'B', name:'补体受体 CD21',   b:1, cond:{stat:'b', min:3, b:1}, mem:1, cost:6},
+  {id:'twinsig',  tier:1, type:'A', name:'双信号激活',       a:1, b:1, mem:1, cost:6},
+  {id:'intake',   tier:1, type:'B', name:'抗原摄取',        b:1, s:1, mem:1, cost:6},
+  /* T2（10 点） */
+  {id:'trained',  tier:2, type:'A', name:'训练免疫',        a:1, cond:{stat:'inflam', min:2, a:3}, mem:1, cost:10},
+  {id:'tfr',      tier:2, type:'X', name:'滤泡调节性 T 细胞', b:1, thrNext:2, thrB:1, mem:1, cost:10},
+  {id:'centro',   tier:2, type:'A', name:'中心母细胞',       a:2, cond:{stat:'b', min:4, a:2}, mem:1, cost:10},
+  {id:'plasma',   tier:2, type:'A', name:'浆母细胞',        a:2, b:1, cond:{stat:'a', min:16, a:2}, mem:1, cost:10},
+  /* T3（14 点） */
+  {id:'anamnesis', tier:3, type:'A', name:'回忆反应',       a:3, cond:{stat:'b', min:7, a:3}, mem:1, cost:14},
+  {id:'llpc',     tier:3, type:'S', name:'长寿命浆细胞',     a:2, s:2, mem:1, cost:14},
+  {id:'affmat',   tier:3, type:'A', name:'亲和成熟',        a:2, cond:{stat:'a', min:30, a:4}, mem:1, cost:14},
+  {id:'crossneutral', tier:3, type:'A', name:'交叉中和',     a:2, b:2, cond:{stat:'b', min:8, a:3}, mem:1, cost:14}
 ];
 var CARD = {};
 CARDS.forEach(function(c){ CARD[c.id] = c; });
+var MEM_CARDS = CARDS.filter(function(c){ return !!c.mem; });
 var AGAIN_IDS = CARDS.filter(function(c){ return c.again; }).map(function(c){ return c.id; });
 var TIER_COUNT = [0,0,0,0];
 CARDS.forEach(function(c){ TIER_COUNT[c.tier]++; });
@@ -583,11 +623,29 @@ var SAVE_KEY = 'germinal-center-save-v1';
 function loadRec(){
   try{
     var o = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
-    return {best:o.best|0, wins:o.wins|0, runs:o.runs|0, muted:!!o.muted};
-  }catch(e){ return {best:0, wins:0, runs:0, muted:false}; }
+    var un = [];
+    if(Object.prototype.toString.call(o.unlocked) === '[object Array]'){
+      o.unlocked.forEach(function(id){ if(CARD[id] && CARD[id].mem && un.indexOf(id) < 0) un.push(id); });
+    }
+    return {best:o.best|0, wins:o.wins|0, runs:o.runs|0, muted:!!o.muted, mem:o.mem|0, unlocked:un};
+  }catch(e){ return {best:0, wins:0, runs:0, muted:false, mem:0, unlocked:[]}; }
 }
 function saveRec(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(rec)); }catch(e){} }
 var rec = loadRec();
+
+/* 当前牌池每阶张数（基础牌 + 已解锁记忆牌）—— 抽牌按品阶占比、层内等概率 */
+var POOL_N = [0, 0, 0, 0];
+function refreshPool(){
+  POOL_N[1] = POOL_N[2] = POOL_N[3] = 0;
+  for(var i = 0; i < CARDS.length; i++){
+    var c = CARDS[i];
+    if(c.mem && rec.unlocked.indexOf(c.id) < 0) continue;
+    POOL_N[c.tier]++;
+  }
+}
+refreshPool();
+function unlockedTotal(){ return (CARDS.length - MEM_CARDS.length) + rec.unlocked.length; }
+var WIN_MEM = 6; /* 中和成功额外奖励的记忆细胞 */
 
 /* ================= 轻量音效（WebAudio 合成，无外部资源） ================= */
 var ac = null;
@@ -628,7 +686,8 @@ var el = {
   scrTitle: $('scr-title'), scrGame: $('scr-game'),
   vA: $('v-a'), vB: $('v-b'), vS: $('v-s'), vR: $('v-r'),
   next: $('next-bar'), hand: $('hand'), tip: $('tip'),
-  ovCheck: $('ov-check'), ovEnd: $('ov-end'), ovGuide: $('ov-guide'), ovCodex: $('ov-codex'), ovFeedback: $('ov-feedback'), ovEvent: $('ov-event'),
+  ovCheck: $('ov-check'), ovEnd: $('ov-end'), ovGuide: $('ov-guide'), ovCodex: $('ov-codex'), ovFeedback: $('ov-feedback'), ovEvent: $('ov-event'), ovMem: $('ov-mem'),
+  memBody: $('mem-body'), memTip: $('mem-tip'), memCount: $('mem-count'), codexCount: $('codex-count'), endMem: $('end-mem'),
   evEyebrow: $('ev-eyebrow'), evTitle: $('ev-title'), evText: $('ev-text'), evOpts: $('ev-opts'),
   chkEyebrow: $('chk-eyebrow'), chkTitle: $('chk-title'), chkRows: $('chk-rows'), chkNote: $('chk-note'), btnNext: $('btn-next'),
   endEyebrow: $('end-eyebrow'), endTitle: $('end-title'), endNote: $('end-note'), endStats: $('end-stats'),
@@ -653,10 +712,13 @@ function poolFor(r){
   var tw = tierShare(r);
   var out = [];
   for(var t = 1; t <= 3; t++){
-    if(!tw[t-1]) continue;
-    var each = tw[t-1] / TIER_COUNT[t];
+    if(!tw[t-1] || !POOL_N[t]) continue;
+    var each = tw[t-1] / POOL_N[t];
     for(var i = 0; i < CARDS.length; i++){
-      if(CARDS[i].tier === t) out.push([CARDS[i].id, each]);
+      var c = CARDS[i];
+      if(c.tier !== t) continue;
+      if(c.mem && rec.unlocked.indexOf(c.id) < 0) continue;
+      out.push([c.id, each]);
     }
   }
   return out;
@@ -717,7 +779,22 @@ function cardDesc(c){
   if(c.again) p.push('立刻再选 1 张牌（每回合一次）');
   if(c.exempt) p.push('获得一次免死（最终筛选无效）');
   if(c.redraw) p.push('重随本回合的牌');
+  if(c.cond){
+    var cd = c.cond, extra = [];
+    if(cd.a) extra.push('亲和力 ' + sign(cd.a));
+    if(cd.b) extra.push('广度 ' + sign(cd.b));
+    if(cd.s) extra.push('存活 ' + sign(cd.s));
+    var who = cd.stat === 'inflam' ? '炎症' : (cd.stat === 'a' ? '当前亲和力' : '当前广度');
+    p.push('若' + who + ' ≥ ' + cd.min + '，额外 ' + extra.join(' · '));
+  }
   return p.join(' · ');
+}
+/* 条件加成：出牌前检查（affmat 等），与 sim_balance.mjs 的 cond 逻辑一致 */
+function condMet(c){
+  var cd = c.cond;
+  if(!cd) return false;
+  var v = cd.stat === 'a' ? st.a : (cd.stat === 'b' ? st.b : (st.inflam || 0));
+  return v >= cd.min;
 }
 
 function newRun(){
@@ -801,10 +878,12 @@ function applyCard(c){
     st.darkResult = o;
     return;
   }
+  var hit = c.cond ? condMet(c) : false;
   var addA = effA(c);
   st.a += addA;
   if(c.b) st.b += c.b;
   if(c.s) st.s += c.s;
+  if(hit){ st.a += c.cond.a || 0; st.b += c.cond.b || 0; st.s += c.cond.s || 0; }
   if(c.igg) st.igg = true;
   if(c.exempt) st.ex = true;
   if(c.thrNext) st.thrRed = Math.max(st.thrRed || 0, c.thrNext);
@@ -966,29 +1045,71 @@ function renderTitle(){
   if(rec.runs === 0){
     el.titleRecord.textContent = '还没有记录 · 一局 12 回合，约 2 分钟';
   }else{
-    el.titleRecord.textContent = '最佳 第 ' + rec.best + ' 回合 · 通关 ' + rec.wins + ' / ' + rec.runs + ' 局';
+    el.titleRecord.textContent = '最佳 第 ' + rec.best + ' 回合 · 通关 ' + rec.wins + ' / ' + rec.runs + ' 局 · 记忆牌 ' + rec.unlocked.length + '/' + MEM_CARDS.length;
   }
+  el.memCount.textContent = rec.mem || 0;
+  el.codexCount.textContent = unlockedTotal() + '/' + CARDS.length;
 }
 function renderSoundBtn(){
   el.btnSound.classList.toggle('off', !!rec.muted);
 }
 function renderCodex(){
   var labels = {1:'T1 · 第 1–3 回合', 2:'T2 · 第 4–6 回合', 3:'T3 · 第 7–12 回合'};
-  var html = '<p class="codex-hint">共 ' + CARDS.length + ' 张 · 第 1–3 回合只出 T1；第 4–6 回合多出 T2；第 7 回合起出 T3；第 10 回合起只出 T2 / T3。</p>';
+  var html = '<p class="codex-hint">已解锁 ' + unlockedTotal() + ' / ' + CARDS.length + ' 张 · 带「未解锁」的是记忆牌（用记忆细胞解锁后才会进牌池）· 第 1–3 回合只出 T1；第 4–6 回合多出 T2；第 7 回合起出 T3；第 10 回合起只出 T2 / T3。</p>';
   for(var t = 1; t <= 3; t++){
     html += '<h3>' + labels[t] + ' · ' + TIER_COUNT[t] + ' 张</h3>';
     CARDS.forEach(function(c){
       if(c.tier !== t) return;
-      html += '<div class="codex-row"><span class="codex-name">' + c.name + '</span><span class="codex-desc">' + cardDesc(c) + '</span></div>';
+      var locked = c.mem && rec.unlocked.indexOf(c.id) < 0;
+      html += '<div class="codex-row' + (locked ? ' locked' : '') + '" data-id="' + c.id + '"><span class="codex-name">' + c.name + '</span><span class="codex-desc">' + cardDesc(c) + '</span></div>';
     });
   }
   el.codexBody.innerHTML = html;
 }
 
+/* ================= 记忆细胞（局外成长） ================= */
+function renderMem(){
+  var html = '';
+  html += '<p class="mem-intro">每局结束按<b>到达的回合数</b>获得记忆细胞（中和成功再 +' + WIN_MEM + '）。用它们解锁新牌——解锁后的记忆牌会加入牌池，下一局就能抽到，图鉴里也能看到效果。</p>';
+  html += '<div class="mem-head"><span>可用记忆细胞 <b id="mem-have">' + (rec.mem || 0) + '</b> 点</span><span>已解锁 <b id="mem-done">' + rec.unlocked.length + '</b> / ' + MEM_CARDS.length + '</span></div>';
+  html += '<p class="mem-tip" id="mem-tip"></p>';
+  var labels = {1:'T1 · 第 1–3 回合', 2:'T2 · 第 4–6 回合', 3:'T3 · 第 7–12 回合'};
+  for(var t = 1; t <= 3; t++){
+    html += '<h3>' + labels[t] + '</h3>';
+    MEM_CARDS.forEach(function(c){
+      if(c.tier !== t) return;
+      var on = rec.unlocked.indexOf(c.id) >= 0;
+      var can = !on && (rec.mem || 0) >= c.cost;
+      var btn = on
+        ? '<button class="mem-btn done" type="button" disabled>已解锁 ✓</button>'
+        : '<button class="mem-btn" type="button" data-id="' + c.id + '"' + (can ? '' : ' disabled') + '>' + c.cost + ' 点解锁</button>';
+      html += '<div class="mem-row" data-id="' + c.id + '">' +
+        '<div class="mem-info"><div class="mem-name">' + c.name + '</div><div class="mem-desc">' + cardDesc(c) + '</div></div>' +
+        btn + '</div>';
+    });
+  }
+  el.memBody.innerHTML = html;
+  Array.prototype.forEach.call(el.memBody.querySelectorAll('.mem-btn[data-id]'), function(b){
+    b.addEventListener('click', function(){ unlockCard(b.getAttribute('data-id')); });
+  });
+}
+function unlockCard(id){
+  var c = CARD[id];
+  if(!c || !c.mem) return false;
+  if(rec.unlocked.indexOf(id) >= 0) return false;
+  if((rec.mem || 0) < c.cost) return false;
+  rec.mem -= c.cost;
+  rec.unlocked.push(id);
+  saveRec(); refreshPool(); renderTitle(); renderMem();
+  var tip = el.memTip; if(tip) tip.textContent = '已解锁「' + c.name + '」—— 下一局牌池里就能抽到它了';
+  sfx('pass');
+  return true;
+}
+
 /* ================= 弹层 ================= */
 function openOv(ov){ ov.classList.add('show'); }
 function closeAllOverlays(){
-  [el.ovCheck, el.ovEnd, el.ovGuide, el.ovCodex, el.ovFeedback, el.ovEvent].forEach(function(o){ o.classList.remove('show'); });
+  [el.ovCheck, el.ovEnd, el.ovGuide, el.ovCodex, el.ovFeedback, el.ovEvent, el.ovMem].forEach(function(o){ o.classList.remove('show'); });
 }
 
 function showCheckOverlay(o){
@@ -1045,6 +1166,8 @@ function endGame(kind, info){
   rec.runs += 1;
   if(kind === 'win') rec.wins += 1;
   if(st.round > rec.best) rec.best = st.round;
+  var memGain = st.round + (kind === 'win' ? WIN_MEM : 0); /* 记忆细胞：到达的回合数，通关再 +6 */
+  rec.mem = (rec.mem || 0) + memGain;
   saveRec();
   renderTitle();
 
@@ -1071,6 +1194,7 @@ function endGame(kind, info){
     el.endNote.textContent = deficitText(info.ta, info.tb) + '，存活也耗尽了。这颗 B 细胞被淘汰了。';
   }
   el.endStats.innerHTML = statsHtml;
+  el.endMem.textContent = '记忆细胞 +' + memGain + '（共 ' + rec.mem + '）· 去标题页解锁新牌';
   sfx(kind === 'win' ? 'win' : 'dead');
   openOv(el.ovEnd);
 }
@@ -1124,6 +1248,9 @@ el.ovGuide.addEventListener('click', function(e){ if(e.target === el.ovGuide) el
 $('btn-codex-title').addEventListener('click', function(){ renderCodex(); openOv(el.ovCodex); });
 $('btn-codex-close').addEventListener('click', function(){ el.ovCodex.classList.remove('show'); });
 el.ovCodex.addEventListener('click', function(e){ if(e.target === el.ovCodex) el.ovCodex.classList.remove('show'); });
+$('btn-mem-title').addEventListener('click', function(){ renderMem(); openOv(el.ovMem); });
+$('btn-mem-close').addEventListener('click', function(){ el.ovMem.classList.remove('show'); });
+el.ovMem.addEventListener('click', function(e){ if(e.target === el.ovMem) el.ovMem.classList.remove('show'); });
 $('btn-feedback').addEventListener('click', function(){ el.fbStatus.textContent = ''; openOv(el.ovFeedback); });
 $('btn-fb-close').addEventListener('click', function(){ el.ovFeedback.classList.remove('show'); });
 el.ovFeedback.addEventListener('click', function(e){ if(e.target === el.ovFeedback) el.ovFeedback.classList.remove('show'); });
@@ -1143,7 +1270,7 @@ el.btnSound.addEventListener('click', function(){
 });
 $('btn-reset').addEventListener('click', function(){
   var b = this;
-  rec = {best:0, wins:0, runs:0, muted: rec.muted}; saveRec(); renderTitle();
+  rec = {best:0, wins:0, runs:0, muted: rec.muted, mem:0, unlocked:[]}; saveRec(); refreshPool(); renderTitle();
   b.textContent = '已清空 ✓'; b.classList.add('done');
   setTimeout(function(){ b.textContent = '清空本地记录'; b.classList.remove('done'); }, 1500);
 });
@@ -1152,7 +1279,6 @@ $('btn-reset').addEventListener('click', function(){
 $('ver-title').textContent = VERSION;
 $('ver-game').textContent = VERSION;
 $('guide-ver').textContent = VERSION;
-$('codex-count').textContent = CARDS.length;
 renderTitle();
 renderSoundBtn();
 showScreen('title');
@@ -1167,6 +1293,16 @@ window.__gc = {
   cardDesc: cardDesc,
   set: function(patch){ if(!st) return; Object.assign(st, patch); renderAll(); },
   setEvents: function(on){ EVENTS_ON = !!on; },
+  getMeta: function(){ return {mem: rec.mem || 0, unlocked: rec.unlocked.slice()}; },
+  setMeta: function(p){
+    if(!p) return;
+    if(p.mem !== undefined) rec.mem = p.mem | 0;
+    if(p.unlocked) rec.unlocked = p.unlocked.filter(function(id){ return CARD[id] && CARD[id].mem; });
+    saveRec(); refreshPool(); renderTitle(); renderCodex(); renderMem();
+  },
+  unlock: unlockCard,
+  poolSize: function(t){ return t ? POOL_N[t] : [POOL_N[1], POOL_N[2], POOL_N[3]]; },
+  MEM_CARDS: MEM_CARDS,
   TA: TA, TB: TB, CARDS: CARDS, EVENTS: EVENTS
 };
 })();

@@ -575,7 +575,7 @@ const OP_CORE = (() => {
     { id:2, name:'病毒来袭', total:14,
       brief:'两只病毒分别盯上右肺和左肺：召 NK 半路截杀，或留 T 细胞「清寄生」。新增第 3 个感染灶。',
       infected: [[0,5],[8,5],[4,9]],
-      enemies:  [[1,4,'bact'],[0,3,'virus'],[8,2,'virus'],[2,9,'cancer']],
+      enemies:  [[1,4,'bact'],[8,4,'bact'],[0,3,'virus'],[8,2,'virus'],[2,9,'cancer']],
       units:    [[4,5,'mac'],[3,5,'neut']] },
     { id:3, name:'癌变', total:17,
       brief:'两只癌细胞每回合 +2 HP，越拖越硬——树突呈递 + B/T 集火速杀，别让它们滚起来。',
@@ -588,9 +588,9 @@ const OP_CORE = (() => {
       enemies:  [[1,4,'bact'],[8,4,'bact'],[0,3,'virus'],[8,2,'virus'],[2,9,'cancer']],
       units:    [[4,5,'mac'],[3,5,'neut']] },
     { id:5, name:'全面应答', total:23,
-      brief:'双病毒、双癌细胞加细菌与四个感染灶——守住 5 个器官，拿下最终关。',
+      brief:'三只病毒分别扑向左肺、右肺和心脏，一只癌细胞、两只细菌加四个感染灶——守住 5 个器官，拿下最终关。',
       infected: [[0,5],[8,5],[4,9],[0,0]],
-      enemies:  [[1,4,'bact'],[0,3,'virus'],[8,2,'virus'],[2,9,'cancer'],[6,10,'cancer']],
+      enemies:  [[1,4,'bact'],[8,4,'bact'],[0,3,'virus'],[8,2,'virus'],[4,0,'virus'],[2,9,'cancer']],
       units:    [[4,5,'mac'],[3,5,'neut']] },
   ];
   const LEVEL1 = LEVELS[0];

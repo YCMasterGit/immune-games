@@ -2,11 +2,11 @@
   "name": "免疫系统游戏合集",
   "version": "v1.0-v1",
   "updated": "2026-12-30",
-  "generatedAt": "2026-12-30T23:33:51+08:00",
+  "generatedAt": "2026-12-30T23:35:10+08:00",
   "games": {
     "epitope": "v0.4-v1",
     "inflammation": "v0.3-v1",
-    "germinal-center": "v0.3-v1",
+    "germinal-center": "v0.3-v2",
     "organ-frontline": "v0.3-v1",
     "immune-command": "v0.2-v1"
   }

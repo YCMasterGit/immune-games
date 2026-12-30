@@ -554,7 +554,7 @@ const OP_CORE = (() => {
   // 自定（v0.3）：每个器官带一个被动，器官 HP>0 时生效，衰竭即失效（见各函数内 organAlive 判断）
   const ORGAN_DEFS = [
     { id:'heart',  name:'心',   hp:30, cells:[[4,3],[4,4]],
-      passive:{ key:'pump',   name:'泵血',     desc:'存活时：每回合开始 ATP 额外 +1（+2 变 +3）' } },
+      passive:{ key:'pump',   name:'泵血',     desc:'存活时：每回合开始额外 +1 ATP（+2 变 +3）' } },
     { id:'llung',  name:'左肺', hp:20, cells:[[6,2],[7,2],[6,3]],
       passive:{ key:'oxygen', name:'氧合',     desc:'存活时：每回合开始己方所有细胞回复 2 HP（不超上限）' } },
     { id:'rlung',  name:'右肺', hp:20, cells:[[1,2],[2,2],[2,3]],
@@ -1292,7 +1292,7 @@ function renderBoard() {
   function badge(cx, cy, text, kind, dx, dy) {
     const w = Math.max(5.4, text.length * 2.9 + 1.8), h = 4.4;
     const x = cx + (dx || 0) - w / 2, y = cy + (dy || 0) - h / 2;
-    const cc = (kind === 'atk' || kind === 'para' || kind === 'mut') ? ' ' + kind : '';
+    const cc = (kind === 'atk' || kind === 'para' || kind === 'mut' || kind === 'good') ? ' ' + kind : '';
     return '<g class="ov"><rect class="ib-bg' + cc + '" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h + '" rx="1.1"/>'
       + '<text class="ib-tx' + cc + '" x="' + (cx + (dx || 0)).toFixed(2) + '" y="' + (cy + (dy || 0) + 1.25).toFixed(2) + '" text-anchor="middle">' + text + '</text></g>';
   }

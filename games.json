@@ -2,7 +2,7 @@
   "name": "免疫系统游戏合集",
   "version": "v1.0-v1",
   "updated": "2026-12-30",
-  "generatedAt": "2026-12-30T23:38:56+08:00",
+  "generatedAt": "2026-12-30T23:40:19+08:00",
   "baseUrl": "https://ycmastergit.github.io/immune-games/",
   "repo": "YCMasterGit/immune-games",
   "branch": "main",
@@ -73,8 +73,8 @@
       "notes": "自动同步：游戏本体已更新至 v0.3-v2（请在 生发中心/version.json 补充本版变更说明）",
       "path": "germinal-center/",
       "url": "https://ycmastergit.github.io/immune-games/germinal-center/",
-      "bytes": 69135,
-      "sha256": "939305ad7345c8b4cb7a923f23033cceb84f4ffafdb1d7d1501eaf8bd70d99e4"
+      "bytes": 69259,
+      "sha256": "9b2e419dcc213c790a70261db44f1e84d6a3be1806543887160195d9c81252c7"
     },
     {
       "id": "organ-frontline",
@@ -96,8 +96,8 @@
       "notes": "v0.3-v1：新增 5 关战役（1 局部感染 / 2 病毒来袭 / 3 癌变 / 4 多处感染 / 5 全面应答；病原总量 11/14/17/20/23，感染格 2~4）+ 关卡选择弹层（通过解锁下一关、记录每关最佳回合）+ 结算「下一关」按钮；新增 5 个器官被动（心·泵血：每回合 ATP +3；左肺·氧合：细胞每回合 +2HP；右肺·纤毛清除：感染格≥3 自动净化 1 个非器官感染格；肝·代谢合成：每回合首次召唤 −1ATP（最低1）；肾·滤过：感染格/寄生伤害各 −1），器官 HP 归零被动即失效；敌方预告新增「净化」「+2 氧合」角标与被动减伤后的 −1/−2 数值；召唤面板标「肝−1」折扣与已用/失效提示；点器官小条查看被动说明；存档升级 v3（保留战绩与关卡进度，丢弃旧 v2 战斗存档）。",
       "path": "organ-frontline/",
       "url": "https://ycmastergit.github.io/immune-games/organ-frontline/",
-      "bytes": 113677,
-      "sha256": "5fb8a64cba598a66f3e194512dc96c948a247426f6dd7feeba816272024e7c57"
+      "bytes": 113695,
+      "sha256": "b6ae23df9bc78bf30062a7354b752fd6c0e0b86ac5c722be4db3130de3895e8d"
     },
     {
       "id": "immune-command",
@@ -119,8 +119,8 @@
       "notes": "自动同步：游戏本体已更新至 v0.3-v1（请在 免疫指挥/version.json 补充本版变更说明）",
       "path": "immune-command/",
       "url": "https://ycmastergit.github.io/immune-games/immune-command/",
-      "bytes": 161741,
-      "sha256": "fb032ba0d8b93d3da5073bac0ac8d2f87560ac2c1172e5fbf9ec9a51b588c4b2"
+      "bytes": 169285,
+      "sha256": "d4f485b2abc24cb293513d165d0ef5b5ee77cc52ab4460ff148188e550fd8c4b"
     }
   ]
 }

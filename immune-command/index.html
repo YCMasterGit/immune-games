@@ -802,7 +802,8 @@ const state = {
   arrest: false, arrestT: 0,                 // 心脏骤停倒计时（心率 >130 触发 15 秒）
   scanNext: null,                            // 抗原扫描结果 { wave, text }
   kitUsed: {},                               // 本局急救品使用计数
-  unlockedNew: 0                             // 本局胜利后新解锁的关卡号（用于结算提示）
+  unlockedNew: 0,                            // 本局胜利后新解锁的关卡号（用于结算提示）
+  peakTemp: 36.5, peakHr: 60                 // 本局最高体温 / 最高心率（结算展示）
 };
 
 /* -------------------- 画布与坐标 -------------------- */
@@ -1164,6 +1165,19 @@ function initLevel() {
   state.shake = 0;
   state.highlightOrgan = { id: null, until: 0 };
   state.hintParasite = false; state.hintBacteria = false; state.hintCancer = false;
+  /* v0.3 体温 / 心率 / 急救品 / 扫描 重置 */
+  state.temp = CFG.tempStart;
+  state.hr = CFG.hrStart;
+  state.hrCalmT = 0;
+  state.feverT = CFG.tempDmgTick;
+  state.feverCd = 0;
+  state.arrest = false;
+  state.arrestT = 0;
+  state.scanNext = null;
+  state.kitUsed = {};
+  state.unlockedNew = 0;
+  state.peakTemp = CFG.tempStart;
+  state.peakHr = CFG.hrStart;
   state.organs = ORGAN_DEFS.map(d => Object.assign({}, d, {
     hp: d.hpMax || 0, dead: false, hitFlash: 0, lastFloatT: -10
   }));
@@ -1250,6 +1264,33 @@ function onOrganChip(id) {
   showOrganTip(o);
 }
 
+/* -------------------- v0.3 症状（由体温 / 心率 / 器官状态派生；1–3 个） -------------------- */
+function getSymptoms() {
+  const list = [];
+  if (state.temp >= CFG.tempCrisis) list.push({ id: 'hyper', name: '超高热', lv: 3 });
+  else if (state.temp >= CFG.tempBuffHi) list.push({ id: 'highfever', name: '高热', lv: 2 });
+  else if (state.temp >= CFG.tempBuffLo) list.push({ id: 'fever', name: '发热', lv: 1 });
+  if (state.arrest) list.push({ id: 'arrest', name: '心脏骤停', lv: 3 });
+  else if (state.hr >= CFG.hrArrest) list.push({ id: 'tachy', name: '心动过速', lv: 3 });
+  else if (state.hr >= 110) list.push({ id: 'palp', name: '心悸', lv: 1 });
+  const lowOrg = state.organs.filter(o => !o.hub && !o.dead && o.hp / o.hpMax < 0.5).length;
+  if (lowOrg >= 2) list.push({ id: 'weak', name: '乏力', lv: 2 });
+  list.sort((a, b) => b.lv - a.lv);
+  return list.slice(0, 3);
+}
+let symCache = '';
+function syncSymBar() {
+  const el = $('#sym-bar');
+  if (!el) return;
+  const list = getSymptoms();
+  const key = list.map(s => s.id).join(',');
+  if (key !== symCache) {
+    symCache = key;
+    el.innerHTML = list.map(s => `<span class="sym-item lv${s.lv}">${s.name}</span>`).join('');
+  }
+  el.classList.toggle('hidden', list.length === 0 || state.screen !== 'game');
+}
+
 /* -------------------- HUD 同步 -------------------- */
 let hudCache = {};
 function setText(el, key, text) {
@@ -1257,7 +1298,7 @@ function setText(el, key, text) {
   if (hudCache[key] !== text) { hudCache[key] = text; el.textContent = text; }
 }
 function syncHud(force) {
-  if (force) hudCache = {};
+  if (force) { hudCache = {}; symCache = ''; }
   const e = Math.floor(state.energy);
   setText($('#v-energy'), 'energy', String(e));
   const bar = $('#energy-bar');
@@ -1272,7 +1313,41 @@ function syncHud(force) {
   else if (state.phase === 'active') sub = lv.waves[wIdx].name;
   else if (state.phase === 'inter') sub = `喘息 ${Math.max(0, state.interT).toFixed(1)}s`;
   else if (state.phase === 'done') sub = state.result === 'win' ? '已肃清' : '已失守';
+  if (state.scanNext && state.scanNext.wave === wIdx + 1 && state.phase !== 'done') sub = `扫描：${state.scanNext.short}`;
   setText($('#s-wave'), 'waveSub', sub);
+
+  /* v0.3 体温 / 心率仪表 */
+  const tStr = state.temp.toFixed(1);
+  if (hudCache.temp !== tStr) {
+    hudCache.temp = tStr;
+    const te = $('#v-temp');
+    if (te) te.innerHTML = `${tStr}<i>℃</i>`;
+  }
+  const hStr = String(Math.round(state.hr));
+  if (hudCache.hr !== hStr) {
+    hudCache.hr = hStr;
+    const he = $('#v-heart');
+    if (he) he.innerHTML = `${hStr}<i>次/分</i>`;
+  }
+  let tSub, tCls = '';
+  if (state.feverCd > 0) { tSub = `濒危 ${Math.max(0, state.feverCd).toFixed(1)}s`; tCls = 'crit'; }
+  else if (state.temp >= CFG.tempDmgAt) { tSub = '高热·器官受损'; tCls = 'crit'; }
+  else if (state.temp >= CFG.tempBuffHi) { tSub = '高热'; tCls = 'hot'; }
+  else if (state.temp >= CFG.tempBuffLo) { tSub = '发热·攻速+15%'; tCls = 'hot'; }
+  else tSub = '正常';
+  setText($('#s-temp'), 'tempSub', tSub);
+  const gt = $('#g-temp');
+  if (gt) { gt.classList.toggle('hot', tCls === 'hot'); gt.classList.toggle('crit', tCls === 'crit'); }
+  let hSub, hCls = '';
+  if (state.arrest) { hSub = `骤停 ${Math.max(0, state.arrestT).toFixed(1)}s`; hCls = 'crit'; }
+  else if (state.hr >= CFG.hrArrest) { hSub = '过速·立即降率'; hCls = 'crit'; }
+  else if (state.hr >= 110) { hSub = state.hrCalmT > 0 ? `心悸·稳定 ${state.hrCalmT.toFixed(0)}s` : '心悸'; hCls = 'hot'; }
+  else if (state.hrCalmT > 0) { hSub = `心电稳定 ${state.hrCalmT.toFixed(0)}s`; }
+  else hSub = '正常';
+  setText($('#s-heart'), 'heartSub', hSub);
+  const gh = $('#g-heart');
+  if (gh) { gh.classList.toggle('hot', hCls === 'hot'); gh.classList.toggle('crit', hCls === 'crit'); }
+  syncSymBar();
 
   if (state.sheet === 'hub') {
     const hs = $('#hub-stat');
@@ -1282,6 +1357,15 @@ function syncHud(force) {
       if (!cfg) continue;
       const locked = !!summonBlock(card.dataset.type);
       card.classList.toggle('poor', !locked && state.energy < cfg.cost);
+    }
+  } else if (state.sheet === 'kit') {
+    const km = $('#kit-med');
+    if (km) km.textContent = String(state.med);
+    for (const row of $$('.kit-row')) {
+      const r = kitCheck(row.dataset.kit);
+      row.classList.toggle('poor', !r.ok);
+      const b = row.querySelector('.kit-buy');
+      if (b) b.classList.toggle('dis', !r.ok);
     }
   }
 }
@@ -1661,12 +1745,30 @@ function startWave(idx) {
 
 function basePathogenHp(lv) { return 20 + lv.lvNo * 8; }   // 文档第 11 节：20 + 关数×8
 
+/* v0.3：主病原按关卡动态生成 —— 同一模板套上关卡主病原名 / 抗原型 / 血量倍率（自定）
+ * 普通关：hpMul 6；第 12 关三阶段 Boss：hpMul 5 / 8 / 12，体型与移速逐级提高（自定） */
+function makeBossDef(lv, phase) {
+  const k = clamp(phase | 0, 0, 2);
+  const multi = (lv.bossPhases || 1) > 1;
+  const base = lv.kind === 'bacteria'
+    ? { kind: 'bacteria', speed: 12 + k, splitInterval: multi ? [2.5, 2.2, 1.9][k] : 2.5, r: 11 + k * 1.5 }
+    : { kind: 'virus', speed: 7 + k, tickDmg: multi ? [4, 5, 6][k] : 4, tickInterval: 1.0, r: 11 + k * 1.5 };
+  return Object.assign({
+    name: lv.main + '·主株' + (multi ? ' ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][k] : ''),
+    motif: lv.motif, boss: true, hpMul: multi ? [5, 8, 12][k] : 6
+  }, base);
+}
+
 function spawnFromEvent(ev) {
   const lv = curLevel();
   if (ev.cancer) { spawnCancer(ev.cancer); return; }
   const port = PORT_DEFS.find(p => p.id === ev.port);
   if (!port) return;
-  const def = ENEMY_DEFS[ev.type || 'flu'] || ENEMY_DEFS.flu;
+  let def;
+  if (ev.type === 'boss') def = makeBossDef(lv, ev.phase || 0);
+  else if (ev.type === 'bacteria') def = ENEMY_DEFS.pneumo;
+  else if (ev.type === 'virus') def = ENEMY_DEFS.flu;
+  else def = ENEMY_DEFS[ev.type || 'flu'] || ENEMY_DEFS.flu;
   const baseHp = basePathogenHp(lv);
   const hp = Math.max(1, Math.round(baseHp * def.hpMul));
   const a0 = rnd(Math.PI * 2);
@@ -1760,12 +1862,16 @@ function retargetEnemy(e) {
   e.state = 'move';
 }
 
+/* v0.3 体温加热入口：所有升温都走这里（上限 tempCap） */
+function addHeat(v) { state.temp = clamp(state.temp + v, CFG.tempStart, CFG.tempCap); }
+
 function damageOrgan(org, dmg, source) {
   if (!org || org.dead || state.result) return;
   const real = Math.min(org.hp, dmg);
   org.hp = Math.max(0, org.hp - dmg);
   org.hitFlash = 1;
   state.damageTaken += real;
+  if (source && typeof source === 'object') addHeat(CFG.tempHit);   // 器官被病原啃咬 → 炎症升温（自定）
   state.shake = Math.min(6, state.shake + 1.5);
   if (state.time - org.lastFloatT > 0.4) {
     org.lastFloatT = state.time;
@@ -1865,6 +1971,7 @@ function killEnemy(e) {
   if (i >= 0) state.enemies.splice(i, 1);
   state.kills++;
   state.energy += CFG.energyKill;
+  addHeat(e.boss ? CFG.tempBossKill : CFG.tempKill);   // 击杀升温（自定）
   addBurst(e.x, e.y, e.boss ? '#ff7c9c' : e.kind === 'bacteria' ? '#d7e35a' : e.kind === 'cancer' ? '#e58cff' : '#ffb066', e.boss ? 22 : 9, e.boss ? 90 : 55);
   addFloat(e.x, e.y - e.r - 6, '+1 能量', '#ffd75e', 0.9, 9.5);
   if (e.boss) {
@@ -1879,6 +1986,7 @@ function onWaveCleared() {
   const lv = curLevel();
   state.med += CFG.medPerWave;
   state.energy += CFG.energyWave;
+  addHeat(CFG.tempWave);   // 清波升温（自定）
   const isLast = state.waveIndex === lv.waves.length - 1;
   if (isLast) { endLevel('win'); return; }
   toast(`第 ${state.waveIndex + 1} 波清除 · 医疗点 +${CFG.medPerWave} · 能量 +${CFG.energyWave}`);
@@ -1916,10 +2024,10 @@ function endLevel(result, reason) {
 
   save.attempts++;
   save.totalKills += state.kills;
+  const lv = curLevel();
   if (result === 'win') {
     const grade = computeGrade();
-    const lv = curLevel();
-    if (lv.id === 2) {
+    if (lv.drill) {
       save.drillClears++;
       if (save.drillBestTime == null || state.time < save.drillBestTime) save.drillBestTime = state.time;
       if (!save.drillBestGrade || (GRADE_RANK[grade] || 0) > (GRADE_RANK[save.drillBestGrade] || 0)) save.drillBestGrade = grade;
@@ -1927,6 +2035,14 @@ function endLevel(result, reason) {
       save.clears++;
       if (save.bestTime == null || state.time < save.bestTime) save.bestTime = state.time;
       if (!save.bestGrade || (GRADE_RANK[grade] || 0) > (GRADE_RANK[save.bestGrade] || 0)) save.bestGrade = grade;
+      const k = lv.idx;
+      save.levelClears[k] = (save.levelClears[k] || 0) + 1;
+      if (save.levelBestTime[k] == null || state.time < save.levelBestTime[k]) save.levelBestTime[k] = state.time;
+      if (!save.levelBestGrade[k] || (GRADE_RANK[grade] || 0) > (GRADE_RANK[save.levelBestGrade[k]] || 0)) save.levelBestGrade[k] = grade;
+      if (lv.id === save.maxLevel && lv.id < CAMPAIGN_COUNT) {
+        save.maxLevel = lv.id + 1;
+        state.unlockedNew = save.maxLevel;
+      }
     }
   }
   save.updated = new Date().toISOString();
@@ -1940,6 +2056,21 @@ function showResultModal() {
   const integrity = organIntegrity();
   const gradeKey = computeGrade();
   const g = GRADES[gradeKey];
+  const peakT = (state.peakTemp !== undefined ? state.peakTemp : state.temp).toFixed(1);
+  const peakH = Math.round(state.peakHr !== undefined ? state.peakHr : state.hr);
+  const canNext = win && !lv.drill && lv.id < CAMPAIGN_COUNT;
+  const loseText = state.defeatReason === 'heart' ? '心衰竭 —— 核心器官停止跳动，行动失败。'
+    : state.defeatReason === 'organs' ? '肺、肝、肾、脾全部衰竭，行动失败。'
+    : state.defeatReason === 'fever' ? '超高热危象 —— 体温持续 ≥41℃ 超过 30 秒，多器官功能崩溃。'
+    : state.defeatReason === 'arrest' ? '心脏骤停 —— 心率 >130 的骤停倒计时结束，器官全部停摆。'
+    : '防线被突破，行动失败。';
+  const loseTip = state.defeatReason === 'fever'
+    ? '体温 ≥41℃ 时立刻点右侧「急救品」买退热剂（4 医疗点，−0.8℃）把体温压回 41℃ 以下，否则 30 秒后失败。'
+    : state.defeatReason === 'arrest'
+    ? '心率 >130 时先用降率片（3 医疗点，−20）压住；已经进入「心脏骤停」倒计时就立刻用强心针（5 医疗点）救回。'
+    : lv.drill
+    ? '先用侦察细胞登记抗原，解锁细胞毒细胞清除寄生灶与癌变细胞；细菌定殖体要优先打掉，否则会不断分裂。'
+    : '尽早用侦察细胞采样登记抗原、解锁抗体 / 细胞毒细胞；器官被啃会同时拉高体温和心率，必要时用急救品。';
   const html = win ? `
     <div class="result-hero win">
       <div class="grade-badge" style="--gc:${g.color}"><span>${gradeKey}</span></div>
@@ -1949,15 +2080,17 @@ function showResultModal() {
       <div><span>用时</span><b>${fmtTime(state.time)}</b></div>
       <div><span>击杀</span><b>${state.kills}</b></div>
       <div><span>器官完好度</span><b>${Math.round(integrity * 100)}%</b></div>
-      <div><span>承受伤害</span><b>${Math.round(state.damageTaken)}</b></div>
-      <div><span>剩余能量</span><b>${Math.floor(state.energy)}</b></div>
+      <div><span>最高体温</span><b>${peakT}℃</b></div>
+      <div><span>最高心率</span><b>${peakH}</b></div>
       <div><span>部署细胞</span><b>${state.deployedTotal}</b></div>
     </div>
+    ${state.unlockedNew ? `<p class="result-note" style="color:var(--gold);font-weight:700;">新关卡已解锁：第 ${state.unlockedNew} 关 · ${LEVELS[state.unlockedNew - 1].name}</p>` : ''}
+    ${(!lv.drill && lv.id === CAMPAIGN_COUNT) ? '<p class="result-note" style="color:var(--gold);font-weight:700;">12 关战役全部通关！可以回头刷更高评级。</p>' : ''}
     <p class="result-note">${gradeKey === 'S' ? '全员零失误，器官几乎未受损。' : gradeKey === 'A' ? '防住了，但还有器官挂了彩。' : '赢了，但器官损失不小——试试优化布防位置。'}</p>
   ` : `
     <div class="result-hero lose">
       <div class="grade-badge lose"><span>✕</span></div>
-      <div><h3>防线失守</h3><p>${state.defeatReason === 'heart' ? '心衰竭 —— 核心器官停止跳动，行动失败。' : '肺、肝、肾、脾全部衰竭，行动失败。'}</p></div>
+      <div><h3>防线失守</h3><p>${loseText}</p></div>
     </div>
     <div class="stat-grid">
       <div><span>坚持时间</span><b>${fmtTime(state.time)}</b></div>
@@ -1965,16 +2098,19 @@ function showResultModal() {
       <div><span>到达波次</span><b>${state.waveIndex + 1} / ${lv.waves.length}</b></div>
       <div><span>承受伤害</span><b>${Math.round(state.damageTaken)}</b></div>
     </div>
-    <p class="result-note">提示：${lv.id === 2 ? '先用侦察细胞登记抗原，解锁细胞毒细胞清除寄生灶与癌变细胞；细菌定殖体要优先打掉，否则会不断分裂。' : '先放一个侦察细胞采到 2 份 ③ 四芒星 解锁细胞毒细胞，再在器官旁布置吞噬 / 杀伤细胞拦截，寄生灶用细胞毒清除。'}</p>
+    <p class="result-note">提示：${loseTip}</p>
   `;
+  const actions = canNext ? [
+    { label: `下一关 · ${LEVELS[lv.idx + 1].name}`, cls: 'btn-primary', id: 'btn-result-next', onClick: () => { closeModal(); startLevel(lv.idx + 1); } },
+    { label: '返回标题', cls: 'btn-ghost', id: 'btn-result-title', onClick: () => { closeModal(); goTitle(); } }
+  ] : [
+    { label: win ? '再次挑战' : '重新挑战', cls: 'btn-primary', id: 'btn-result-primary', onClick: () => { closeModal(); startLevel(); } },
+    { label: '返回标题', cls: 'btn-ghost', id: 'btn-result-title', onClick: () => { closeModal(); goTitle(); } }
+  ];
   openModal({
     kicker: (win ? 'MISSION COMPLETE' : 'MISSION FAILED') + ' // ' + lv.tag,
     title: '行动结算 · ' + (win ? '胜利' : '失败'),
-    html, dismissible: false,
-    actions: [
-      { label: win ? '再次挑战' : '重新挑战', cls: 'btn-primary', id: 'btn-result-primary', onClick: () => { closeModal(); startLevel(); } },
-      { label: '返回标题', cls: 'btn-ghost', id: 'btn-result-title', onClick: () => { closeModal(); goTitle(); } }
-    ]
+    html, dismissible: false, actions
   });
 }
 
@@ -2010,8 +2146,10 @@ function goTitle() {
   state.floats = [];
   state.rings = [];
   document.body.classList.remove('dragging-card');
+  document.body.classList.remove('paused');
   $('#pause-ribbon').classList.add('hidden');
   $('#organ-tip').classList.add('hidden');
+  $('#sym-bar').classList.add('hidden');
   $('#wave-banner').className = '';
   updateSelectTip();
   showScreen('title');
@@ -2033,8 +2171,9 @@ function updateDock() {
   $('#btn-restart').classList.toggle('hidden', !state.paused || !!state.result);
   $('#btn-quit').classList.toggle('hidden', !state.paused || !!state.result);
   const ribbon = $('#pause-ribbon');
-  if (state.paused && !state.result && state.screen === 'game') ribbon.classList.remove('hidden');
-  else ribbon.classList.add('hidden');
+  const showRibbon = state.paused && !state.result && state.screen === 'game';
+  ribbon.classList.toggle('hidden', !showRibbon);
+  document.body.classList.toggle('paused', showRibbon);
 }
 
 /* -------------------- 核心更新 -------------------- */

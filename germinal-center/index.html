@@ -535,20 +535,20 @@ var CARDS = [
 
   /* ---------- 记忆牌（v0.3-v2：用记忆细胞解锁后才进牌池，共 12 张） ---------- */
   /* T1（6 点） */
-  {id:'bcr',      tier:1, type:'A', name:'BCR 交联',        a:1, cond:{stat:'a', min:4, a:2}, mem:1, cost:6},
-  {id:'cd21',     tier:1, type:'B', name:'补体受体 CD21',   b:1, cond:{stat:'b', min:3, b:1}, mem:1, cost:6},
-  {id:'twinsig',  tier:1, type:'A', name:'双信号激活',       a:1, b:1, mem:1, cost:6},
-  {id:'intake',   tier:1, type:'B', name:'抗原摄取',        b:1, s:1, mem:1, cost:6},
+  {id:'bcr',      tier:1, type:'A', name:'BCR 交联',        a:1, cond:{stat:'a', min:4, a:1}, mem:1, cost:6},
+  {id:'cd21',     tier:1, type:'B', name:'补体受体 CD21',   b:1, cond:{stat:'b', min:4, b:1}, mem:1, cost:6},
+  {id:'twinsig',  tier:1, type:'A', name:'双信号激活',       a:1, cond:{stat:'b', min:3, a:1}, mem:1, cost:6},
+  {id:'intake',   tier:1, type:'B', name:'抗原摄取',        b:1, cond:{stat:'b', min:4, s:1}, mem:1, cost:6},
   /* T2（10 点） */
   {id:'trained',  tier:2, type:'A', name:'训练免疫',        a:1, cond:{stat:'inflam', min:2, a:3}, mem:1, cost:10},
-  {id:'tfr',      tier:2, type:'X', name:'滤泡调节性 T 细胞', b:1, thrNext:2, thrB:1, mem:1, cost:10},
-  {id:'centro',   tier:2, type:'A', name:'中心母细胞',       a:2, cond:{stat:'b', min:4, a:2}, mem:1, cost:10},
-  {id:'plasma',   tier:2, type:'A', name:'浆母细胞',        a:2, b:1, cond:{stat:'a', min:16, a:2}, mem:1, cost:10},
+  {id:'tfr',      tier:2, type:'X', name:'滤泡调节性 T 细胞', b:1, thrNext:2, mem:1, cost:10},
+  {id:'centro',   tier:2, type:'A', name:'中心母细胞',       a:2, cond:{stat:'b', min:5, a:2}, mem:1, cost:10},
+  {id:'plasma',   tier:2, type:'A', name:'浆母细胞',        a:1, b:1, cond:{stat:'a', min:16, a:2}, mem:1, cost:10},
   /* T3（14 点） */
   {id:'anamnesis', tier:3, type:'A', name:'回忆反应',       a:3, cond:{stat:'b', min:7, a:3}, mem:1, cost:14},
-  {id:'llpc',     tier:3, type:'S', name:'长寿命浆细胞',     a:2, s:2, mem:1, cost:14},
-  {id:'affmat',   tier:3, type:'A', name:'亲和成熟',        a:2, cond:{stat:'a', min:30, a:4}, mem:1, cost:14},
-  {id:'crossneutral', tier:3, type:'A', name:'交叉中和',     a:2, b:2, cond:{stat:'b', min:8, a:3}, mem:1, cost:14}
+  {id:'llpc',     tier:3, type:'S', name:'长寿命浆细胞',     a:3, s:2, mem:1, cost:14},
+  {id:'affmat',   tier:3, type:'A', name:'亲和成熟',        a:3, cond:{stat:'a', min:30, a:4}, mem:1, cost:14},
+  {id:'crossneutral', tier:3, type:'A', name:'交叉中和',     a:2, b:2, cond:{stat:'b', min:8, a:4}, mem:1, cost:14}
 ];
 var CARD = {};
 CARDS.forEach(function(c){ CARD[c.id] = c; });
@@ -1302,6 +1302,7 @@ window.__gc = {
   },
   unlock: unlockCard,
   poolSize: function(t){ return t ? POOL_N[t] : [POOL_N[1], POOL_N[2], POOL_N[3]]; },
+  poolIds: function(r){ return poolFor(r || 1).map(function(p){ return p[0]; }); },
   MEM_CARDS: MEM_CARDS,
   TA: TA, TB: TB, CARDS: CARDS, EVENTS: EVENTS
 };

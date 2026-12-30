@@ -1440,7 +1440,7 @@ function renderBottom() {
     html = '<div class="tipcard"><span class="tip-dot"></span>部署 ' + T.name + '：点高亮空格（1 AP + ' + cost + ' ATP' + (cost < T.atp ? '，肝−1' : '') + '）</div>';
     html += '<button class="act cancel" data-act="cancel" aria-label="取消召唤">✕</button>';
   } else {
-    html = '<div class="tipcard"><span class="tip-dot"></span>' + (state.result ? '结算完成 · 点「再战一次」重新开始' : '点选己方细胞行动；点左下「召唤细胞」选新单位（场上 ' + state.units.length + '/' + C.CFG.MAX_UNITS + '）') + '</div>';
+    html = '<div class="tipcard"><span class="tip-dot"></span>' + (state.result ? '结算完成 · 点下方按钮进入下一关或重开本关' : '点选己方细胞行动；点左下「召唤细胞」选新单位（场上 ' + state.units.length + '/' + C.CFG.MAX_UNITS + '）') + '</div>';
   }
   $('action-row').innerHTML = html;
 

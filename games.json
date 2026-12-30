@@ -2,7 +2,7 @@
   "name": "免疫系统游戏合集",
   "version": "v1.0-v1",
   "updated": "2026-12-30",
-  "generatedAt": "2026-12-30T23:40:19+08:00",
+  "generatedAt": "2026-12-30T23:41:49+08:00",
   "baseUrl": "https://ycmastergit.github.io/immune-games/",
   "repo": "YCMasterGit/immune-games",
   "branch": "main",
@@ -96,8 +96,8 @@
       "notes": "v0.3-v1：新增 5 关战役（1 局部感染 / 2 病毒来袭 / 3 癌变 / 4 多处感染 / 5 全面应答；病原总量 11/14/17/20/23，感染格 2~4）+ 关卡选择弹层（通过解锁下一关、记录每关最佳回合）+ 结算「下一关」按钮；新增 5 个器官被动（心·泵血：每回合 ATP +3；左肺·氧合：细胞每回合 +2HP；右肺·纤毛清除：感染格≥3 自动净化 1 个非器官感染格；肝·代谢合成：每回合首次召唤 −1ATP（最低1）；肾·滤过：感染格/寄生伤害各 −1），器官 HP 归零被动即失效；敌方预告新增「净化」「+2 氧合」角标与被动减伤后的 −1/−2 数值；召唤面板标「肝−1」折扣与已用/失效提示；点器官小条查看被动说明；存档升级 v3（保留战绩与关卡进度，丢弃旧 v2 战斗存档）。",
       "path": "organ-frontline/",
       "url": "https://ycmastergit.github.io/immune-games/organ-frontline/",
-      "bytes": 113695,
-      "sha256": "b6ae23df9bc78bf30062a7354b752fd6c0e0b86ac5c722be4db3130de3895e8d"
+      "bytes": 113707,
+      "sha256": "67dc74f546dd832313422585ce8bd772de31e0ff2de1c892d058d8d324f8076b"
     },
     {
       "id": "immune-command",
@@ -119,8 +119,8 @@
       "notes": "自动同步：游戏本体已更新至 v0.3-v1（请在 免疫指挥/version.json 补充本版变更说明）",
       "path": "immune-command/",
       "url": "https://ycmastergit.github.io/immune-games/immune-command/",
-      "bytes": 169285,
-      "sha256": "d4f485b2abc24cb293513d165d0ef5b5ee77cc52ab4460ff148188e550fd8c4b"
+      "bytes": 182763,
+      "sha256": "e6b55bf92fb41736f3dbef62a52b0f025c7113c08543eca60a757ba38251561d"
     }
   ]
 }

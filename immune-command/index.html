@@ -135,6 +135,9 @@ button:active{transform:scale(.97);}
 #wave-banner.unlock .wb-main{font-size:22px;color:#ffe9a8;text-shadow:0 0 22px rgba(255,215,94,.7),0 2px 6px rgba(0,0,0,.6);}
 #wave-banner.unlock .wb-sub{color:#7ff0b8;}
 #wave-banner.unlock .wb-line{background:linear-gradient(90deg,transparent,#ffd75e,transparent);}
+#wave-banner.danger .wb-main{font-size:24px;color:#ff8ea0;text-shadow:0 0 24px rgba(255,93,115,.8),0 2px 6px rgba(0,0,0,.6);}
+#wave-banner.danger .wb-sub{color:#ffc2b0;}
+#wave-banner.danger .wb-line{background:linear-gradient(90deg,transparent,#ff5d73,transparent);}
 
 #select-tip{position:absolute;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:24;display:flex;align-items:center;gap:2px;padding:0 4px 0 14px;border-radius:999px;background:rgba(6,28,52,.96);border:1px solid var(--cyan);box-shadow:0 0 16px rgba(95,225,255,.25);font-size:12px;color:var(--ink);white-space:nowrap;width:max-content;max-width:calc(100vw - 16px);}
 #select-tip-text{line-height:1;padding:11px 0;}
@@ -1438,15 +1441,106 @@ function motifSVG(idx, size = 24) {
   return `<svg viewBox="-16 -16 32 32" width="${size}" height="${size}" fill="none" stroke="#5fe1ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 }
 
+/* -------------------- v0.3 急救品（医疗点商店：即时生效） -------------------- */
 const KIT_ITEMS = [
-  ['退热剂', 4, '体温 −0.8℃'],
-  ['强心针', 5, '心脏骤停时立即救回'],
-  ['降率片', 3, '心率 −20'],
-  ['抗菌剂', 6, '全场细菌 HP −30%'],
-  ['抗病毒剂', 6, '全场病毒 HP −30%'],
-  ['抗肿瘤剂', 7, '全场癌 HP −30%'],
-  ['抗原扫描', 3, '显示下一波病原的抗原型']
+  { id: 'antipyretic', name: '退热剂', price: 4, eff: '体温 −0.8℃', desc: '发热或逼近 40℃ 时使用；体温正常时不可用。' },
+  { id: 'adrenaline', name: '强心针', price: 5, eff: '心脏骤停时立即救回', desc: '只能在骤停倒计时中使用：解除骤停，心率回到 78，并获得 30 秒心电稳定。' },
+  { id: 'ratepill', name: '降率片', price: 3, eff: '心率 −20', desc: '心率偏高、逼近 130 时使用；心率正常时不可用。' },
+  { id: 'antibac', name: '抗菌剂', price: 6, eff: '全场细菌 HP −30%', desc: '立刻削减场上全部自由细菌（含定殖体与子代）当前 HP 的 30%。' },
+  { id: 'antiviral', name: '抗病毒剂', price: 6, eff: '全场病毒 HP −30%', desc: '立刻削减场上全部自由病毒当前 HP 的 30%（已钻入器官的寄生灶不受影响）。' },
+  { id: 'antitumor', name: '抗肿瘤剂', price: 7, eff: '全场癌变细胞 HP −30%', desc: '立刻削减场上全部癌变细胞当前 HP 的 30%。' },
+  { id: 'scan', name: '抗原扫描', price: 3, eff: '显示下一波病原的抗原型', desc: '提前知道下一波会出现的抗原型，结果显示在波次仪表上。' }
 ];
+const KIT_BY_ID = {};
+for (const it of KIT_ITEMS) KIT_BY_ID[it.id] = it;
+
+/* 下一波序号：准备阶段 = 第 1 波；进行中 / 喘息 = 当前波 +1；最后一波进行中 / 已结束 = null */
+function nextWaveIndex() {
+  const total = curLevel().waves.length;
+  if (state.phase === 'prep') return 0;
+  if (state.phase === 'active' || state.phase === 'inter') return state.waveIndex + 1 < total ? state.waveIndex + 1 : null;
+  return null;
+}
+function nextWaveMotifs() {
+  const nw = nextWaveIndex();
+  if (nw == null) return null;
+  const lv = curLevel();
+  const set = [];
+  for (const ev of lv.waves[nw].events) {
+    const k = eventKind(lv, ev);
+    const m = ev.type === 'boss' ? lv.motif : k === 'virus' ? ENEMY_DEFS.flu.motif : k === 'bacteria' ? ENEMY_DEFS.pneumo.motif : ENEMY_DEFS.cancer.motif;
+    if (!set.includes(m)) set.push(m);
+  }
+  return { wave: nw + 1, motifs: set };
+}
+function kitCheck(id) {
+  const item = KIT_BY_ID[id];
+  if (!item) return { ok: false, reason: 'none' };
+  if (state.screen !== 'game' || state.phase === 'done' || state.result) return { ok: false, reason: 'state' };
+  if (state.med < item.price) return { ok: false, reason: 'med' };
+  if (id === 'antipyretic' && state.temp <= CFG.tempStart + 0.05) return { ok: false, reason: 'why' };
+  if (id === 'ratepill' && state.hr <= CFG.hrStart + 2) return { ok: false, reason: 'why' };
+  if (id === 'adrenaline' && !state.arrest) return { ok: false, reason: 'why' };
+  if (id === 'antibac' || id === 'antiviral' || id === 'antitumor') {
+    const kind = id === 'antibac' ? 'bacteria' : id === 'antiviral' ? 'virus' : 'cancer';
+    if (!state.enemies.some(e => e.kind === kind && e.state !== 'parasite')) return { ok: false, reason: 'why' };
+  }
+  if (id === 'scan' && nextWaveIndex() == null) return { ok: false, reason: 'why' };
+  return { ok: true, reason: '' };
+}
+function buyKit(id) {
+  const item = KIT_BY_ID[id];
+  if (!item) return { ok: false, msg: '没有这个急救品' };
+  const chk = kitCheck(id);
+  if (!chk.ok) {
+    const msg = chk.reason === 'med' ? `医疗点不足（需要 ${item.price}，现有 ${state.med}）`
+      : chk.reason === 'state' ? '当前不能使用急救品'
+      : id === 'antipyretic' ? '体温正常，不需要退热剂'
+      : id === 'ratepill' ? '心率正常，不需要降率片'
+      : id === 'adrenaline' ? '现在没有心脏骤停，强心针只能在骤停倒计时中使用'
+      : id === 'scan' ? '已是最后一波，没有下一波可扫描'
+      : '场上没有对应的病原体';
+    toast(msg);
+    return { ok: false, msg };
+  }
+  state.med -= item.price;
+  state.kitUsed[id] = (state.kitUsed[id] || 0) + 1;
+  let msg = '';
+  if (id === 'antipyretic') {
+    state.temp = Math.max(CFG.tempStart, state.temp - 0.8);
+    if (state.feverCd > 0 && state.temp < CFG.tempCrisis) { state.feverCd = 0; addFloat(150, 410, '濒危解除', '#7ff0b8', 1.2, 10); }
+    msg = `退热剂起效 · 体温 ${state.temp.toFixed(1)}℃`;
+  } else if (id === 'adrenaline') {
+    state.arrest = false; state.arrestT = 0;
+    state.hr = Math.min(state.hr, 78);
+    state.hrCalmT = CFG.hrCalmTime;
+    msg = '强心针起效 · 心律恢复，30 秒心电稳定';
+  } else if (id === 'ratepill') {
+    state.hr = Math.max(50, state.hr - 20);
+    msg = `降率片起效 · 心率 ${Math.round(state.hr)}`;
+  } else if (id === 'antibac' || id === 'antiviral' || id === 'antitumor') {
+    const kind = id === 'antibac' ? 'bacteria' : id === 'antiviral' ? 'virus' : 'cancer';
+    const label = kind === 'bacteria' ? '细菌' : kind === 'virus' ? '病毒' : '癌变细胞';
+    let n = 0;
+    for (const e of state.enemies.slice()) {
+      if (e.kind !== kind || e.state === 'parasite' || e.hp <= 0) continue;
+      const dmg = e.hp * 0.3;
+      e.hp -= dmg; n++;
+      addFloat(e.x, e.y - e.r - 5, `-${Math.max(1, Math.round(dmg))}`, '#ffb454', 0.9, 9);
+      if (e.hp <= 0.001) killEnemy(e);
+    }
+    msg = `${item.name}起效 · ${n} 只${label} HP −30%`;
+  } else if (id === 'scan') {
+    const res = nextWaveMotifs();
+    const short = res.motifs.map(m => ANTIGEN_NUM[m]).join('');
+    const text = res.motifs.map(m => `${ANTIGEN_NUM[m]}${ANTIGEN_NAMES[m]}`).join('、');
+    state.scanNext = { wave: res.wave, motifs: res.motifs, short, text };
+    msg = `抗原扫描 · 第 ${res.wave} 波抗原型：${text}`;
+  }
+  toast(msg, 2400);
+  syncHud(true);
+  return { ok: true, msg };
+}
 
 const SHEETS = {
   hub: {
@@ -1479,10 +1573,12 @@ const SHEETS = {
   kit: {
     title: '急救品 · 医疗点商店',
     render() {
-      return `<div class="lock-note">v0.3 开放：急救品将用医疗点购买（当前医疗点仅展示，每清一波 +10）。</div>
-        ${KIT_ITEMS.map(([name, price, eff]) => `<div class="kit-row" data-locked="急救品将在 v0.3 开放">
-          <span class="kit-name">${name}</span><span class="kit-price">${price} 医疗点</span><span class="kit-eff">${eff}</span><span class="kit-tag">v0.3</span>
-        </div>`).join('')}`;
+      return `<div class="codex-note" style="margin-bottom:2px;">医疗点 <b id="kit-med" style="color:#7ff0b8">${state.med}</b> · 即时生效，可暂停后慢慢选。开局 20，每清一波 +10。</div>
+        ${KIT_ITEMS.map(it => `<div class="kit-row" data-kit="${it.id}">
+          <div class="kit-main"><div class="kit-line"><span class="kit-name">${it.name}</span><span class="kit-price">${it.price} 医疗点</span></div><div class="kit-eff">${it.eff} · ${it.desc}</div></div>
+          <button class="kit-buy" type="button" data-kit="${it.id}" aria-label="使用${it.name}">使用</button>
+        </div>`).join('')}
+        <div class="sheet-hint">医疗点有限：先看清局面再买——体温逼近 40℃ 备退热剂，心率破 110 备降率片，骤停倒计时里立刻用强心针。</div>`;
     }
   },
   codex: {
@@ -1490,7 +1586,7 @@ const SHEETS = {
     render() {
       const regCount = save.registered.filter(Boolean).length;
       const cur = curLevel();
-      return `<div class="codex-note">v0.2 已接入「抗原登记」：侦察细胞每抓到同型抗原 2 次登记 1 条（局外永久保存），登记后解锁 抗体细胞 / 细胞毒细胞。完整图鉴（6 抗原 × 12 病原收集页、3 / 5 / 7 条加成）在 v0.4 开放。当前已登记 <b style="color:#7ff0b8">${regCount}/6</b>。</div>
+      return `<div class="codex-note">已接入「抗原登记」：侦察细胞每抓到同型抗原 2 次登记 1 条（局外永久保存），登记后解锁 抗体细胞 / 细胞毒细胞。完整图鉴（6 抗原 × 12 病原收集页、3 / 5 / 7 条加成）在 v0.4 开放。当前已登记 <b style="color:#7ff0b8">${regCount}/6</b>。</div>
         <div class="ag-grid">
           ${ANTIGEN_NAMES.map((n, i) => {
             const reg = save.registered[i], sm = save.samples[i] || 0;
@@ -1508,9 +1604,23 @@ const SHEETS = {
   sym: {
     title: '症状 · 生命体征',
     render() {
-      return `<div class="sym-now"><span class="sym-dot"></span>当前症状：无</div>
-        <p class="sym-p">体温 / 心率双刃与症状系统将在 v0.3 接入：体温升到 37.5–39.5℃ 全体攻速 +15%；超过 40℃ 器官持续受损；心率超过 130 会触发心脏骤停倒计时。</p>
-        <p class="sym-p" style="color:var(--dim);">v0.2 原型阶段，顶部仪表盘的体温（36.5℃）与心率（60）只显示基线值。</p>`;
+      const list = getSymptoms();
+      const cur = list.length ? list.map(s => s.name).join(' · ') : '无';
+      const rows = [
+        ['发热', '体温 37.5–39.5℃', '全体免疫细胞攻速 +15%（双刃：这是增益区间）'],
+        ['高热', '体温 39.5–41℃', '再升 0.5℃ 就伤器官；逼近 40℃ 时准备退热剂'],
+        ['超高热', '体温 ≥41℃', '进入「濒危」倒计时 30 秒，归零仍 ≥41℃ 即失败；退热剂可把体温降回来'],
+        ['心悸', '心率 110–130', '心脏负荷加重，再快就要骤停'],
+        ['心动过速', '心率 ≥130', '触发「心脏骤停」倒计时 15 秒，归零器官全灭；强心针立即救回'],
+        ['乏力', '≥2 个器官低于 50% HP', '器官负担过重，尽快清场或加固布防']
+      ];
+      return `<div class="sym-now"><span class="sym-dot"></span>当前症状：${cur}</div>
+        <p class="sym-p">体温 <b style="color:#ffb454">${state.temp.toFixed(1)}℃</b> · 心率 <b style="color:#ffb454">${Math.round(state.hr)}</b> 次/分${state.feverCd > 0 ? ` · <b style="color:#ff5d73">濒危 ${state.feverCd.toFixed(1)}s</b>` : ''}${state.arrest ? ` · <b style="color:#ff5d73">骤停 ${state.arrestT.toFixed(1)}s</b>` : ''}</p>
+        <p class="sym-p">体温和心率是一把双刃剑：发热区间攻速 +15%，但体温越高心率越快——超过 40℃ 器官持续受损，≥41℃ 进入「濒危」倒计时；心率超过 130 会触发「心脏骤停」倒计时。用右侧「急救品」里的退热剂 / 降率片 / 强心针把两条线压在安全区。</p>
+        <table>
+          <tr><th>症状</th><th>触发</th><th>说明</th></tr>
+          ${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}
+        </table>`;
     }
   }
 };
@@ -1522,7 +1632,17 @@ function refreshSheet() {
   const body = $('#sheet-body');
   body.innerHTML = SHEETS[key].render();
   if (key === 'hub') bindHubCards();
+  if (key === 'kit') bindKitRows();
   syncHud(true);
+}
+function bindKitRows() {
+  $$('.kit-buy').forEach(btn => {
+    btn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      buyKit(btn.dataset.kit);
+      if (state.sheet === 'kit') refreshSheet();
+    });
+  });
 }
 function openSheet(key) {
   if (state.sheet === key) { closeSheet(); return; }
@@ -2205,7 +2325,72 @@ function update(dt) {
     if (state.interT <= 0) startWave(state.waveIndex + 1);
   }
 
-  // 细胞攻击
+  /* ---- v0.3 体温 / 心率双刃（文档第 4 节；曲线自定） ---- */
+  // 1) 体温自然回落：战斗中有病原在场 −0.02℃/s，安全间隙 −0.10℃/s
+  const fighting = state.phase === 'active' && state.enemies.length > 0;
+  if (state.temp > CFG.tempStart) {
+    state.temp = Math.max(CFG.tempStart, state.temp - (fighting ? CFG.tempDecayFight : CFG.tempDecayCalm) * dt);
+  }
+  if (state.temp > state.peakTemp) state.peakTemp = state.temp;
+
+  // 2) >40℃：每 5 秒所有存活器官 −1 HP（source 'fever' 不计入升温）
+  if (state.temp > CFG.tempDmgAt && !state.result) {
+    state.feverT -= dt;
+    while (state.feverT <= 0 && !state.result) {
+      state.feverT += CFG.tempDmgTick;
+      addFloat(150, 236, `高烧 器官 -${CFG.tempDmgAmt}`, '#ff9b6b', 0.9, 8.5);
+      for (const o of state.organs) {
+        if (o.hub || o.dead) continue;
+        damageOrgan(o, CFG.tempDmgAmt, 'fever');
+      }
+    }
+  } else {
+    state.feverT = CFG.tempDmgTick;
+  }
+  if (state.result) return;
+
+  // 3) ≥41℃：进入「濒危」倒计时 30 秒；期间降回 <41 即解除；倒计时归零仍 ≥41 → 超高热危象失败
+  if (state.temp >= CFG.tempCrisis) {
+    if (state.feverCd <= 0) {
+      state.feverCd = CFG.crisisTime;
+      showBanner('体温濒危', `≥41℃ · ${CFG.crisisTime} 秒内用退热剂降温`, 2400, 'danger');
+      toast('超高热危象！点右侧「急救品」用退热剂降温', 3000);
+    } else {
+      state.feverCd -= dt;
+      if (state.feverCd <= 0) { state.feverCd = 0; endLevel('defeat', 'fever'); return; }
+    }
+  } else if (state.feverCd > 0) {
+    state.feverCd = 0;
+    addFloat(150, 400, '濒危解除', '#7ff0b8', 1.1, 10);
+    toast('体温回落，濒危解除', 1600);
+  }
+
+  // 4) 心率：目标 = 60 + (体温 − 36.5) × 18 + min(20, 场上病原 × 2)；按 5/s 上升、7/s 回落逼近
+  if (state.hrCalmT > 0) state.hrCalmT = Math.max(0, state.hrCalmT - dt);
+  const hrTarget = CFG.hrStart + Math.max(0, state.temp - CFG.tempStart) * CFG.hrTempK + Math.min(CFG.hrEnemyCap, state.enemies.length * CFG.hrEnemyK);
+  if (state.hr < hrTarget) state.hr = Math.min(hrTarget, state.hr + CFG.hrRise * dt);
+  else if (state.hr > hrTarget) state.hr = Math.max(hrTarget, state.hr - CFG.hrFall * dt);
+  if (state.hr > state.peakHr) state.peakHr = state.hr;
+
+  // 5) >130：触发「心脏骤停」倒计时 15 秒（心电稳定期间不触发）；归零 → 器官全灭 → 失败
+  if (state.hr > CFG.hrArrest && !state.arrest && state.hrCalmT <= 0) {
+    state.arrest = true;
+    state.arrestT = CFG.arrestTime;
+    showBanner('心脏骤停', `心率 ${Math.round(state.hr)} · ${CFG.arrestTime} 秒内用强心针救回`, 2400, 'danger');
+    toast('心脏骤停！立刻点右侧「急救品」用强心针', 3000);
+  } else if (state.arrest) {
+    state.arrestT -= dt;
+    if (state.arrestT <= 0) {
+      state.arrestT = 0;
+      for (const o of state.organs) { if (!o.hub && !o.dead) { o.hp = 0; o.dead = true; } }
+      syncOrganList();
+      endLevel('defeat', 'arrest');
+      return;
+    }
+  }
+
+  // 细胞攻击（体温 37.5–39.5℃ 时攻速 +15%）
+  const tempBuff = state.temp >= CFG.tempBuffLo && state.temp <= CFG.tempBuffHi;
   for (const c of state.cells) {
     if (c.cdLeft > 0) c.cdLeft -= dt;
     if (c.anim > 0) c.anim = Math.max(0, c.anim - dt * 5);
@@ -2215,7 +2400,7 @@ function update(dt) {
       const tgt = findTargetFor(c, cfg.range);
       if (tgt) {
         fireProjectile(c, tgt, cfg);
-        c.cdLeft = cfg.cd;
+        c.cdLeft = cfg.cd / (tempBuff ? CFG.tempBuffMul : 1);
         c.anim = 1;
       }
     }
@@ -3089,12 +3274,12 @@ function bindEvents() {
   window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
 
   // 标题
-  $('#btn-start').addEventListener('click', () => openBriefing(0));
-  $('#btn-drill').addEventListener('click', () => openBriefing(1));
+  $('#btn-start').addEventListener('click', () => openBriefing(clamp(save.maxLevel || 1, 1, CAMPAIGN_COUNT) - 1));
+  $('#btn-levels').addEventListener('click', openLevelSelect);
   $('#btn-help').addEventListener('click', openHelp);
   $('#btn-science').addEventListener('click', openScience);
   $('#btn-reset').addEventListener('click', () => {
-    openConfirm('重置存档？', '将清空通关次数、最佳评级与最佳用时，且无法恢复。', () => {
+    openConfirm('重置存档？', '将清空 12 关战役进度、通关次数、抗原登记、最佳评级与最佳用时，且无法恢复。', () => {
       save = defaultSave();
       try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
       updateTitleRecord();
@@ -3121,10 +3306,22 @@ function bindEvents() {
   canvas.addEventListener('contextmenu', ev => ev.preventDefault());
 
   // 仪表点按提示
-  $('#g-temp').addEventListener('click', () => toast('体温：当前 36.5℃ 基线 · 体温 / 心率双刃将在 v0.3 接入'));
-  $('#g-heart').addEventListener('click', () => toast('心率：当前 60 次/分 基线 · 体温 / 心率双刃将在 v0.3 接入'));
+  $('#g-temp').addEventListener('click', () => {
+    const s = state.temp >= CFG.tempCrisis ? `濒危倒计时 ${state.feverCd.toFixed(1)}s：立刻用退热剂降温`
+      : state.temp > CFG.tempDmgAt ? '超过 40℃：每 5 秒所有器官 −1 HP；≥41℃ 进入 30 秒濒危倒计时'
+      : state.temp >= CFG.tempBuffLo ? '发热区间：全体免疫细胞攻速 +15%'
+      : '体温基线 36.5℃：击杀 / 清波 / 器官被啃会升温';
+    toast(`体温 ${state.temp.toFixed(1)}℃ · ${s}`, 2200);
+  });
+  $('#g-heart').addEventListener('click', () => {
+    const s = state.arrest ? `心脏骤停倒计时 ${state.arrestT.toFixed(1)}s：立刻用强心针救回`
+      : state.hr > CFG.hrArrest ? '心动过速：立刻用降率片，否则即将骤停'
+      : state.hrCalmT > 0 ? `心电稳定剩余 ${state.hrCalmT.toFixed(0)}s`
+      : '心率随体温与场上病原数升高；>130 触发 15 秒心脏骤停倒计时';
+    toast(`心率 ${Math.round(state.hr)} 次/分 · ${s}`, 2200);
+  });
   $('#g-energy').addEventListener('click', () => toast('能量：开局 16，每 2.5 秒 +1，击杀病原 +1，清一波 +4，用于在免疫中枢召唤细胞'));
-  $('#g-med').addEventListener('click', () => toast('医疗点：开局 20，每清一波 +10，用于购买急救品（v0.3 开放）'));
+  $('#g-med').addEventListener('click', () => toast('医疗点：开局 20，每清一波 +10，点右侧「急救品」即时购买急救品'));
   $('#g-wave').addEventListener('click', () => toast(`当前关卡共 ${curLevel().waves.length} 波，最后一波主病原登场`));
 
   // 底部控制
@@ -3165,16 +3362,17 @@ function snapshot() {
   const lv = curLevel();
   const unlocked = {};
   for (const t of CELL_ORDER) unlocked[t] = !summonBlock(t);
+  const syms = getSymptoms();
   return {
     version: VERSION, screen: state.screen, phase: state.phase, paused: state.paused, speed: state.speed,
-    level: lv.id, levelName: lv.name, time: Math.round(state.time * 100) / 100, energy: state.energy, energyT: Math.round(state.energyT * 100) / 100,
+    level: lv.id, levelIdx: lv.idx, isDrill: !!lv.drill, levelName: lv.name, time: Math.round(state.time * 100) / 100, energy: state.energy, energyT: Math.round(state.energyT * 100) / 100,
     med: state.med, waveIndex: state.waveIndex, waveTotal: lv.waves.length, waveTime: Math.round(state.waveTime * 100) / 100,
     kills: state.kills, result: state.result, defeatReason: state.defeatReason,
     organs: state.organs.map(o => ({ id: o.id, hp: Math.round(o.hp * 10) / 10, max: o.hpMax || 0, dead: !!o.dead })),
     integrity: Math.round(organIntegrity() * 1000) / 1000,
     cells: state.cells.map(c => ({ id: c.id, type: c.type, x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10, readyIn: Math.round(Math.max(0, c.readyAt - state.time) * 10) / 10 })),
     enemies: state.enemies.map(e => ({
-      id: e.id, kind: e.kind, state: e.state, boss: !!e.boss, child: !!e.child, motif: e.motif,
+      id: e.id, kind: e.kind, state: e.state, boss: !!e.boss, child: !!e.child, motif: e.motif, name: e.name,
       hp: Math.round(e.hp * 10) / 10, maxHp: Math.round(e.maxHp * 10) / 10,
       x: Math.round(e.x * 10) / 10, y: Math.round(e.y * 10) / 10,
       target: e.targetOrganId || e.hostOrganId || null, sampled: !!e.sampled,
@@ -3184,7 +3382,23 @@ function snapshot() {
     sheet: state.sheet, selectedType: state.selectedType, modalOpen: isModalOpen(),
     deployedTotal: state.deployedTotal, damageTaken: Math.round(state.damageTaken * 10) / 10,
     registered: save.registered.slice(), samples: save.samples.slice(), unlocked,
-    routes: Object.fromEntries(Object.entries(state.portRoutes).map(([k, v]) => [k, v.organId]))
+    routes: Object.fromEntries(Object.entries(state.portRoutes).map(([k, v]) => [k, v.organId])),
+    /* v0.3 */
+    temp: Math.round(state.temp * 100) / 100, hr: Math.round(state.hr * 10) / 10,
+    peakTemp: Math.round(state.peakTemp * 100) / 100, peakHr: Math.round(state.peakHr * 10) / 10,
+    tempBuff: state.temp >= CFG.tempBuffLo && state.temp <= CFG.tempBuffHi,
+    feverCd: Math.round(state.feverCd * 10) / 10,
+    arrest: !!state.arrest, arrestT: Math.round(state.arrestT * 10) / 10,
+    hrCalmT: Math.round(state.hrCalmT * 10) / 10,
+    symptoms: syms.map(s => s.name), symptomIds: syms.map(s => s.id),
+    scan: state.scanNext ? { wave: state.scanNext.wave, motifs: state.scanNext.motifs.slice(), short: state.scanNext.short } : null,
+    kitUsed: Object.assign({}, state.kitUsed),
+    unlockedNew: state.unlockedNew,
+    progress: {
+      maxLevel: save.maxLevel, cleared: clearedLevelCount(),
+      levelClears: save.levelClears.slice(), levelBestGrade: save.levelBestGrade.slice(), levelBestTime: save.levelBestTime.slice(),
+      clears: save.clears, drillClears: save.drillClears, drillBestGrade: save.drillBestGrade
+    }
   };
 }
 
@@ -3217,8 +3431,8 @@ function debugSpawnEnemy(kind, x, y) {
     e = makeDebugEnemy(def, baseHp, x, y, 'move');
     const near = nearestFrom(x, y, { aliveOnly: true });
     if (near) { e.targetOrganId = near.organ.id; e.tx = near.part.x; e.ty = near.part.y; e.stopAt = near.part.r + def.r * 0.6 + 1; }
-  } else if (kind === 'fluBoss') {
-    const def = ENEMY_DEFS.fluBoss;
+  } else if (kind === 'fluBoss' || kind === 'boss') {
+    const def = makeBossDef(lv, 0);
     e = makeDebugEnemy(def, Math.round(baseHp * def.hpMul), x, y, 'move'); e.boss = true;
     const near = nearestFrom(x, y, { aliveOnly: true });
     if (near) { e.targetOrganId = near.organ.id; e.tx = near.part.x; e.ty = near.part.y; e.stopAt = near.part.r + def.r * 0.6 + 1; }
@@ -3258,6 +3472,17 @@ window.__IC = {
     if (o && !o.hub) damageOrgan(o, dmg, null);
     return snapshot();
   },
+  /* v0.3 调试：直接设置体温 / 心率 / 医疗点；购买急救品；查询急救品可用性 */
+  debugSet: (o = {}) => {
+    if (o.temp !== undefined) state.temp = clamp(+o.temp, CFG.tempStart, CFG.tempCap);
+    if (o.hr !== undefined) state.hr = clamp(+o.hr, 40, 200);
+    if (o.med !== undefined) state.med = Math.max(0, +o.med | 0);
+    if (o.hrCalmT !== undefined) state.hrCalmT = Math.max(0, +o.hrCalmT || 0);
+    syncHud(true);
+    return snapshot();
+  },
+  buyKit: (id) => { const r = buyKit(id); if (state.sheet === 'kit') refreshSheet(); return r; },
+  kitCheck: (id) => kitCheck(id),
   worldToClient: (x, y) => worldToClient(x, y),
   clientToWorld: (x, y) => clientToWorld(x, y),
   get view() { return Object.assign({}, view); },

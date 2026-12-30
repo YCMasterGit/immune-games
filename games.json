@@ -2,7 +2,7 @@
   "name": "免疫系统游戏合集",
   "version": "v1.0-v1",
   "updated": "2026-12-30",
-  "generatedAt": "2026-12-30T23:41:49+08:00",
+  "generatedAt": "2026-12-30T23:44:13+08:00",
   "baseUrl": "https://ycmastergit.github.io/immune-games/",
   "repo": "YCMasterGit/immune-games",
   "branch": "main",
@@ -22,13 +22,13 @@
         "表位拼图 / 完美 8 伤",
         "突变 · 记忆卡 · 牌库解锁"
       ],
-      "version": "v0.4-v1",
+      "version": "v0.5-v1",
       "updated": "2026-12-30",
-      "notes": "新增「图鉴」弹层（标题页入口，表位符号 / 病原体 / 卡牌三页，卡牌页 30 张含解锁进度）；后期难度重校准：器官每回合回血 1→2，每关病原血量成长 0.015→0.006，癌细胞血量倍率 1.5→1.3，第 10/11 关波次微调；第 12 关三阶段 Boss 改到第 8 波登场，Boss 血量 55/70/85→40/50/62、咬伤 5/5/6→4/4/5；满手拼不出 2 对时提示栏会提示用免疫逃逸清手牌；帮助文案同步（回血 2、Boss 第 8 波）",
+      "notes": "自动同步：游戏本体已更新至 v0.5-v1（请在 表位/version.json 补充本版变更说明）",
       "path": "epitope/",
       "url": "https://ycmastergit.github.io/immune-games/epitope/",
-      "bytes": 135689,
-      "sha256": "21e55199e91b4fa7dfc7afc68e5bf5364e3c622eee8999dcc1d1395f01ededdc"
+      "bytes": 145239,
+      "sha256": "feb8fa30eeac9695e5636bec67fa63b96122c23b95abe139b709e8f59b6d0120"
     },
     {
       "id": "inflammation",
@@ -45,13 +45,13 @@
         "7 种免疫细胞 + Treg",
         "四段炎症条 · 无尽模式"
       ],
-      "version": "v0.3-v1",
+      "version": "v0.4-v1",
       "updated": "2026-12-30",
-      "notes": "控温教练：首次进入加速带 / 红线带 / 满场仍上涨时各弹一次首触教学提示（写入存档，只弹一次）；点顶部炎症表可看「炎症账单」（下回合数值、所在带、细胞炎 / 衰减 / 净增拆解）；结算面板新增「最高炎症」；模拟器加 --endless 并重新压测无尽模式",
+      "notes": "自动同步：游戏本体已更新至 v0.4-v1（请在 炎症风暴/version.json 补充本版变更说明）",
       "path": "inflammation/",
       "url": "https://ycmastergit.github.io/immune-games/inflammation/",
-      "bytes": 80093,
-      "sha256": "98e3da5a764bc1b31e26f90ba1140ce995ffad8aa7bc1197597cbe0e238e6447"
+      "bytes": 91961,
+      "sha256": "dfe87df3fc0c8887afea4c0fd8996d8193c8bc879efa1ef260c0f5633be7a7ec"
     },
     {
       "id": "germinal-center",
@@ -119,8 +119,8 @@
       "notes": "自动同步：游戏本体已更新至 v0.3-v1（请在 免疫指挥/version.json 补充本版变更说明）",
       "path": "immune-command/",
       "url": "https://ycmastergit.github.io/immune-games/immune-command/",
-      "bytes": 182763,
-      "sha256": "e6b55bf92fb41736f3dbef62a52b0f025c7113c08543eca60a757ba38251561d"
+      "bytes": 182809,
+      "sha256": "acff8e24325cdc3706568ab42839d4b35bfd3546a7d2134a1a208c7b32f27329"
     }
   ]
 }

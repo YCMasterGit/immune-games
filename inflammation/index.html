@@ -7,13 +7,16 @@
 <meta name="theme-color" content="#04080a">
 <title>炎症风暴 · 双轴资源策略</title>
 <!--
-  《炎症风暴》v0.3-v1
+  《炎症风暴》v0.4-v1
   单文件 · 离线可跑 · 手机竖屏（360–430px）
   设计依据：../免疫系统游戏立项/02_炎症风暴_双轴资源策略.md
   v0.2-v1：Treg 炎值 −8 → −6（炎症轴全程带电：标准解不再零净增，必须用「休息」把炎症稳在 40–69 加速带）；
            后期波次加压；炎症预测行直接显示下回合数值与所在带。
   v0.3-v1：控温教练 —— 三条首触教学提示（加速带 / 红线带 / 满场免费刹车，存进存档只弹一次）；
            点炎症表看「炎症账单」（细胞炎 / 衰减 / 休息逐项拆开）；结算面板加「最高炎症」；玩法说明补对应操作。
+  v0.4-v1：波间补强 —— 每清 2 波（第 2、4、6… 波）结算窗口给出 3 张战术卡，三选一永久生效（同一局不重复，共 17 张）；
+           给 T/B/NK/中性粒 补输出、让 B 脱离标记 / NK 能打器官前病原、或者改造炎症轴（衰减 / 休息 / 抗炎针 / 风暴 / 红线带）；
+           点顶部波数可查看本局已选补强。
   玩法：医疗监护仪风格的双轴资源策略。感染负荷（所有存活病原 HP 之和）vs 炎症值（0–100）。
         每 2 秒结算 1 回合（心跳）；4 条通道（入口→器官：心/肺/肝/肾），每条 3 格可部署，7 种免疫细胞。
         炎症 40–70 攻速 +20%；70–90 伤害 +40% 但所有器官每回合 −1 HP；≥90 细胞因子风暴。
@@ -255,9 +258,19 @@
   #gate .g-next{font-size:12px;line-height:1.55;color:#cfe9df}
   #gate .g-next b{color:var(--amber)}
   #gate .g-cd{font-size:10.5px;color:var(--dim);font-family:"Cascadia Mono",Consolas,monospace}
-  #gate button{margin-top:2px;border:1px solid var(--amber);background:rgba(255,178,36,.16);color:var(--amber);
+  /* v0.4：补强三选一 */
+  #gate .g-offer{display:none}
+  #gate.has-offer .g-offer{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:1px 0}
+  #gate .g-offer button{margin:0;min-height:70px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    border:1px solid rgba(110,255,200,.35);border-radius:10px;background:rgba(13,30,34,.92);color:var(--ink);cursor:pointer}
+  #gate .g-offer button:active{transform:scale(.95);border-color:var(--green)}
+  #gate .g-offer .gc-g{flex:none;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-style:normal;
+    font-size:8.5px;font-weight:900;line-height:1;border:1.5px solid var(--amber);color:var(--amber);background:rgba(0,0,0,.35)}
+  #gate .g-offer b{font-size:11.5px;font-weight:800;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+  #gate .g-offer span{font-size:9.5px;line-height:1.15;color:var(--green);text-align:center}
+  #gate>button{margin-top:2px;border:1px solid var(--amber);background:rgba(255,178,36,.16);color:var(--amber);
     border-radius:10px;min-height:44px;font-size:14px;font-weight:800;cursor:pointer}
-  #gate button:active{transform:scale(.97)}
+  #gate>button:active{transform:scale(.97)}
   #gate.boss{border-color:rgba(255,59,92,.6)}
   #gate.boss .g-next b{color:var(--red)}
 
@@ -346,7 +359,7 @@
       </div>
       <div class="t-rec" id="tRec"></div>
     </div>
-    <span class="ver" id="verTitle">v0.3-v1</span>
+    <span class="ver" id="verTitle">v0.4-v1</span>
   </section>
 
   <!-- ============ 游戏页 ============ -->
@@ -355,7 +368,7 @@
       <div class="sb sb-wave">第 <b id="waveNum">1</b><span id="waveMax">/15</span> 波<em id="phaseTag">进行中</em></div>
       <div class="sb sb-load">感染负荷 <b id="loadNum">0</b></div>
       <div class="sb sb-atp">ATP <b id="atpNum">6</b><small id="atpRate">+3</small></div>
-      <span class="ver-inline" id="verGame">v0.3-v1</span>
+      <span class="ver-inline" id="verGame">v0.4-v1</span>
     </header>
 
     <section id="topbar">
@@ -375,6 +388,7 @@
       <div id="gate">
         <div class="g-title" id="gTitle"></div>
         <div class="g-next" id="gNext"></div>
+        <div class="g-offer" id="gOffer"></div>
         <div class="g-cd" id="gCd"></div>
         <button id="btnGo">立即开战 ▸</button>
       </div>
@@ -419,6 +433,12 @@
       <li><b>休息回合</b>：本回合不召唤任何细胞，结算时 −10 炎症（点一下进入休息，再点一下可取消）。</li>
     </ul>
     <p class="g-tip"><b>控温（进阶）：</b>Treg 只降 6，所以「树突 + T + Treg」×4 也压不住零：每回合还会净涨 +3（Σ炎 8 − 衰减 5）。<b>满场以后没法再召唤，这时点「休息」是免费的刹车</b>——每 3–4 回合点一下，把炎症稳在 <b>40–69 加速带</b>（攻速 +20%）里输出最高也最安全；放着不管，它会一路滑进 70+ 红线带，每回合磨掉所有器官 1 HP。</p>
+    <h3>波间补强（三选一）</h3>
+    <ul>
+      <li>每清空 2 波（第 2、4、6… 波），结算窗口会给出 <b>3 张补强卡</b>，点 1 张<b>永久生效</b>（同一局不重复，共 17 张）；<b>选完才开始下一波的 5 秒倒计时</b>。不想选就点「跳过补强，直接开战」。</li>
+      <li>游戏中<b>点顶部波数</b>可查看本局已选补强。卡面换行的两行字 = 名称 + 效果（如「肝脏养护 · 炎症衰减 +1」）。</li>
+      <li>卡分两类：<b>强化细胞</b>——T / B / NK / 中性粒 攻+、标记 4 回合、巨噬吞怪炎+1 / 返 ATP、B 不再需要标记、NK 能打器官前病原；<b>改造炎症轴</b>——衰减 +1、休息 −14、抗炎针 +1、加速带 +25%、肺被动 +15%、风暴伤 −6、清波回血 +5、红线带不磨器官。</li>
+    </ul>
     <h3>器官被动（HP &gt; 0 时生效）</h3>
     <table class="gt">
       <tr><td>心</td><td>ATP 每回合 +1</td></tr>
@@ -518,6 +538,33 @@ var ENG = (function(){
   var BOSS_ORGAN_DMG = 4;        // 自定：Boss 啃器官每回合 −4
   var BOSS_MAX_MINIONS = 8;      // 自定：Boss 同时最多维持 8 只小怪
   var BOSS_SLOW_EVERY = 2;       // 自定：Boss 每 2 回合才走 1 格（慢，给防守方更多时间）
+  var OFFER_EVERY = 2;           // v0.4：每清 OFFER_EVERY 波给 1 次「补强三选一」（第 2、4、6… 波）
+
+  // v0.4 波间补强卡（17 张，同一局不重复；效果写进 s.mods，见各 formula 里的读取处）
+  var CARDS = [
+    { id:'t3',    name:'胸腺训练',   glyph:'T',  tone:'t', short:'T 攻 +3',            desc:'T 细胞 攻 18 → 21', apply:function(s){ s.mods.tAtk += 3; } },
+    { id:'b4',    name:'抗体工厂',   glyph:'B',  tone:'b', short:'B 攻 +4',            desc:'B 细胞 攻 14 → 18', apply:function(s){ s.mods.bAtk += 4; } },
+    { id:'k3',    name:'干扰素',     glyph:'NK', tone:'k', short:'NK 攻 +3',           desc:'NK 细胞 攻 10 → 13', apply:function(s){ s.mods.kAtk += 3; } },
+    { id:'n2',    name:'骨髓动员',   glyph:'中', tone:'n', short:'中性粒 攻+2 · 寿+1', desc:'中性粒细胞 攻 6 → 8，寿命 3 → 4 回合', apply:function(s){ s.mods.nAtk += 2; s.mods.nLife += 1; } },
+    { id:'dm',    name:'抗原呈递',   glyph:'树', tone:'d', short:'标记 4 回合',        desc:'树突细胞的标记持续 3 → 4 回合', apply:function(s){ s.mods.dMark += 1; } },
+    { id:'m1',    name:'吞噬溶酶体', glyph:'巨', tone:'m', short:'巨噬吞怪 炎+1',      desc:'巨噬每吞 1 只病原的额外炎症 2 → 1', apply:function(s){ s.mods.mKillInfl += 1; } },
+    { id:'matp',  name:'残骸回收',   glyph:'巨', tone:'m', short:'巨噬吞怪 返 +1 ATP', desc:'巨噬每吞 1 只病原返还 1 ATP', apply:function(s){ s.mods.mKillAtp += 1; } },
+    { id:'dec',   name:'肝脏养护',   glyph:'肝', tone:'g', short:'炎症衰减 +1',        desc:'炎症自然衰减 +1（−3 → −4；肝活着 −5 → −6）', apply:function(s){ s.mods.decay += 1; } },
+    { id:'rest',  name:'副交感训练', glyph:'休', tone:'g', short:'休息 −10 → −14',    desc:'「休息回合」的降炎 −10 → −14', apply:function(s){ s.mods.rest += 4; } },
+    { id:'fast',  name:'热休克',     glyph:'速', tone:'a', short:'加速带 +25%',        desc:'40–69 加速带的攻速加成 +20% → +25%', apply:function(s){ s.mods.fast += 0.05; } },
+    { id:'lung',  name:'肺活量',     glyph:'肺', tone:'a', short:'肺被动 +15%',        desc:'肺活着时全体攻速 +10% → +15%', apply:function(s){ s.mods.lung += 0.05; } },
+    { id:'anti',  name:'糖皮质激素', glyph:'针', tone:'k', short:'抗炎针 +1 次',       desc:'立即获得 1 针抗炎针（−25 炎症）', apply:function(s){ s.antiLeft += 1; } },
+    { id:'storm', name:'细胞因子拦截', glyph:'盾', tone:'s', short:'风暴伤器官 −6',    desc:'风暴对所有器官的伤害 35 → 29 HP', apply:function(s){ s.mods.stormIg += 6; } },
+    { id:'heal',  name:'免疫记忆',   glyph:'忆', tone:'g', short:'清波 器官 +5 HP',   desc:'每清空一波，所有存活器官回复 5 HP', apply:function(s){ s.mods.heal += 5; } },
+    { id:'bfree', name:'交叉呈递',   glyph:'B',  tone:'b', short:'B 不再需要标记',     desc:'B 细胞不再需要树突标记也能攻击', apply:function(s){ s.mods.bFree = 1; } },
+    { id:'kall',  name:'NK 浸润',    glyph:'NK', tone:'k', short:'NK 可打器官前病原',  desc:'NK 细胞也能攻击已经抵达器官的病原', apply:function(s){ s.mods.kAll = 1; } },
+    { id:'calm',  name:'散热预案',   glyph:'冷', tone:'s', short:'红线带不磨器官',     desc:'70–89 红线带不再每回合 −1 HP（伤害 +40% 保留）', apply:function(s){ s.mods.calm = 1; } }
+  ];
+  function newMods(){
+    return { tAtk:0, bAtk:0, kAtk:0, nAtk:0, nLife:0, dMark:0, mKillInfl:0, mKillAtp:0,
+             decay:0, rest:0, fast:0, lung:0, stormIg:0, heal:0, bFree:0, kAll:0, calm:0 };
+  }
+  function cardOf(id){ for(var i = 0; i < CARDS.length; i++) if(CARDS[i].id === id) return CARDS[i]; return null; }
 
   // §3.1 单位表
   var UNITS = {
@@ -595,14 +642,20 @@ var ENG = (function(){
     return a;
   }
 
-  function decayOf(s){ return INFL_DECAY + (s.organs[2].alive ? 2 : 0); }  // 肝：衰减 +2
+  function decayOf(s){ return INFL_DECAY + (s.organs[2].alive ? 2 : 0) + s.mods.decay; }  // 肝：衰减 +2；v0.4「肝脏养护」+1
   function speedMult(s){
     var m = 1;
-    if(s.infl >= FAST_AT && s.infl < HIGH_INFL_AT) m *= FAST_SPD;   // 40–70：攻速 +20%
-    if(s.organs[1].alive) m *= 1.1;                                  // 肺：攻速 +10%
-    if(s.waveSlow) m *= STORM_SLOW;                                  // 风暴后本波 −50%
+    if(s.infl >= FAST_AT && s.infl < HIGH_INFL_AT) m *= FAST_SPD + s.mods.fast;   // 40–70：攻速 +20%（+热休克 5%）
+    if(s.organs[1].alive) m *= 1.1 + s.mods.lung;                                  // 肺：攻速 +10%（+肺活量 5%）
+    if(s.waveSlow) m *= STORM_SLOW;                                                  // 风暴后本波 −50%
     return m;
   }
+  // v0.4：卡的加成走这里读，卡面 / 战斗 / 模拟器同一来源
+  function atkOf(s, id){
+    var b = s.mods;
+    return UNITS[id].atk + (id === 't' ? b.tAtk : id === 'b' ? b.bAtk : id === 'k' ? b.kAtk : id === 'n' ? b.nAtk : 0);
+  }
+  function maxLifeOf(s, id){ return UNITS[id].life ? UNITS[id].life + (id === 'n' ? s.mods.nLife : 0) : 0; }
   function dmgMult(s){ return (s.infl >= HIGH_INFL_AT && s.infl < STORM_AT) ? RAGE_DMG : 1; }  // 70–90：伤害 +40%
 
   function bandOf(infl){
@@ -651,6 +704,7 @@ var ENG = (function(){
       antiLeft: ANTI_USES, resting: false, summonedThisTick: false, waveSlow: false,
       wavesCleared: 0, over: null, endless: false,
       stormCount: 0, restCount: 0, antiUsed: 0, kills: 0, dmgDone: 0,
+      mods: newMods(), cards: [], offers: [],                     // v0.4：补强加成 / 已选卡 / 待选三张
       plan: [], planIdx: 0, lastSpawnTick: 0, waveInfo: null
     };
     beginWave(s);
@@ -663,8 +717,8 @@ var ENG = (function(){
     for(var i = 0; i < s.pathogens.length; i++){
       var p = s.pathogens[i];
       if(p.lane !== u.lane) continue;
-      if(def.freeOnly && p.pos >= ORGAN_POS) continue;
-      if(def.markedOnly && p.mark <= 0) continue;
+      if(def.freeOnly && p.pos >= ORGAN_POS && !s.mods.kAll) continue;            // v0.4「NK 浸润」可打器官前
+      if(def.markedOnly && p.mark <= 0 && !(u.id === 'b' && s.mods.bFree)) continue; // v0.4「交叉呈递」B 不再需要标记
       cand.push(p);
     }
     if(!cand.length) return null;
@@ -682,7 +736,10 @@ var ENG = (function(){
     if(i < 0) return;
     s.pathogens.splice(i, 1);
     s.kills++; ctx.kills++;
-    if(byDef && byDef.killInfl) ctx.killInfl += byDef.killInfl;
+    if(byDef && byDef.killInfl){
+      ctx.killInfl += Math.max(0, byDef.killInfl - s.mods.mKillInfl);   // v0.4「吞噬溶酶体」：吞怪炎 +2 → +1
+      if(s.mods.mKillAtp){ s.atp += s.mods.mKillAtp; ctx.killAtp = (ctx.killAtp || 0) + s.mods.mKillAtp; }  // 「残骸回收」
+    }
   }
 
   function unitsPhase(s, ctx){
@@ -701,8 +758,8 @@ var ENG = (function(){
             var t = pickTarget(s, u);
             if(!t){ u.gauge = 1; break; }   // 没有目标：蓄力封顶 1 次攻击，不攒连击
             u.gauge -= 1;
-            if(def.marker && t.mark <= 0) t.mark = MARK_TURNS;
-            var dmg = Math.round(def.atk * dm);
+            if(def.marker && t.mark <= 0) t.mark = MARK_TURNS + s.mods.dMark;   // v0.4「抗原呈递」标记 3 → 4 回合
+            var dmg = Math.round(atkOf(s, id) * dm);
             t.hp -= dmg;
             s.dmgDone += dmg;
             ctx.hitsLanes[u.lane] = 1;
@@ -746,26 +803,27 @@ var ENG = (function(){
         if(idx >= 0){ s.pathogens.splice(idx, 1); s.kills++; ctx.kills++; }
       }
     }
+    var sd = STORM_ORGAN_DMG - s.mods.stormIg;   // v0.4「细胞因子拦截」：35 → 29
     for(var j = 0; j < s.organs.length; j++){
       var o = s.organs[j];
       if(!o.alive) continue;
-      o.hp -= STORM_ORGAN_DMG;
+      o.hp -= sd;
       if(o.hp <= 0){ o.hp = 0; o.alive = false; ctx.organsDead.push(o.name); }
     }
     s.infl = STORM_RESET;
     s.waveSlow = true;
-    ctx.storm = { killed: killN, total: n };
+    ctx.storm = { killed: killN, total: n, dmg: sd };
   }
 
   function inflPhase(s, ctx){
     var delta = -decayOf(s) + ctx.unitInfl + ctx.killInfl;
-    if(s.resting){ delta -= REST_RELIEF; ctx.rested = true; s.restCount++; }
+    if(s.resting){ delta -= REST_RELIEF + s.mods.rest; ctx.rested = true; s.restCount++; }   // 副交感训练：−10 → −14
     s.infl = clamp(s.infl + delta, 0, 100);
     if(s.infl > s.maxInfl) s.maxInfl = s.infl;   // v0.3：本局最高炎症（结算面板展示）
     ctx.inflDelta = delta;
     if(s.infl >= STORM_AT){
       doStorm(s, ctx);
-    } else if(s.infl >= HIGH_INFL_AT){
+    } else if(s.infl >= HIGH_INFL_AT && !s.mods.calm){   // v0.4「散热预案」：红线带不再磨器官
       for(var i = 0; i < s.organs.length; i++){
         var o = s.organs[i];
         if(!o.alive) continue;
@@ -813,9 +871,46 @@ var ENG = (function(){
     if(s.tick > s.lastSpawnTick && s.pathogens.length === 0){
       s.wavesCleared = s.wave;
       if(s.wave >= MAX_WAVE && !s.endless){ s.over = 'win'; }
-      else { s.phase = 'inter'; }
+      else {
+        s.phase = 'inter';
+        // v0.4「免疫记忆」：每清一波，存活器官回复 s.mods.heal HP（回血记在 ctx.heal 给横幅用）
+        if(s.mods.heal > 0){
+          var healed = 0;
+          for(var h = 0; h < s.organs.length; h++){
+            var oo = s.organs[h];
+            if(oo.alive && oo.hp < oo.max){ var add = Math.min(s.mods.heal, oo.max - oo.hp); oo.hp += add; healed += add; }
+          }
+          ctx.heal = healed;
+        }
+        // v0.4：每清 OFFER_EVERY 波 → 结算窗口给 3 张补强卡（卡池抽完则不给）
+        s.offers = (s.wave % OFFER_EVERY === 0) ? offerCards(s) : [];
+      }
       ctx.cleared = true;
     }
+  }
+
+  // ---------- v0.4 波间补强 ----------
+  function offerCards(s){
+    var pool = [];
+    for(var i = 0; i < CARDS.length; i++) if(s.cards.indexOf(CARDS[i].id) < 0) pool.push(CARDS[i].id);
+    var out = [];
+    while(out.length < 3 && pool.length){ out.push(pool.splice(Math.floor(rng(s) * pool.length), 1)[0]); }
+    return out;
+  }
+  function chooseCard(s, id){
+    if(!s || s.over) return { ok:false, why:'over' };
+    if(!s.offers || s.offers.indexOf(id) < 0) return { ok:false, why:'not-offered' };
+    var def = cardOf(id);
+    if(!def) return { ok:false, why:'no-card' };
+    def.apply(s);
+    s.cards.push(id);
+    s.offers = [];
+    return { ok:true, card: def };
+  }
+  function skipCards(s){
+    if(!s || !s.offers) return { ok:false };
+    s.offers = [];
+    return { ok:true };
   }
 
   // 结算 1 回合
@@ -850,13 +945,14 @@ var ENG = (function(){
 
   function advanceWave(s){
     if(!s || s.over || s.phase !== 'inter') return false;
+    if(s.offers && s.offers.length) return false;   // v0.4：还有补强卡没选（或没跳过）就不能开下一波
     s.wave += 1;
     beginWave(s);
     return true;
   }
   function continueEndless(s){
     if(!s || s.over !== 'win') return false;
-    s.endless = true; s.over = null; s.wave = MAX_WAVE + 1;
+    s.endless = true; s.over = null; s.wave = MAX_WAVE + 1; s.offers = [];
     beginWave(s);
     return true;
   }
@@ -873,7 +969,7 @@ var ENG = (function(){
     if(s.atp < def.cost) return { ok:false, why:'atp' };
     s.atp -= def.cost;
     var u = { uid: s.uid++, id: id, lane: lane, cell: cell, gauge: 0 };
-    if(def.life) u.life = def.life;
+    if(def.life) u.life = def.life + (id === 'n' ? s.mods.nLife : 0);   // v0.4「骨髓动员」寿命 3 → 4
     s.units.push(u);
     s.summonedThisTick = true;
     return { ok:true };
@@ -939,7 +1035,10 @@ var ENG = (function(){
     UNITS: UNITS, UNIT_KEYS: UNIT_KEYS, UNIT_ORDER: UNIT_ORDER, ORGAN_DEFS: ORGAN_DEFS, WAVE_TABLE: WAVE_TABLE,
     waveHp: waveHp, waveInfo: waveInfo, newRun: newRun, tick: tick, advanceWave: advanceWave, continueEndless: continueEndless,
     summon: summon, recycle: recycle, useAnti: useAnti, toggleRest: toggleRest, loadOf: loadOf, emptyCells: emptyCells, forecast: forecast,
-    bandOf: bandOf, decayOf: decayOf, speedMult: speedMult, dmgMult: dmgMult, pickTarget: pickTarget
+    bandOf: bandOf, decayOf: decayOf, speedMult: speedMult, dmgMult: dmgMult, pickTarget: pickTarget,
+    // v0.4
+    OFFER_EVERY: OFFER_EVERY, CARDS: CARDS, cardOf: cardOf, offerCards: offerCards, chooseCard: chooseCard, skipCards: skipCards,
+    atkOf: atkOf, maxLifeOf: maxLifeOf
   };
 })();
 /*ENGINE_END*/
@@ -1050,7 +1149,7 @@ var ENG = (function(){
   function unitToken(u){
     var d = E.UNITS[u.id];
     var extra = '';
-    if(d.life) extra = '<span class="ulife">' + '●'.repeat(Math.max(0, u.life)) + '○'.repeat(Math.max(0, d.life - u.life)) + '</span>';
+    if(d.life){ var ml = E.maxLifeOf(s, u.id); extra = '<span class="ulife">' + '●'.repeat(Math.max(0, u.life)) + '○'.repeat(Math.max(0, ml - u.life)) + '</span>'; }
     return '<div class="ut u-' + u.id + '">' + d.glyph + extra + '</div>';
   }
 
@@ -1129,7 +1228,7 @@ var ENG = (function(){
       var afford = s.atp >= d.cost && !s.resting && !s.over;
       h += '<button class="uc u-' + id + (sel === id ? ' sel' : '') + (afford ? '' : ' na') + '" data-u="' + id + '">' +
         '<div class="uc-top"><i class="uc-g">' + d.glyph + '</i><span class="uc-n">' + d.short + '</span></div>' +
-        '<div class="uc-s"><span class="c-atp">' + d.cost + '费</span><span class="c-atk">攻' + d.atk + '</span>' +
+        '<div class="uc-s"><span class="c-atp">' + d.cost + '费</span><span class="c-atk">攻' + E.atkOf(s, id) + '</span>' +
         '<span class="c-inf">炎' + (d.infl > 0 ? '+' : '') + d.infl + '</span></div></button>';
     }
     h += '<button class="uc u-anti' + (s.antiLeft <= 0 ? ' na' : '') + '" id="btnAnti">' +
@@ -1162,13 +1261,29 @@ var ENG = (function(){
     var gate = $('#gate');
     if(!s || s.over || s.phase !== 'inter'){ gate.className = ''; return; }
     var n = s.wave + 1, info = E.waveInfo(n);
-    $('#gTitle').textContent = '第 ' + s.wave + ' 波 清空 ✓';
+    var hasOffer = !!(s.offers && s.offers.length);
+    $('#gTitle').textContent = '第 ' + s.wave + ' 波 清空 ✓' + (hasOffer ? ' · 三选一补强' : '');
     if(info.boss){
       $('#gNext').innerHTML = '⚠ 下一波 · 第 <b>' + n + ' 波 BOSS</b>：高毒力病原团 HP <b>' + info.boss.hp + '</b>，还会每 ' + info.boss.mgap + ' 回合产 1 只小怪（HP ' + info.hp + '）';
-      gate.className = 'show boss';
     } else {
       $('#gNext').innerHTML = '下一波 · 第 <b>' + n + ' 波</b>：' + info.count + ' 只病原 × HP <b>' + info.hp + '</b>（约 ' + Math.round((info.count - 1) * info.gap * E.TICK_MS / 1000) + ' 秒出完）';
-      gate.className = 'show';
+    }
+    var go = $('#gOffer');
+    if(hasOffer){
+      var h = '';
+      for(var i = 0; i < s.offers.length; i++){
+        var c = E.cardOf(s.offers[i]);
+        h += '<button class="gc-t" data-card="' + c.id + '"><i class="gc-g">' + c.glyph + '</i><b>' + c.name + '</b><span>' + c.short + '</span></button>';
+      }
+      go.innerHTML = h;
+      $('#gCd').textContent = '选 1 张补强后开始 5 秒倒计时（本局已选 ' + s.cards.length + ' 张）';
+      $('#btnGo').textContent = '跳过补强，直接开战 ▸';
+      gate.className = 'show has-offer' + (info.boss ? ' boss' : '');
+    } else {
+      go.innerHTML = '';
+      $('#gCd').textContent = '5 秒后自动开战（也可提前点上面按钮）';
+      $('#btnGo').textContent = '立即开战 ▸';
+      gate.className = 'show' + (info.boss ? ' boss' : '');
     }
   }
 
@@ -1179,7 +1294,11 @@ var ENG = (function(){
     var tag = $('#phaseTag');
     if(s.over){ tag.textContent = '结束'; tag.className = 'pause'; }
     else if(paused){ tag.textContent = '已暂停'; tag.className = 'pause'; }
-    else if(s.phase === 'inter'){ tag.textContent = '结算 ' + Math.max(0, (E.INTER_MS - interAcc) / 1000).toFixed(1) + 's'; tag.className = 'inter'; }
+    else if(s.phase === 'inter'){
+      if(s.offers && s.offers.length){ tag.textContent = '选补强'; }
+      else tag.textContent = '结算 ' + Math.max(0, (E.INTER_MS - interAcc) / 1000).toFixed(1) + 's';
+      tag.className = 'inter';
+    }
     else { tag.textContent = '进行中'; tag.className = ''; }
     $('#loadNum').textContent = Math.ceil(E.loadOf(s));
     $('#atpNum').textContent = s.atp;
@@ -1260,7 +1379,7 @@ var ENG = (function(){
   function fireEvents(ctx){
     Sfx.tick();
     if(ctx.storm){
-      banner('<b>⚡ 细胞因子风暴</b><span>清掉 ' + ctx.storm.killed + ' 只病原 · 全器官 −35 HP · 炎症→45 · 本波攻击 −50%</span>', 'storm', 3000);
+      banner('<b>⚡ 细胞因子风暴</b><span>清掉 ' + ctx.storm.killed + ' 只病原 · 全器官 −' + ctx.storm.dmg + ' HP · 炎症→45 · 本波攻击 −50%</span>', 'storm', 3000);
       Sfx.storm();
       return;
     }
@@ -1270,7 +1389,7 @@ var ENG = (function(){
       return;
     }
     if(ctx.cleared && !s.over){
-      banner('第 ' + s.wave + ' 波 清空 ✓', 'good', 1500);
+      banner('第 ' + s.wave + ' 波 清空 ✓' + (ctx.heal ? ' · 免疫记忆 器官 +' + ctx.heal + ' HP' : ''), 'good', 1500);
       Sfx.clear();
       return;
     }
@@ -1371,7 +1490,7 @@ var ENG = (function(){
     for(var i = 0; i < s.units.length; i++) if(s.units[i].lane === lane && s.units[i].cell === cell) occ = s.units[i];
     if(occ){
       var ud = E.UNITS[occ.id];
-      var info = ud.name + '｜攻 ' + ud.atk + ' · 炎 ' + (ud.infl > 0 ? '+' : '') + ud.infl + '/回合｜' + ud.desc;
+      var info = ud.name + '｜攻 ' + E.atkOf(s, occ.id) + ' · 炎 ' + (ud.infl > 0 ? '+' : '') + ud.infl + '/回合｜' + ud.desc;
       if(sel){ banner(info, 'info', 1900); pickCell = null; render(); return; }   // 正在部署时点到已占格：只看说明
       if(pickCell && pickCell.lane === lane && pickCell.cell === cell){
         var rr = E.recycle(s, lane, cell);
@@ -1498,13 +1617,19 @@ var ENG = (function(){
         $('#tickbar').firstElementChild.style.width = (p * 100) + '%';
         if(waveAcc >= E.TICK_MS){ waveAcc -= E.TICK_MS; doTick(); }
       } else if(s.phase === 'inter'){
-        interAcc += dt;
-        $('#tickbar').className = 'inter';
-        $('#tickbar').firstElementChild.style.width = Math.min(100, interAcc / E.INTER_MS * 100) + '%';
-        $('#gCd').textContent = Math.max(0, (E.INTER_MS - interAcc) / 1000).toFixed(1) + 's 后自动开战（也可提前点上面按钮）';
-        var tag = $('#phaseTag');
-        if(tag) tag.textContent = '结算 ' + Math.max(0, (E.INTER_MS - interAcc) / 1000).toFixed(1) + 's';
-        if(interAcc >= E.INTER_MS){ interAcc = 0; nextWave(); }
+        if(s.offers && s.offers.length){
+          // v0.4：补强卡还没选 → 结算倒计时停住，等玩家点一张（或点「跳过补强」）
+          $('#tickbar').className = 'inter';
+          $('#tickbar').firstElementChild.style.width = '100%';
+        } else {
+          interAcc += dt;
+          $('#tickbar').className = 'inter';
+          $('#tickbar').firstElementChild.style.width = Math.min(100, interAcc / E.INTER_MS * 100) + '%';
+          $('#gCd').textContent = Math.max(0, (E.INTER_MS - interAcc) / 1000).toFixed(1) + 's 后自动开战（也可提前点上面按钮）';
+          var tag = $('#phaseTag');
+          if(tag) tag.textContent = '结算 ' + Math.max(0, (E.INTER_MS - interAcc) / 1000).toFixed(1) + 's';
+          if(interAcc >= E.INTER_MS){ interAcc = 0; nextWave(); }
+        }
       }
     }
     requestAnimationFrame(loop);
@@ -1547,7 +1672,35 @@ var ENG = (function(){
   $('#btnRest').addEventListener('click', onRest);
   $('#btnPause').addEventListener('click', togglePause);
   $('#btnSound').addEventListener('click', toggleSound);
-  $('#btnGo').addEventListener('click', function(){ if(view === 'game' && s && s.phase === 'inter' && !s.over){ Sfx.tap(); interAcc = E.INTER_MS; } });
+  $('#btnGo').addEventListener('click', function(){
+    if(view === 'game' && s && s.phase === 'inter' && !s.over){
+      Sfx.tap();
+      if(s.offers && s.offers.length){ E.skipCards(s); render(); }   // v0.4：没选补强就开战 = 放弃本次补强
+      interAcc = E.INTER_MS;
+    }
+  });
+  // v0.4：点补强卡 → 选它
+  $('#gate').addEventListener('click', function(e){
+    var c = e.target.closest ? e.target.closest('.gc-t') : null;
+    if(!c) return;
+    if(view !== 'game' || !s || s.over || s.phase !== 'inter') return;
+    var r = E.chooseCard(s, c.getAttribute('data-card'));
+    if(r.ok){
+      Sfx.summon();
+      interAcc = 0;
+      render();
+      banner('✔ 补强 · ' + r.card.name + '：' + r.card.desc, 'good', 2400);
+    }
+  });
+  // v0.4：点顶部波数 → 看本局已选补强
+  $('#statbar').addEventListener('click', function(e){
+    if(!(e.target.closest && e.target.closest('#waveNum'))) return;
+    if(view !== 'game' || !s) return;
+    if(!s.cards.length){ banner('还没有补强 —— 每清 2 波（第 2、4、6… 波）结算窗口里三选一', 'info', 2000); return; }
+    var names = [];
+    for(var i = 0; i < s.cards.length; i++){ var c = E.cardOf(s.cards[i]); names.push(c.name + '（' + c.short + '）'); }
+    banner('已选补强 ' + s.cards.length + ' 张：' + names.join('、'), 'info', 3000);
+  });
 
   $('#btnAgain').addEventListener('click', function(){ Sfx.tap(); startRun(); });
   $('#btnTitle').addEventListener('click', function(){ Sfx.tap(); goTitle(); });
@@ -1572,7 +1725,7 @@ var ENG = (function(){
     goTitle: goTitle,
     doTick: doTick,
     nextWave: nextWave,
-    forceInterEnd: function(){ if(s && s.phase === 'inter' && !s.over){ interAcc = E.INTER_MS; nextWave(); } },
+    forceInterEnd: function(){ if(s && s.phase === 'inter' && !s.over){ if(s.offers && s.offers.length) E.skipCards(s); interAcc = E.INTER_MS; nextWave(); } },
     setPaused: function(v){ paused = !!v; render(); },
     selCard: onCardClick, cellClick: onCellClick, anti: onAnti, rest: onRest
   };

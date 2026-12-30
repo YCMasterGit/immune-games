@@ -339,6 +339,42 @@ h1,h2,h3,p{margin:0;}
 .alb-card.locked .alb-ico{background:var(--ink3);color:var(--paper);}
 .alb-card.locked .ac-d{color:var(--orange2);font-weight:800;}
 
+/* v0.5：波次预告 / 强化 / 成就 */
+.wv-next{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--ink3);}
+.wv-next em{font-style:normal;letter-spacing:.02em;}
+.wv-ic{width:16px;height:16px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;background:var(--paper2);border:1px solid var(--line2);color:var(--ink2);}
+.wv-ic svg{width:10px;height:10px;}
+.wv-ic.t-V{color:var(--orange2);border-color:var(--orange);}
+.wv-ic.t-C{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.wv-ic.boss{border-color:var(--gold);box-shadow:0 0 0 1.5px rgba(217,164,65,.55);}
+.evo-btn{flex:0 0 auto;height:22px;padding:0 7px;border-radius:999px;border:1.5px solid var(--orange);background:var(--orange-t);color:var(--orange2);font-size:10px;font-weight:900;letter-spacing:.02em;display:inline-flex;align-items:center;gap:2px;white-space:nowrap;}
+.bite-fc{position:absolute;right:-2px;top:-9px;background:var(--red);color:#fff;font-family:var(--num);font-size:9px;font-weight:900;line-height:13px;padding:0 4px;border-radius:5px;box-shadow:0 0 0 1.5px var(--paper);white-space:nowrap;z-index:2;}
+.bite-fc.bar{background:var(--ink2);}
+.evo-list{display:flex;flex-direction:column;gap:8px;margin-top:4px;}
+.evo-card{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:var(--white);border:2px solid var(--ink);border-radius:14px;padding:10px;box-shadow:0 3px 0 rgba(31,75,63,.25);transition:transform .08s;}
+.evo-card:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(31,75,63,.25);}
+.evo-ico{flex:0 0 40px;width:40px;height:40px;border-radius:11px;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;}
+.evo-ico svg{width:22px;height:22px;}
+.evo-ico.ink{background:var(--ink);color:var(--paper);}
+.evo-b{font-size:14px;font-weight:900;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.evo-b small{font-size:9.5px;font-weight:800;color:var(--orange2);background:var(--orange-t);border-radius:999px;padding:1px 6px;}
+.evo-d{font-size:11.5px;color:var(--ink2);font-weight:600;line-height:1.5;margin-top:3px;}
+.evo-plain{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line2);}
+.evo-plain:first-of-type{border-top:none;}
+.ach-grid{display:flex;flex-direction:column;gap:6px;}
+.ach-item{display:flex;align-items:center;gap:8px;background:var(--white);border:1.5px solid var(--line2);border-radius:11px;padding:6px 8px;}
+.ach-item .ach-ico{flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;}
+.ach-item .ach-ico svg{width:19px;height:19px;}
+.ach-item b{font-size:12.5px;font-weight:900;display:block;line-height:1.2;}
+.ach-item span{font-size:10px;font-weight:600;color:var(--ink2);line-height:1.35;display:block;margin-top:1px;}
+.ach-item .ach-tag{margin-left:auto;flex:0 0 auto;font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--paper2);color:var(--ink3);}
+.ach-item.on{border-color:var(--orange);}
+.ach-item.on .ach-ico{background:var(--orange);color:#fff;}
+.ach-item.on .ach-tag{background:var(--green-t);color:#177355;}
+.ach-item.off{opacity:.66;}
+.res-ach-title{font-size:12px;font-weight:900;color:var(--orange2);letter-spacing:.04em;margin:8px 0 5px;text-align:center;}
+.res-achs{display:flex;flex-direction:column;gap:5px;}
+
 /* result */
 .res-head{text-align:center;padding:4px 0 8px;}
 .stamp{display:inline-block;border:3px solid;padding:4px 16px;border-radius:10px;font-size:26px;font-weight:900;letter-spacing:.14em;transform:rotate(-3deg);}
@@ -412,6 +448,8 @@ h1,h2,h3,p{margin:0;}
   .btn-settle{height:44px;min-width:96px;font-size:16px;}
   .sheet{bottom:108px;}
   #toast{bottom:112px;}
+  .wv-next em{display:none;}
+  .evo-btn{height:20px;font-size:9.5px;padding:0 5px;}
 }
 @media (max-width:340px){
   .t-logo{font-size:64px;}
@@ -443,12 +481,12 @@ var TUN = {
   laneCap: 3,        // 每通道病原上限
   regen: 2,          // 器官每回合回血（v0.4：1 → 2，给后期拉锯战留容错）
   biteB: 3, biteV: 4, biteC: 5,
-  hpStep: 0.006,     // 每关 HP 成长（v0.4：0.015 → 0.006，后期血量不再滚雪球）
+  hpStep: 0.015,     // 每关 HP 成长（v0.4 降到 0.006；v0.5 加入强化系统后回到 0.015）
   wDiv: 9999,        // 每多少波 +1 只（默认每波 1 只；细菌靠分裂变多）
   stageCoef: 0,      // 每关额外密度
   lateBonus: 0,      // 第 10 关起额外密度
   cancerSize: 0.5,   // 癌波数量倍率
-  cancerMult: 1.3,   // 癌血量倍率（v0.4：1.5 → 1.3）
+  cancerMult: 1.35,  // 癌血量倍率（v0.4：1.3；v0.5：1.35）
   hpB: 0.8,          // 细菌血量倍率（靠分裂，本体偏脆）
   splitHalf: 0.5,    // 分裂新生儿血量比例（0=满血）
   splitEvery: 2,     // 细菌每 N 回合分裂
@@ -537,13 +575,58 @@ var STAGES = [
   { id: 12, name: '终末风暴', sub: '三阶段 Boss', waves: ['B','V','C','V','B','C','V','B','C','V'], boss: true }
 ];
 
-/* 第 12 关三阶段 Boss：击败一阶段立刻在通道口出现下一阶段（自定数值；v0.4 血量 55/70/85 → 40/50/62、咬伤 5/5/6 → 4/4/5） */
+/* 第 12 关三阶段 Boss：击败一阶段立刻在通道口出现下一阶段（v0.4 55/70/85→40/50/62；v0.5 加入强化后回调到 46/56/70） */
 var BOSS_PHASES = [
-  { type: 'C', hp: 40, bite: 4, speed: 3, label: 'Ⅰ' },
-  { type: 'V', hp: 50, bite: 4, speed: 2, label: 'Ⅱ' },
-  { type: 'B', hp: 62, bite: 5, speed: 2, label: 'Ⅲ' }
+  { type: 'C', hp: 46, bite: 4, speed: 3, label: 'Ⅰ' },
+  { type: 'V', hp: 56, bite: 4, speed: 2, label: 'Ⅱ' },
+  { type: 'B', hp: 70, bite: 5, speed: 2, label: 'Ⅲ' }
 ];
 if (TUN.boss) BOSS_PHASES = TUN.boss;
+
+/* 局内强化（v0.5）：每打完 3 波（第 4、7、10…回合开始时）三选一，整局有效 */
+var EVOLVES = [
+  { id: 'dmg1',   name: '抗体强化',     desc: '所有有伤害的抗体伤害 +1（可叠 2 层）', max: 2, ico: 'f_comp' },
+  { id: 'perf2',  name: '亲和力训练',   desc: '完美抗体伤害 +2（可叠 2 层）', max: 2, ico: 'f_memory' },
+  { id: 'cross1', name: '交叉反应训练', desc: '交叉抗体伤害 +1（可叠 2 层）', max: 2, ico: 'f_igm' },
+  { id: 'atp1',   name: '线粒体增产',   desc: '每回合 ATP +1（可叠 2 层）', max: 2, ico: 'bolt' },
+  { id: 'regen1', name: '组织自愈',     desc: '器官每回合多回复 1 HP（可叠 2 层）', max: 2, ico: 'heart' },
+  { id: 'hand1',  name: '记忆容量',     desc: '手牌上限 +1（可叠 2 层）', max: 2, ico: 'f_clone' },
+  { id: 'draw1',  name: '快速增殖',     desc: '每回合多抽 1 张牌', max: 1, ico: 'f_il2' },
+  { id: 'cost1',  name: '低成本受体',   desc: '所有抗体召唤费用 −1（最低 0）', max: 1, ico: 'f_repair' },
+  { id: 'organ1', name: '器官强化',     desc: '三个器官上限 +15，并立即回复 15 HP', max: 1, ico: 'f_barrier' },
+  { id: 'boss1',  name: '终末猎手',     desc: '抗体攻击 Boss 时伤害 ×1.5', max: 1, ico: 'f_macro' },
+  { id: 'kill1',  name: '清除奖励',     desc: '每清除 1 只病原，立即获得 1 ATP', max: 1, ico: 'f_lyso' }
+];
+function evolveCount(b, id) { return (b.evolves && b.evolves[id]) || 0; }
+function pickEvolveOptions(b) {
+  var pool = [];
+  for (var i = 0; i < EVOLVES.length; i++) if (evolveCount(b, EVOLVES[i].id) < EVOLVES[i].max) pool.push(EVOLVES[i].id);
+  var out = [];
+  while (out.length < 3 && pool.length) {
+    var j = rngInt(b, pool.length);
+    out.push(pool[j]);
+    pool.splice(j, 1);
+  }
+  return out;
+}
+function chooseEvolve(b, id) {
+  if (b.over) return { ok: false, reason: 'over' };
+  if (!b.pendingEvolve) return { ok: false, reason: 'noevolve' };
+  if (b.pendingEvolve.options.indexOf(id) < 0) return { ok: false, reason: 'badopt' };
+  var def = null;
+  for (var i = 0; i < EVOLVES.length; i++) if (EVOLVES[i].id === id) def = EVOLVES[i];
+  if (!def) return { ok: false, reason: 'badopt' };
+  var n = evolveCount(b, id);
+  if (n >= def.max) return { ok: false, reason: 'maxed' };
+  b.evolves[id] = n + 1;
+  if (id === 'organ1') {
+    for (var j = 0; j < 3; j++) { b.organs[j].max += 15; b.organs[j].hp = Math.min(b.organs[j].max, b.organs[j].hp + 15); }
+  }
+  b.pendingEvolve = null;
+  return { ok: true, id: id, count: b.evolves[id] };
+}
+function atpGainFor(b) { return atpGain(b.wave) + evolveCount(b, 'atp1'); }
+function handLimitFor(b) { return HAND_LIMIT + evolveCount(b, 'hand1'); }
 
 /* ================== 小工具 ================== */
 function rngNext(b) {
@@ -610,6 +693,8 @@ function createBattle(stageId, meta, seed) {
     memoryReady: null,
     pending: null,
     memSyms: (meta && meta.memSyms ? meta.memSyms.slice() : []),
+    evolves: {},
+    pendingEvolve: null,
     boss: st.boss ? { phase: 0, lane: -1, done: false } : null,
     over: null,
     stats: { perfects: 0, crosses: 0, escapes: 0, kills: 0, bitesTaken: 0, deployed: 0, turns: 0 }
@@ -625,7 +710,7 @@ function createBattle(stageId, meta, seed) {
 function drawCards(b, n, natural) {
   var drawn = [];
   for (var i = 0; i < n; i++) {
-    if (natural && b.hand.length >= HAND_LIMIT) break;
+    if (natural && b.hand.length >= handLimitFor(b)) break;
     if (b.deck.length === 0) {
       if (b.discard.length === 0) break;
       b.deck = b.discard; b.discard = []; shuffle(b, b.deck);
@@ -698,9 +783,9 @@ function startTurn(b, ev) {
   b.flags.freeze = false;
   b.flags.feverHurt = 0;
   // 跨回合保留：crossFloor（直到下一次召唤消耗）
-  b.atp += atpGain(b.wave);
+  b.atp += atpGainFor(b);
   if (b.turn > 1 && TUN.drawPerTurn > 0) {
-    var d = drawCards(b, TUN.drawPerTurn, true);
+    var d = drawCards(b, TUN.drawPerTurn + evolveCount(b, 'draw1'), true);
     if (ev) ev.drawn = d.length;
   }
   if (b.memoryBank && b.memoryBank.turn === b.turn) {
@@ -716,6 +801,14 @@ function startTurn(b, ev) {
     var off = rngInt(b, 3);
     for (var i = 0; i < n; i++) spawnPathogen(b, type, (off + i) % 3, 0, w);
     if (b.boss && w === TUN.bossWave && b.boss.phase === 0) spawnBoss(b, 1, ev);
+    // 每打完 3 波（第 4、7、10…回合开始）弹出一次强化三选一
+    if (b.turn > 1 && (b.turn - 1) % 3 === 0) {
+      var opts = pickEvolveOptions(b);
+      if (opts.length) {
+        b.pendingEvolve = { turn: b.turn, options: opts };
+        if (ev) ev.evolve = { turn: b.turn, options: opts.slice() };
+      }
+    }
   }
 }
 
@@ -782,8 +875,16 @@ function assemble(b) {
       if (def.special === 'aff') aff++;
       if (def.special === 'brd') brd++;
     }
-    cost = Math.max(0, cost - mem - eff);
-    dmg = kind === 'perfect' ? DMG_PERFECT + 2 * aff : (kind === 'cross' ? DMG_CROSS + brd : (b.flags.crossFloor ? DMG_CROSS : 0));
+    cost = Math.max(0, cost - mem - eff - evolveCount(b, 'cost1'));
+    var base = 0;
+    if (kind === 'perfect') base = DMG_PERFECT + 2 * aff;
+    else if (kind === 'cross') base = DMG_CROSS + brd;
+    if (base > 0) {
+      if (kind === 'perfect') dmg = base + 2 * evolveCount(b, 'perf2') + evolveCount(b, 'dmg1');
+      else dmg = base + evolveCount(b, 'cross1') + evolveCount(b, 'dmg1');
+    } else if (b.flags.crossFloor) {
+      dmg = DMG_CROSS + evolveCount(b, 'cross1') + evolveCount(b, 'dmg1');
+    }
   }
   return { k: k, hits: hits, kind: kind, cost: cost, dmg: dmg, aff: aff, brd: brd, mem: mem, eff: eff };
 }
@@ -791,6 +892,7 @@ function assemble(b) {
 /* ================== 玩家操作 ================== */
 function placeCard(b, handIdx, slotIdx) {
   if (b.over) return { ok: false, reason: 'over' };
+  if (b.pendingEvolve) return { ok: false, reason: 'evolve' };
   if (b.pending) return { ok: false, reason: 'pending' };
   var card = b.hand[handIdx];
   if (!card) return { ok: false, reason: 'nocard' };
@@ -815,6 +917,7 @@ function removeSlot(b, slotIdx) {
 
 function deploy(b, lane) {
   if (b.over) return { ok: false, reason: 'over' };
+  if (b.pendingEvolve) return { ok: false, reason: 'evolve' };
   if (b.pending) return { ok: false, reason: 'pending' };
   if (lane == null || lane < 0 || lane > 2) return { ok: false, reason: 'lane' };
   var info = assemble(b);
@@ -833,7 +936,7 @@ function deploy(b, lane) {
   b.slots = [null, null, null];
   b.atp -= info.cost;
   var floorOn = !!b.flags.crossFloor;
-  var dmg = info.kind === 'perfect' ? DMG_PERFECT + 2 * aff : (info.kind === 'cross' ? DMG_CROSS + brd : (floorOn ? DMG_CROSS : 0));
+  var dmg = info.dmg;
   var unit = { uid: ++b.uid, epi: epi, dmg: dmg, aff: aff, brd: brd, swi: swi, floor: floorOn, kindAtDeploy: info.kind };
   b.flags.crossFloor = false;
   var replaced = null;
@@ -856,11 +959,13 @@ function deploy(b, lane) {
 
 function deployMemory(b, lane) {
   if (b.over) return { ok: false, reason: 'over' };
+  if (b.pendingEvolve) return { ok: false, reason: 'evolve' };
   if (b.pending) return { ok: false, reason: 'pending' };
   if (!b.memoryReady) return { ok: false, reason: 'nomem' };
   var epi = b.memoryReady.slice();
   b.memoryReady = null;
-  var unit = { uid: ++b.uid, epi: epi, dmg: DMG_PERFECT, aff: 0, brd: 0, swi: 0, floor: false, kindAtDeploy: 'perfect', fromMemory: true };
+  var memDmg = DMG_PERFECT + 2 * evolveCount(b, 'perf2') + evolveCount(b, 'dmg1');
+  var unit = { uid: ++b.uid, epi: epi, dmg: memDmg, aff: 0, brd: 0, swi: 0, floor: false, kindAtDeploy: 'perfect', fromMemory: true };
   var replaced = null;
   if (b.lanes[lane].length >= LANE_LIMIT) replaced = b.lanes[lane].shift();
   b.lanes[lane].push(unit);
@@ -880,6 +985,8 @@ function killPathogen(b, p, ev) {
   var i = b.pathogens.indexOf(p);
   if (i >= 0) b.pathogens.splice(i, 1);
   b.stats.kills++;
+  var kb = evolveCount(b, 'kill1');
+  if (kb > 0) { b.atp += kb; if (ev) ev.killsAtp = (ev.killsAtp || 0) + kb; }
   if (ev) { if (!ev.deaths) ev.deaths = []; ev.deaths.push({ id: p.id, type: p.type, isBoss: !!p.isBoss, lane: p.lane }); }
   if (p.isBoss && b.boss) {
     if (p.bossPhase < 3 && p.bossPhase === b.boss.phase) {
@@ -893,6 +1000,7 @@ function killPathogen(b, p, ev) {
 
 function useMutate(b, handIdx, slot, newSym) {
   if (b.over) return { ok: false, reason: 'over' };
+  if (b.pendingEvolve) return { ok: false, reason: 'evolve' };
   if (b.pending) return { ok: false, reason: 'pending' };
   var card = b.hand[handIdx];
   if (!card || card.id !== 'mutate') return { ok: false, reason: 'nocard' };
@@ -908,6 +1016,7 @@ function useMutate(b, handIdx, slot, newSym) {
 
 function useFunc(b, handIdx, target) {
   if (b.over) return { ok: false, reason: 'over' };
+  if (b.pendingEvolve) return { ok: false, reason: 'evolve' };
   if (b.pending) return { ok: false, reason: 'pending' };
   var card = b.hand[handIdx];
   if (!card) return { ok: false, reason: 'nocard' };
@@ -1011,6 +1120,7 @@ function discardFromHand(b, handIdx) {
 /* ================== 结算（每回合一次） ================== */
 function settle(b) {
   if (b.over) return { ok: false, reason: 'over' };
+  if (b.pendingEvolve) return { ok: false, reason: 'evolve' };
   if (b.pending) return { ok: false, reason: 'pending' };
   var ev = { ok: true, attacks: [], organDmg: [0, 0, 0], deaths: [], splits: [], advanced: [], bites: [[], [], []] };
   var i, lane, unit, p, list;
@@ -1026,6 +1136,7 @@ function settle(b) {
       var t = frontTarget(b, lane);
       if (!t) continue;
       var dmg = unit.dmg;
+      if (t.isBoss && dmg > 0) dmg = Math.round(dmg * (1 + 0.5 * evolveCount(b, 'boss1')));
       ev.attacks.push({ lane: lane, unit: unit.uid, target: t.id, dmg: dmg });
       if (dmg > 0) damagePathogen(b, t, dmg, ev);
     }
@@ -1075,9 +1186,10 @@ function settle(b) {
   }
 
   // 6. 器官回血（被病毒寄生时停止）
+  var rg = REGEN + evolveCount(b, 'regen1');
   for (lane = 0; lane < 3; lane++) {
     var o = b.organs[lane];
-    if (o.hp > 0 && o.hp < o.max && !hasVirusAtGate(b, lane)) o.hp = Math.min(o.max, o.hp + REGEN);
+    if (o.hp > 0 && o.hp < o.max && !hasVirusAtGate(b, lane)) o.hp = Math.min(o.max, o.hp + rg);
   }
 
   // 7. 清回合标记；记忆抗体未使用则过期
@@ -1096,14 +1208,15 @@ function settle(b) {
 
 G.EpitopeCore = {
   SYMS: SYMS, SYM_NAME: SYM_NAME, SYM_GLYPH: SYM_GLYPH, SPECIAL: SPECIAL, CARDS: CARDS, STAGES: STAGES,
-  BASE_DECK: BASE_DECK, UNLOCK_BY_CLEAR: UNLOCK_BY_CLEAR, BOSS_PHASES: BOSS_PHASES,
+  BASE_DECK: BASE_DECK, UNLOCK_BY_CLEAR: UNLOCK_BY_CLEAR, BOSS_PHASES: BOSS_PHASES, EVOLVES: EVOLVES,
+  evolveCount: evolveCount, chooseEvolve: chooseEvolve,
   HAND_LIMIT: HAND_LIMIT, START_HAND: START_HAND, LANE_LIMIT: LANE_LIMIT, LANE_CAP: LANE_CAP,
   newMeta: newMeta, deckForCleared: deckForCleared, unlockForClear: unlockForClear, stageById: stageById,
   createBattle: createBattle, assemble: assemble, curWaveEpi: curWaveEpi, epiOf: epiOf,
   frontTarget: frontTarget, biteOf: biteOf, speedOf: speedOf,
   placeCard: placeCard, removeSlot: removeSlot, deploy: deploy, deployMemory: deployMemory,
   useFunc: useFunc, useMutate: useMutate, discardFromHand: discardFromHand, settle: settle,
-  atpGain: atpGain, waveCount: waveCount, hpFor: hpFor
+  atpGain: atpGain, waveCount: waveCount, hpFor: hpFor, cancerMult: CANCER_HP_MULT, regen: REGEN, bossWave: TUN.bossWave
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 /*CORE_END*/
@@ -1114,7 +1227,7 @@ G.EpitopeCore = {
 (function () {
 'use strict';
 var Core = window.EpitopeCore;
-var VERSION = 'v0.4-v1';
+var VERSION = 'v0.5-v1';
 var SAVE_KEY = 'epitope_save_v1';
 var SYM_NAMES = Core.SYM_NAME, SYM_GLYPH = Core.SYM_GLYPH;
 
@@ -1123,8 +1236,8 @@ var UI = {
   screen: 'title',        // title | map | battle
   meta: null,
   battle: null,
-  overlay: null,          // null | {type:'codex'|'album'|'help'|'menu'|'reset'|'result'}
-  albumTab: 'sym',        // 图鉴当前页：sym | patho | card
+  overlay: null,          // null | {type:'codex'|'album'|'help'|'menu'|'reset'|'result'|'evolve'|'evos'}
+  albumTab: 'sym',        // 图鉴当前页：sym | patho | card | ach
   selUid: null,           // 已选中的功能牌 uid（再次点击使用）
   pick: null,             // {kind:'slot'|'symbol'|'lane', uid, slot?}
   memMode: false,         // 免疫记忆抗体待选通道
@@ -1253,6 +1366,8 @@ var Sound = (function () {
     kill: function () { noise(0.14, 0.06, 800); tone(520, 880, 0.12, 'triangle', 0.07, 0.02); },
     bite: function () { tone(150, 70, 0.2, 'sawtooth', 0.1); noise(0.1, 0.05, 300); },
     mutate: function () { tone(360, 180, 0.22, 'sawtooth', 0.07); tone(720, 360, 0.22, 'square', 0.035, 0.05); },
+    evolve: function () { tone(392, 523, 0.12, 'triangle', 0.11); tone(587, 784, 0.18, 'sine', 0.1, 0.1); },
+    ach: function () { tone(523, 659, 0.1, 'triangle', 0.11); tone(784, 1046, 0.2, 'sine', 0.1, 0.09); },
     wave: function () { tone(330, 392, 0.14, 'triangle', 0.07); tone(392, 494, 0.16, 'triangle', 0.07, 0.12); },
     victory: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, f, 0.2, 'triangle', 0.12, i * 0.13); }); },
     defeat: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, f * 0.92, 0.26, 'sawtooth', 0.07, i * 0.16); }); },
@@ -1417,6 +1532,23 @@ function typeChipHtml(b) {
   var ti = TYPE_INFO[t];
   return '<span class="type-chip">' + iconSvg(ti.icon) + ti.name + '</span>';
 }
+function waveNextHtml(b) {
+  if (b.turn > b.totalWaves) return '';
+  var start = Math.min(b.wave, b.totalWaves), icons = '';
+  for (var w = start + 1; w <= b.totalWaves && w <= start + 3; w++) {
+    var t = b.waveTypes[w - 1], ti = TYPE_INFO[t];
+    var isBoss = !!(b.boss && w === Core.bossWave);
+    icons += '<span class="wv-ic t-' + t + (isBoss ? ' boss' : '') + '" title="第 ' + w + ' 波：' + ti.name + (isBoss ? '（Boss）' : '') + '">' + iconSvg(ti.icon) + '</span>';
+  }
+  if (!icons) return '';
+  return '<span class="wv-next" id="wv-next"><em>后续</em>' + icons + '</span>';
+}
+function evoBtnHtml(b) {
+  var total = 0;
+  Object.keys(b.evolves || {}).forEach(function (k) { total += b.evolves[k]; });
+  if (!total) return '';
+  return '<button class="evo-btn" data-act="evos" title="查看本局已获得的强化">强化 ×' + total + '</button>';
+}
 function pathoTip(p) {
   var nm = p.isBoss ? 'Boss' : TYPE_INFO[p.type].name;
   var sp = p.isBoss ? (p.bossSpeed || 2) : (p.type === 'C' ? 3 : 2);
@@ -1502,9 +1634,15 @@ function laneHtml(b, l) {
   for (var g = 0; g < Math.min(2, gl.length); g++) h += pathoHtml(b, gl[g]);
   if (gl.length > 2) h += '<span class="more">+' + (gl.length - 2) + '</span>';
   h += '</div>';
+  var gateBite = 0;
+  for (var gi = 0; gi < gl.length; gi++) gateBite += Core.biteOf(gl[gi]);
+  var fc = '';
+  if (gateBite > 0) fc = b.flags.blockBite
+    ? '<span class="bite-fc bar" title="本回合有黏膜屏障：结算时不会被咬">屏障</span>'
+    : '<span class="bite-fc" title="本回合结算时会被咬 ' + gateBite + ' 点（结算前清掉就不掉血）">-' + gateBite + '</span>';
   h += '<div class="organ-plate' + (orgLow ? ' low' : '') + (parasite ? ' parasite' : '') + '" data-organ-plate="' + l + '">' +
        iconSvg(ORGAN_ICON[l]) + '<b>' + Math.max(0, Math.ceil(org.hp)) + '</b>' +
-       '<div class="o-bar"><i style="width:' + clamp(Math.round(org.hp / org.max * 100), 0, 100) + '%"></i></div></div>';
+       '<div class="o-bar"><i style="width:' + clamp(Math.round(org.hp / org.max * 100), 0, 100) + '%"></i></div>' + fc + '</div>';
   h += '</div></div>';
   void shake;
   return h;
@@ -1674,6 +1812,7 @@ function battleHtml() {
       '<button class="iconbtn" data-act="menu" aria-label="菜单">' + iconSvg('menu') + '</button></div>' +
     '<div class="epibox">' +
       '<div class="epi-top"><span class="wave-label">' + waveTxt + '</span>' + typeChipHtml(b) +
+        evoBtnHtml(b) + waveNextHtml(b) +
         '<span class="waves-left">' + leftTxt + '</span></div>' +
       '<div class="epi-row"><div class="epi-cap">本波表位</div>' +
         '<div class="epi-tiles">' + epiTilesHtml(b) + '</div>' +
@@ -1963,6 +2102,10 @@ function reasonText(res) {
     case 'notfrag': return '只有碎片能放进拼图槽';
     case 'nocard': return '这张牌已经不在手里了';
     case 'badsym': return '不能改成同一个符号';
+    case 'evolve': return '先选一项强化，再继续行动';
+    case 'noevolve': return '现在没有待选的强化';
+    case 'badopt': return '这个强化不在本次选项里';
+    case 'maxed': return '这个强化已经叠满';
     default: return '现在不能这么做';
   }
 }

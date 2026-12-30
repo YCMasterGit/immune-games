@@ -643,7 +643,7 @@ function shuffle(b, arr) {
 function epiKey(e) { return e.join(''); }
 
 /* ================== 关卡配置 ================== */
-function newMeta() { return { v: 1, cleared: 0, memSyms: [], sound: true, plays: 0, wins: 0 }; }
+function newMeta() { return { v: 1, cleared: 0, memSyms: [], sound: true, plays: 0, wins: 0, achv: [] }; }
 function deckForCleared(n) {
   var d = BASE_DECK.slice();
   var m = Math.max(0, Math.min(11, n | 0));
@@ -1915,7 +1915,59 @@ function codexHtml() {
     '<div class="m-ver">' + VERSION + '</div></div>';
 }
 /* ---------- 图鉴 ---------- */
-var ALBUM_TABS = [{ k: 'sym', n: '表位符号' }, { k: 'patho', n: '病原体' }, { k: 'card', n: '卡牌' }];
+var ALBUM_TABS = [{ k: 'sym', n: '符号' }, { k: 'patho', n: '病原体' }, { k: 'card', n: '卡牌' }, { k: 'ach', n: '成就' }];
+/* 成就（v0.5）：达成后永久写入 meta.achv */
+var ACHS = [
+  { id: 'first_win',  name: '首战告捷',     desc: '通关任意 1 关', ico: 'f_repair' },
+  { id: 'boss_down',  name: '终末终结者',   desc: '击破第 12 关三阶段 Boss', ico: 'f_macro' },
+  { id: 'clear12',    name: '免疫屏障',     desc: '通关全部 12 关', ico: 'f_barrier' },
+  { id: 'perf4',      name: '亲和力大师',   desc: '单关打出 4 发完美抗体并通关', ico: 'f_memory' },
+  { id: 'cross_only', name: '交叉也能赢',   desc: '一发完美都不打，靠交叉抗体通关一关', ico: 'f_igm' },
+  { id: 'no_bite',    name: '滴水不漏',     desc: '通关一关，全程一口血都没被咬掉', ico: 'f_ifn' },
+  { id: 'full_hp',    name: '满血清场',     desc: '通关时三个器官都是满血', ico: 'f_comp' },
+  { id: 'clutch',     name: '极限翻盘',     desc: '通关时最低器官只剩 10 HP 以内', ico: 'heart' },
+  { id: 'escape2',    name: '以退为进',     desc: '单关打出 2 发免疫逃逸并通关', ico: 'f_wash' },
+  { id: 'mem4',       name: '记忆大师',     desc: '4 个表位符号全部记住', ico: 'f_mutate' },
+  { id: 'evo2',       name: '进化之路',     desc: '单局选 2 次以上强化并通关', ico: 'f_clone' },
+  { id: 'swarm',      name: '收割者',       desc: '单关清除 20 只以上病原并通关', ico: 'f_lyso' }
+];
+function achById(id) { for (var i = 0; i < ACHS.length; i++) if (ACHS[i].id === id) return ACHS[i]; return null; }
+function achState() { if (!Array.isArray(UI.meta.achv)) UI.meta.achv = []; return UI.meta.achv; }
+function grantAch(id, list) {
+  var a = achState();
+  if (a.indexOf(id) >= 0) return false;
+  a.push(id);
+  if (list) list.push(id);
+  return true;
+}
+function checkAchWin(b, newly) {
+  var st = b.stats, evoN = 0;
+  Object.keys(b.evolves || {}).forEach(function (k) { evoN += b.evolves[k]; });
+  var minOrg = Math.min.apply(null, b.organs.map(function (o) { return o.hp; }));
+  var full = b.organs.every(function (o) { return o.hp >= o.max; });
+  grantAch('first_win', newly);
+  if (b.stageId === 12) grantAch('boss_down', newly);
+  if ((UI.meta.cleared || 0) >= 12) grantAch('clear12', newly);
+  if (st.perfects >= 4) grantAch('perf4', newly);
+  if (st.perfects === 0 && st.crosses > 0) grantAch('cross_only', newly);
+  if (st.bitesTaken === 0) grantAch('no_bite', newly);
+  if (full) grantAch('full_hp', newly);
+  if (minOrg <= 10) grantAch('clutch', newly);
+  if (st.escapes >= 2) grantAch('escape2', newly);
+  if ((b.memSyms || []).length >= 4) grantAch('mem4', newly);
+  if (evoN >= 2) grantAch('evo2', newly);
+  if (st.kills >= 20) grantAch('swarm', newly);
+}
+function checkAchLive(b) {
+  var newly = [];
+  if (b && (b.memSyms || []).length >= 4) grantAch('mem4', newly);
+  if (newly.length) {
+    persist();
+    toast('成就达成：' + newly.map(function (id) { var a = achById(id); return a ? a.name : id; }).join('、'));
+    Sound.play('ach');
+  }
+  return newly;
+}
 function albumFragNames(s) {
   var out = [];
   Object.keys(Core.CARDS).forEach(function (id) {
@@ -1956,7 +2008,7 @@ function albumHtml() {
       { t: 'V', name: '病毒', sub: '快 · 会寄生', rule: '每一波的表位都换新',
         d: '走到通道尽头就寄生器官：被寄生的那条通道不再回血，而且每 2 回合就走 1 格。' },
       { t: 'C', name: '癌变细胞', sub: '血厚 · 步慢', rule: '表位不重复本关出现过的',
-        d: '血量 ×1.3、3 回合走 1 格，但咬一口最疼。' }
+        d: '血量 ×' + Core.cancerMult + '、3 回合走 1 格，但咬一口最疼。' }
     ];
     body += '<div class="m-sub">病原体长什么样、怎么走，决定了你该把抗体放在哪条通道。</div>';
     P.forEach(function (p) {
@@ -1972,7 +2024,7 @@ function albumHtml() {
       '<div class="alb-sub">' + Core.BOSS_PHASES.map(function (ph) {
         return '阶段' + ph.label + '：' + TYPE_INFO[ph.type].name + ' ' + ph.hp + ' HP · 咬 ' + ph.bite + ' · ' + ph.speed + ' 回合 1 格';
       }).join('；') + '</div></div></div>';
-  } else {
+  } else if (tab === 'card') {
     var unlockAt = {};
     Object.keys(Core.CARDS).forEach(function (id) { unlockAt[id] = 0; });
     for (var ss = 1; ss <= 11; ss++) (Core.UNLOCK_BY_CLEAR[ss] || []).forEach(function (id) { if (!unlockAt[id]) unlockAt[id] = ss; });
@@ -1985,6 +2037,18 @@ function albumHtml() {
     for (var s2 = 1; s2 <= 11; s2++) {
       (Core.UNLOCK_BY_CLEAR[s2] || []).forEach(function (id) { body += albumCardCell(id, unlockAt[id] <= cleared ? 0 : unlockAt[id]); });
     }
+    body += '</div>';
+  } else {
+    var got = achState();
+    var gotN = ACHS.filter(function (a) { return got.indexOf(a.id) >= 0; }).length;
+    body += '<div class="m-sub">已达成 <b>' + gotN + '</b> / ' + ACHS.length + ' 项 · 成就永久保存在本地存档里，重置存档会一起清空。</div>';
+    body += '<div class="ach-grid">';
+    ACHS.forEach(function (a) {
+      var on = got.indexOf(a.id) >= 0;
+      body += '<div class="ach-item ' + (on ? 'on' : 'off') + '"><div class="ach-ico">' + iconSvg(a.ico) + '</div>' +
+        '<div style="flex:1;min-width:0"><b>' + a.name + '</b><span>' + a.desc + '</span></div>' +
+        '<span class="ach-tag">' + (on ? '已达成' : '未达成') + '</span></div>';
+    });
     body += '</div>';
   }
   return '<div class="modal">' +
@@ -2010,7 +2074,7 @@ function helpHtml() {
     '<div class="help-h">三、功能牌怎么用</div>' +
     '<div class="help-sub">点一下功能牌，提示栏会显示它的说明；再点同一张牌就使用。需要选目标的牌：「突变」先点顶部表位槽位、再选新符号；「补体」点一条通道上方的部署按钮当目标；免疫记忆抗体就绪后点右下角「免疫记忆」按钮再选通道。</div>' +
     '<div class="help-h">四、资源与胜负</div>' +
-    '<div class="help-sub">· ATP：每回合 +3；第 5 波起 +4；第 10 波起 +5；没用完可以攒着。<br>· 每回合抽 1 张，手牌上限 6；牌库抽空会把弃牌堆洗回来。<br>· 每条通道最多站 2 个抗体，站满后新来的替换最早部署的那个。<br>· 完美匹配过的符号永久变成“记忆卡”：对应碎片费用 −1。<br>· 器官被咬会掉血；没被病毒寄生时每回合回 2。任一器官归零 = 失败；清空本关所有病原 = 胜利。<br>· 每通关 1 关，解锁 2 张新牌加入初始牌库。</div>' +
+    '<div class="help-sub">· ATP：每回合 +3；第 5 波起 +4；第 10 波起 +5；没用完可以攒着。<br>· 每回合抽 1 张，手牌上限 6；牌库抽空会把弃牌堆洗回来。<br>· 每条通道最多站 2 个抗体，站满后新来的替换最早部署的那个。<br>· 完美匹配过的符号永久变成“记忆卡”：对应碎片费用 −1。<br>· 器官被咬会掉血；没被病毒寄生时每回合回 2。任一器官归零 = 失败；清空本关所有病原 = 胜利。<br>· 每打完 3 波（第 4、7、10…回合开始时）会弹出「免疫进化」三选一：选 1 项强化，整局生效；战斗中点顶部的「强化 ×N」可随时查看。<br>· 每通关 1 关，解锁 2 张新牌加入初始牌库；图鉴的「成就」页收录 12 项挑战。</div>' +
     '<div class="help-h">五、三种病原体</div>' +
     '<div class="help-sub">· 细菌：每 2 回合分裂 +1（新个体血量减半，同通道最多 3 只），同一波共用表位，每 3 波变异 1 个符号。<br>· 病毒：走到通道尽头就寄生器官，被寄生的器官停止回血；每波表位都不同。<br>· 癌：血厚、走得慢（3 回合 1 格），表位不重复本关出现过的。<br>· 第 12 关：三阶段 Boss，第 8 波登场，打倒一阶段立刻出现下一阶段。</div>' +
     '<div class="m-ver">' + VERSION + '</div></div>';
@@ -2057,6 +2121,14 @@ function resultHtml() {
     });
     h += '</div>';
   }
+  if (win && r.newAchs && r.newAchs.length) {
+    h += '<div class="res-ach-title">成就达成</div><div class="res-achs">';
+    r.newAchs.forEach(function (id) {
+      var a = achById(id); if (!a) return;
+      h += '<div class="unlock-card"><div class="uc-ico func">' + iconSvg(a.ico) + '</div><div><b>' + a.name + '</b><span>' + a.desc + '</span></div></div>';
+    });
+    h += '</div>';
+  }
   if (win && r.stageId === 12) h += '<div class="res-tip">你守住了全身三条血管，12 关战役全部通关！可以回关卡选择重玩任意一关，或者挑战把完美抗体打得更多。</div>';
   if (!win) h += '<div class="res-tip">' + r.tip + '</div>';
   h += '<div class="res-btns">';
@@ -2070,6 +2142,37 @@ function resultHtml() {
   h += '</div></div>';
   return h;
 }
+/* ---------- 强化（三选一 / 已获得列表） ---------- */
+function evoDef(id) { for (var i = 0; i < Core.EVOLVES.length; i++) if (Core.EVOLVES[i].id === id) return Core.EVOLVES[i]; return null; }
+function evolveHtml() {
+  var b = UI.battle, pe = b && b.pendingEvolve;
+  if (!pe) return '';
+  var cards = pe.options.map(function (id) {
+    var d = evoDef(id), cur = Core.evolveCount(b, id);
+    var tag = '可叠 ' + d.max + ' 层' + (cur ? ' · 已有 ' + cur : '');
+    return '<button class="evo-card" data-act="evolve" data-id="' + id + '">' +
+      '<span class="evo-ico">' + iconSvg(d.ico) + '</span>' +
+      '<span style="flex:1;min-width:0"><span class="evo-b">' + d.name + '<small>' + tag + '</small></span><span class="evo-d" style="display:block">' + d.desc + '</span></span></button>';
+  }).join('');
+  return '<div class="modal">' +
+    '<div class="m-head"><div class="m-title">免疫进化 · 三选一</div></div>' +
+    '<div class="m-sub">打完 3 波，身体得到一次适应机会：选 1 项强化，整局生效，从第 ' + pe.turn + ' 波开始算。</div>' +
+    '<div class="evo-list">' + cards + '</div>' +
+    '<div class="m-ver">' + VERSION + '</div></div>';
+}
+function evosHtml() {
+  var b = UI.battle;
+  var keys = b ? Object.keys(b.evolves || {}).filter(function (k) { return b.evolves[k] > 0; }) : [];
+  var rows = keys.map(function (id) {
+    var d = evoDef(id); if (!d) return '';
+    return '<div class="evo-plain"><div class="evo-ico ink">' + iconSvg(d.ico) + '</div><div style="flex:1;min-width:0"><div class="evo-b">' + d.name + '<small>×' + b.evolves[id] + '</small></div><div class="evo-d">' + d.desc + '</div></div></div>';
+  }).join('');
+  return '<div class="modal">' +
+    '<div class="m-head"><div class="m-title">本局强化</div><button class="m-close" data-act="close" aria-label="关闭">' + iconSvg('close') + '</button></div>' +
+    '<div class="m-sub">每打完 3 波（第 4、7、10…回合开始时）可以三选一；下面是你这一局已经拿到的强化。</div>' +
+    '<div class="evo-list">' + (rows || '<div class="m-sub">还没有强化：打到第 4 波开始时会弹出第一次三选一。</div>') + '</div>' +
+    '<div class="m-ver">' + VERSION + '</div></div>';
+}
 function overlayHtml() {
   var ov = UI.overlay; if (!ov) return '';
   if (ov.type === 'codex') return codexHtml();
@@ -2078,6 +2181,8 @@ function overlayHtml() {
   if (ov.type === 'menu') return menuHtml();
   if (ov.type === 'reset') return resetHtml();
   if (ov.type === 'result') return resultHtml();
+  if (ov.type === 'evolve') return evolveHtml();
+  if (ov.type === 'evos') return evosHtml();
   return '';
 }
 function renderOverlay() {
@@ -2086,7 +2191,10 @@ function renderOverlay() {
   el.innerHTML = overlayHtml();
   el.classList.add('show');
 }
-function closeOverlay() { UI.overlay = null; renderOverlay(); }
+function closeOverlay() {
+  if (UI.overlay && UI.overlay.type === 'evolve') return;  // 强化三选一必须选完
+  UI.overlay = null; renderOverlay();
+}
 
 /* ================== 动作 ================== */
 function reasonText(res) {
@@ -2283,6 +2391,7 @@ function onDeploy(lane) {
     Sound.play('escape');
     toast('免疫逃逸：这次白费了……（清掉 2 张牌，能继续抽牌）');
   }
+  checkAchLive(b);
   persist(); render();
 }
 
@@ -2322,6 +2431,7 @@ function onSettle() {
   persist();
   render();
   if (b.over) handleOver();
+  else if (b.pendingEvolve) { UI.overlay = { type: 'evolve' }; renderOverlay(); Sound.play('evolve'); }
 }
 
 function handleOver() {
@@ -2333,6 +2443,8 @@ function handleOver() {
     m.wins = (m.wins || 0) + 1;
   }
   (b.memSyms || []).forEach(function (s) { if (m.memSyms.indexOf(s) < 0) m.memSyms.push(s); });
+  var newAchs = [];
+  if (win) checkAchWin(b, newAchs);
   var dead = -1;
   for (var i = 0; i < 3; i++) if (b.organs[i].hp <= 0) { dead = i; break; }
   var tips = [
@@ -2341,7 +2453,7 @@ function handleOver() {
     '肝先撑不住了：第 3 条通道直通肝，癌长得慢但血厚，记得把完美抗体留给它。'
   ];
   UI.result = {
-    win: win, stageId: sid, unlocked: unlocked,
+    win: win, stageId: sid, unlocked: unlocked, newAchs: newAchs,
     turns: b.stats.turns || b.turn, perfects: b.stats.perfects, kills: b.stats.kills,
     minOrgan: Math.min.apply(null, b.organs.map(function (o) { return Math.max(0, Math.ceil(o.hp)); })),
     tip: (dead >= 0 ? tips[dead] : '') + ' 小技巧：3 槽全对伤害翻倍；ATP 攒着不会生利息，该部署就部署。'
@@ -2375,6 +2487,18 @@ function handleAct(act, el) {
     case 'codex': Sound.play('tap'); UI.overlay = { type: 'codex' }; renderOverlay(); return;
     case 'album': Sound.play('tap'); UI.overlay = { type: 'album' }; renderOverlay(); return;
     case 'album-tab': Sound.play('tap'); UI.albumTab = el.dataset.tab; renderOverlay(); return;
+    case 'evolve': {
+      var eb = UI.battle; if (!eb || !el.dataset.id) return;
+      var er = Core.chooseEvolve(eb, el.dataset.id);
+      if (!er.ok) { Sound.play('deny'); toast(reasonText(er)); return; }
+      var ed = evoDef(er.id);
+      UI.overlay = null; UI.selUid = null; UI.pick = null; UI.memMode = false;
+      UI.fx = { banner: '强化生效：' + ed.name + (er.count > 1 ? ' ×' + er.count : ''), atpBump: true };
+      Sound.play('evolve');
+      persist(); render();
+      return;
+    }
+    case 'evos': Sound.play('tap'); UI.overlay = { type: 'evos' }; renderOverlay(); return;
     case 'help': Sound.play('tap'); UI.overlay = { type: 'help' }; renderOverlay(); return;
     case 'audio':
       UI.meta.sound = !(UI.meta.sound !== false);
@@ -2490,10 +2614,14 @@ function boot() {
     UI.meta = Object.assign(Core.newMeta(), s.meta);
     if (!Array.isArray(UI.meta.memSyms)) UI.meta.memSyms = [];
     UI.meta.memSyms = UI.meta.memSyms.filter(function (x) { return Core.SYMS.indexOf(x) >= 0; });
+    if (!Array.isArray(UI.meta.achv)) UI.meta.achv = [];
     if (s.battle && !s.battle.over && s.battle.stageId >= 1 && s.battle.stageId <= 12) {
       UI.battle = s.battle;
+      if (!UI.battle.evolves) UI.battle.evolves = {};
+      if (UI.battle.pendingEvolve === undefined) UI.battle.pendingEvolve = null;
       UI.screen = 'battle';
       UI.fx = { banner: '继续战斗 · 第 ' + Math.min(UI.battle.wave, UI.battle.totalWaves) + '/' + UI.battle.totalWaves + ' 波' };
+      if (UI.battle.pendingEvolve) UI.overlay = { type: 'evolve' };
     } else UI.screen = 'title';
   } else {
     UI.meta = Core.newMeta();
@@ -2508,6 +2636,7 @@ window.__debug = {
   get UI() { return UI; },
   get state() { return { screen: UI.screen, meta: UI.meta, battle: UI.battle, overlay: UI.overlay, result: UI.result }; },
   startStage: startStage,
+  rerender: function () { render(); },
   setAtp: function (n) { if (UI.battle) { UI.battle.atp = n; render(); } },
   killOrgan: function (l) { if (UI.battle && UI.battle.organs[l]) { UI.battle.organs[l].hp = 0; render(); } },
   winNow: function () {

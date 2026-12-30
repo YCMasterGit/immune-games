@@ -459,6 +459,7 @@ const CFG = {
   sampleNeed: 2,          // 侦察细胞登记同型抗原所需样本数（文档第 6 节）
   enemyCap: 60,           // 场上病原体硬上限（自定，防止细菌分裂卡死）
   cancerCap: 6,           // 全场癌变细胞上限（自定）
+  childCap: 12,           // 全场细菌子代上限（自定：子代太多时定殖体暂停分裂，防止无限滚雪球）
   /* ---- v0.3 体温 / 心率双刃（文档第 4 节；具体曲线为自定） ---- */
   tempStart: 36.5,        // 体温基线
   tempCap: 42.4,          // 体温硬上限（自定）
@@ -2032,16 +2033,20 @@ function canCellTarget(cellType, e) {
   return cellType === 'macro' || cellType === 'nk' || cellType === 'scout';
 }
 
+/* 目标选择：在射程内优先打「成年体」（定殖体 / 自由病原 / 主株 / 癌变），没有成年体再打细菌子代（自定：
+ * 否则角落里的定殖体会被不断涌出的子代「吸走火力」，永远打不掉） */
 function findTargetFor(c, range) {
-  let best = null, bd = Infinity, bestUn = null, bdUn = Infinity;
+  let best = null, bd = Infinity, bestUn = null, bdUn = Infinity, bestAdult = null, bdAdult = Infinity;
   for (const e of state.enemies) {
     if (!canCellTarget(c.type, e)) continue;
     const d = Math.hypot(e.x - c.x, e.y - c.y);
     if (d > range + e.r * 0.5) continue;
     if (d < bd) { bd = d; best = e; }
+    if (!e.child && d < bdAdult) { bdAdult = d; bestAdult = e; }
     if (c.type === 'scout' && !e.sampled && d < bdUn) { bdUn = d; bestUn = e; }
   }
-  return (c.type === 'scout' && bestUn) ? bestUn : best;
+  if (c.type === 'scout') return bestUn || bestAdult || best;
+  return bestAdult || best;
 }
 
 function fireProjectile(c, tgt, cfg) {
@@ -2486,6 +2491,9 @@ function update(dt) {
       while (e.splitT <= 0) {
         e.splitT += e.splitInterval;
         if (state.enemies.length >= CFG.enemyCap) { e.splitT = 0.5; break; }
+        let kids = 0;
+        for (const x of state.enemies) if (x.child) kids++;
+        if (kids >= CFG.childCap) { e.splitT = Math.min(e.splitT, 1.0); break; }
         spawnBacteriaChild(e);
       }
     } else if (e.state === 'parasite') {

@@ -2,7 +2,7 @@
   "name": "免疫系统游戏合集",
   "version": "v1.0-v1",
   "updated": "2026-12-30",
-  "generatedAt": "2026-12-30T23:44:13+08:00",
+  "generatedAt": "2026-12-30T23:45:08+08:00",
   "baseUrl": "https://ycmastergit.github.io/immune-games/",
   "repo": "YCMasterGit/immune-games",
   "branch": "main",
@@ -27,8 +27,8 @@
       "notes": "自动同步：游戏本体已更新至 v0.5-v1（请在 表位/version.json 补充本版变更说明）",
       "path": "epitope/",
       "url": "https://ycmastergit.github.io/immune-games/epitope/",
-      "bytes": 145239,
-      "sha256": "feb8fa30eeac9695e5636bec67fa63b96122c23b95abe139b709e8f59b6d0120"
+      "bytes": 153195,
+      "sha256": "5894baec5ba7bd6e53e40549cc8c5fc1f894d547f7e2396316b3e09936afc863"
     },
     {
       "id": "inflammation",
@@ -50,8 +50,8 @@
       "notes": "自动同步：游戏本体已更新至 v0.4-v1（请在 炎症风暴/version.json 补充本版变更说明）",
       "path": "inflammation/",
       "url": "https://ycmastergit.github.io/immune-games/inflammation/",
-      "bytes": 91961,
-      "sha256": "dfe87df3fc0c8887afea4c0fd8996d8193c8bc879efa1ef260c0f5633be7a7ec"
+      "bytes": 91982,
+      "sha256": "505c580773d6c16731a56d80301b9166d3f5114c428b0392abab0d7118c75d30"
     },
     {
       "id": "germinal-center",
@@ -119,8 +119,8 @@
       "notes": "自动同步：游戏本体已更新至 v0.3-v1（请在 免疫指挥/version.json 补充本版变更说明）",
       "path": "immune-command/",
       "url": "https://ycmastergit.github.io/immune-games/immune-command/",
-      "bytes": 182809,
-      "sha256": "acff8e24325cdc3706568ab42839d4b35bfd3546a7d2134a1a208c7b32f27329"
+      "bytes": 183488,
+      "sha256": "4637cc221a36250027a36bbea12e83402a53eaaba3def8490a942899b8d2db0b"
     }
   ]
 }

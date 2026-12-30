@@ -736,7 +736,7 @@ function loadSave() {
       m.samples = ANTIGEN_NAMES.map((_, i) => clamp(Math.floor(+(s.samples && s.samples[i]) || 0), 0, CFG.sampleNeed));
       m.levelClears = Array.from({ length: CAMPAIGN_COUNT }, (_, i) => Math.max(0, Math.floor(+((s.levelClears || [])[i]) || 0)));
       m.levelBestTime = Array.from({ length: CAMPAIGN_COUNT }, (_, i) => { const v = (s.levelBestTime || [])[i]; return (typeof v === 'number' && isFinite(v)) ? v : null; });
-      m.levelBestGrade = Array.from({ length: CAMPAIGN_COUNT }, (_, i) => { const v = (s.levelBestGrade || [])[i]; return GRADES[v] ? v : null; });
+      m.levelBestGrade = Array.from({ length: CAMPAIGN_COUNT }, (_, i) => { const v = (s.levelBestGrade || [])[i]; return (v === 'S' || v === 'A' || v === 'B' || v === 'C') ? v : null; });
       // v1/v2 存档没有 maxLevel：按已通关次数估算解锁进度（自定迁移）
       let ml = Math.floor(+(s.maxLevel) || 0);
       if (!ml) ml = Math.min(CAMPAIGN_COUNT, Math.max(1, 1 + (m.levelClears.filter(n => n > 0).length || (+s.clears || 0))));
@@ -900,26 +900,75 @@ function openConfirm(title, text, onOk) {
 }
 
 /* -------------------- 标题页记录 -------------------- */
+function clearedLevelCount() { return save.levelClears.filter(n => n > 0).length; }
+function bestCampaignGrade() {
+  let best = null;
+  for (const g of save.levelBestGrade) if (g && (!best || GRADE_RANK[g] > GRADE_RANK[best])) best = g;
+  return best || save.bestGrade || null;
+}
 function updateTitleRecord() {
   const el = $('#title-record');
   const n = save.registered.filter(Boolean).length;
-  if (save.clears > 0) {
-    const g = save.bestGrade ? (GRADES[save.bestGrade] || GRADES.C) : null;
-    el.innerHTML = `最佳记录：<b style="color:${g ? g.color : '#7ff0b8'}">${g ? g.name : '—'}</b> · <b>${fmtTime(save.bestTime || 0)}</b> · 已通关 <b>${save.clears}</b> 次${save.drillClears > 0 ? ` · 演练 <b>${save.drillClears}</b> 次` : ''} · 抗原登记 <b>${n}/6</b>`;
+  const cl = clearedLevelCount();
+  if (cl > 0) {
+    const bg = bestCampaignGrade();
+    const g = bg ? (GRADES[bg] || GRADES.C) : null;
+    el.innerHTML = `战役进度 <b>${cl}/${CAMPAIGN_COUNT}</b> 关 · 最佳评级 <b style="color:${g ? g.color : '#7ff0b8'}">${g ? g.name : '—'}</b>${save.drillClears > 0 ? ` · 演练 <b>${save.drillClears}</b> 次` : ''} · 抗原登记 <b>${n}/6</b>`;
   } else if (save.drillClears > 0) {
     el.innerHTML = `尚未通关主线 · 演练通关 <b>${save.drillClears}</b> 次 · 抗原登记 <b>${n}/6</b>`;
   } else {
     el.innerHTML = `尚未通关 · 抗原登记 <b>${n}/6</b> · 第 1 关等待你的第一次值守`;
   }
+  const ml = clamp(save.maxLevel || 1, 1, CAMPAIGN_COUNT);
+  const lv = LEVELS[ml - 1];
+  const bs = $('#btn-start');
+  if (bs && lv) bs.textContent = (cl >= CAMPAIGN_COUNT && ml >= CAMPAIGN_COUNT) ? `重温第 12 关 · ${lv.name}` : `进入第 ${ml} 关 · ${lv.name}`;
+}
+
+/* -------------------- 关卡选择（12 关战役 + 演练关） -------------------- */
+function openLevelSelect() {
+  const cleared = clearedLevelCount();
+  const cards = LEVELS.map((lv, idx) => {
+    if (lv.drill) return '';
+    const unlocked = lv.id <= save.maxLevel;
+    const c = save.levelClears[lv.idx] || 0;
+    const g = save.levelBestGrade[lv.idx];
+    const isNext = unlocked && c === 0 && lv.id === save.maxLevel;
+    const cls = !unlocked ? 'locked' : (c > 0 ? 'cleared' : (isNext ? 'next' : ''));
+    const st = !unlocked ? '未解锁' : (c > 0 ? `${g || '—'} · ${fmtTime(save.levelBestTime[lv.idx] || 0)}` : (isNext ? '待挑战' : '可挑战'));
+    return `<button class="lv-card ${cls}" type="button" data-lv="${idx}" aria-disabled="${unlocked ? 'false' : 'true'}"><span class="lv-no">第 ${lv.id} 关</span><span class="lv-nm">${lv.name}</span><span class="lv-st">${st}</span>${g && c > 0 ? `<span class="lv-grade">${g}</span>` : ''}</button>`;
+  }).join('');
+  const drill = LEVELS[DRILL_IDX];
+  const drillCard = `<button class="lv-card drill" type="button" data-lv="${DRILL_IDX}"><span class="lv-no">演练</span><span class="lv-nm">${drill.name} · 病毒 + 细菌 + 癌变细胞</span><span class="lv-st">${save.drillClears > 0 ? `已通关 ${save.drillClears} 次 · 最佳 ${save.drillBestGrade || '—'}` : '可挑战 · 6 波'}</span></button>`;
+  openModal({
+    kicker: 'CAMPAIGN // 12 关战役', title: '关卡选择', dismissible: true,
+    html: `<p style="font-size:12px;">战役进度 <b>${cleared}/${CAMPAIGN_COUNT}</b> 关 · 已解锁到第 <b>${save.maxLevel}</b> 关。点击已解锁关卡查看简报。</p><div class="lv-grid">${cards}${drillCard}</div>`,
+    actions: [{ label: '关闭', cls: 'btn-ghost', id: 'btn-levels-close', onClick: closeModal }]
+  });
+  $$('#modal-body .lv-card').forEach(card => {
+    card.onclick = () => {
+      const idx = +card.dataset.lv;
+      const lv = LEVELS[idx];
+      if (!lv) return;
+      if (!lv.drill && lv.id > save.maxLevel) { toast(`先通关第 ${lv.id - 1} 关，才能挑战第 ${lv.id} 关`); return; }
+      closeModal();
+      openBriefing(idx);
+    };
+  });
 }
 
 /* -------------------- 标题页弹窗内容 -------------------- */
 function openBriefing(idx = 0) {
   const lv = LEVELS[idx] || LEVELS[0];
-  const isDrill = lv.id === 2;
-  const goal = isDrill
-    ? `这一关同时出现<span class="hl">三类病原</span>：<span class="warm">病毒</span>会钻进器官「寄生」持续掉血；<span class="warm">细菌</span>跑到地图边角「定殖」，每 3.5 秒分裂 1 只子代（主株 2.5 秒）；<span class="warm">癌变细胞</span>在器官旁缓慢增殖、血量随时间上涨。寄生灶和癌变细胞只有<span class="hl">细胞毒细胞</span>能清除。清光全部 ${lv.waves.length} 波即胜利；<span class="warm">心</span>（核心）衰竭，或肺 / 肝 / 肾 / 脾全部衰竭，即失败。`
-    : `病原体（流感病毒）正从 <span class="hl">4 条血管口</span> 涌入，沿直线冲向离它最近的器官，钻进器官后「寄生」并持续掉血；<span class="hl">细胞毒细胞</span>可以清除寄生灶。清光全部 ${lv.waves.length} 波病原体即胜利；<span class="warm">心</span>（核心）衰竭，或肺 / 肝 / 肾 / 脾全部衰竭，即失败。`;
+  const kinds = ['virus', 'bacteria', 'cancer'].filter(k => levelHasKind(lv, k));
+  const kindNames = { virus: '病毒', bacteria: '细菌', cancer: '癌变细胞' };
+  const parts = [];
+  if (kinds.includes('virus')) parts.push('<span class="warm">病毒</span>会钻进器官「寄生」持续掉血，只有<span class="hl">细胞毒细胞</span>能清除寄生灶');
+  if (kinds.includes('bacteria')) parts.push('<span class="warm">细菌</span>跑到地图边角「定殖」并不断分裂子代，子代冲向器官啃咬——要尽快清掉定殖体');
+  if (kinds.includes('cancer')) parts.push('<span class="warm">癌变细胞</span>在器官旁缓慢增殖、血量随时间上涨，只有<span class="hl">细胞毒细胞</span>能清除');
+  const bossNote = (lv.bossPhases || 1) > 1
+    ? '本关主病原是 <span class="hl">3 阶段 Boss</span>：同一主病原连续变异三次（第 4、5、6 波各现身一次，血量、体型、移速逐级提高）。'
+    : `最后一波会出现主病原 <span class="hl">${lv.main}·主株</span>：血量 6 倍、体型更大，抗原型 ${ANTIGEN_NUM[lv.motif]} ${ANTIGEN_NAMES[lv.motif]}。`;
   openModal({
     kicker: lv.kicker,
     title: lv.name,
@@ -928,25 +977,30 @@ function openBriefing(idx = 0) {
       <div>
         <span class="mission-tag">主病原：${lv.main}</span>
         <span class="mission-tag">抗原型 ${ANTIGEN_NUM[lv.motif]} ${ANTIGEN_NAMES[lv.motif]}</span>
-        <span class="mission-tag">共 ${lv.waves.length} 波</span>${isDrill ? '<span class="mission-tag">病毒 + 细菌 + 癌变细胞</span>' : ''}
+        <span class="mission-tag">共 ${lv.waves.length} 波</span>
+        <span class="mission-tag">${kinds.map(k => kindNames[k]).join(' + ')}</span>
       </div>
       <h3>任务目标</h3>
-      <p>${goal}</p>
+      <p>病原体从 <span class="hl">4 条血管口</span> 涌入，沿直线冲向离它最近的器官。${parts.join('；')}。清光全部 ${lv.waves.length} 波即胜利；<span class="warm">心</span>衰竭、肺 / 肝 / 肾 / 脾全部衰竭、超高热危象或心脏骤停，都会失败。</p>
+      <p>${bossNote}</p>
       <p style="font-size:11.5px;color:var(--muted);">本关路线：<span class="hl">A→心</span> · <span class="hl">B→肺</span> · <span class="hl">C→肝</span> · <span class="hl">D→肾</span>（蓝图上的虚线箭头）。</p>
-      <h3>v0.2 新增：侦察 → 登记 → 解锁</h3>
+      <h3>v0.3 新增：体温 / 心率双刃</h3>
       <ul>
-        <li>用 4 能量召唤 <span class="hl">侦察细胞</span> 放到病原体必经之路上；每个病原体第一次被它命中，就采到 1 份抗原样本。</li>
-        <li>同一抗原型累计 <span class="hl">2 份</span> → 登记进图鉴（局外永久保存），并解锁 <span class="hl">抗体细胞</span>（只打已登记抗原型，射程 3.8 格，登记后的主力远程）与 <span class="hl">细胞毒细胞</span>（只打寄生灶 / 癌变细胞）。</li>
-        <li>吞噬 / 杀伤细胞对自由活动的细菌、病毒有效，但打不到钻进器官里的寄生灶，也打不掉癌变细胞。</li>
+        <li><span class="warm">体温</span> 36.5℃ 起。击杀、清波、器官被啃都会让体温升高；<span class="hl">37.5–39.5℃ 全体免疫细胞攻速 +15%</span>，但 <span class="warm">超过 40℃ 每 5 秒所有器官 −1 HP</span>，<span class="warm">≥41℃ 进入「濒危」倒计时 30 秒</span>——倒计时结束仍 ≥41℃ 则失败，用退热剂降温可解除。</li>
+        <li><span class="warm">心率</span> 60 起，体温越高、场上病原越多心率越快；<span class="warm">超过 130 触发「心脏骤停」倒计时 15 秒</span>，计时结束器官全灭——立刻用强心针救回。</li>
+      </ul>
+      <h3>v0.3 新增：急救品（医疗点即时购买）</h3>
+      <ul>
+        <li>点右侧 <span class="hl">「急救品」</span> 打开药柜：退热剂 4 / 强心针 5 / 降率片 3 / 抗菌剂 6 / 抗病毒剂 6 / 抗肿瘤剂 7 / 抗原扫描 3（医疗点开局 20，每清一波 +10）。</li>
       </ul>
       <h3>操作提示</h3>
       <ul>
         <li>点右侧 <span class="hl">「免疫中枢」</span>，按住细胞卡片<span class="hl">拖到地图</span>任意位置部署（也可以轻点卡片，再点地图放置）。</li>
         <li>细胞自动攻击射程内的目标；击杀 +1 能量，每 2.5 秒 +1 能量，每清一波再 +4 能量。</li>
-        <li>拖拽已部署的细胞可重新部署，每个细胞有 30 秒冷却。</li>
-        <li>随时可以 <span class="hl">暂停</span>：暂停时仍能布防；底部可切 1× / 2× 速度。</li>
+        <li>侦察细胞命中病原体采抗原样本，同型 2 份 → 登记抗原，解锁抗体细胞与细胞毒细胞。</li>
+        <li>随时可以 <span class="hl">暂停</span>：暂停时仍能布防和买急救品；底部可切 1× / 2× 速度。</li>
       </ul>
-      <p style="color:var(--dim);font-size:11px;">v0.2 开放：5 种细胞（吞噬 / 杀伤 / 侦察 / 抗体 / 细胞毒）、侦察登记解锁链、3 类病原、主线第 1 关 + 演练关。体温 / 心率双刃、急救品、12 关战役、完整图鉴、病灶三阶段、记忆细胞等按里程碑在后续版本接入。</p>
+      <p style="color:var(--dim);font-size:11px;">v0.3 开放：主线 12 关战役（每关 4–6 波 + 主病原，第 12 关 3 阶段 Boss）+ 演练关、体温 / 心率双刃、7 种急救品、症状提示。完整图鉴收集加成、病灶三阶段、记忆细胞、自由演练按里程碑在 v0.4 接入。</p>
     `,
     actions: [
       { label: '返回', cls: 'btn-ghost', id: 'btn-brief-cancel', onClick: closeModal },
@@ -967,14 +1021,30 @@ function openHelp() {
       <ul>
         <li>病原体从 4 条血管口进入，沿直线冲向最近的器官；清掉当前波次的全部病原体 → 进入下一波；清完最后一波获胜。</li>
         <li>用能量在「免疫中枢」召唤细胞，拖到地图任意位置；细胞自动攻击射程内它能打的目标。</li>
-        <li>本版有 2 张图：<span class="hl">第 1 关 · 流感来袭</span>（4 波流感病毒）；<span class="hl">演练关 · 三重来袭</span>（6 波，病毒 + 细菌 + 癌变细胞）。</li>
+        <li>本版是 <span class="hl">12 关主线战役 + 演练关</span>：每关 4–6 波 + 1 个主病原（第 12 关是 3 阶段 Boss）；通关一关解锁下一关，标题页「关卡选择」可回看已解锁关卡。</li>
       </ul>
       <h3>资源</h3>
       <ul>
         <li><span class="warm">能量</span>：开局 16，每 2.5 秒 +1，每击杀 1 只 +1，每清一波 +4。召唤细胞消耗 4–8 能量。</li>
-        <li><span class="warm">医疗点</span>：开局 20，每清一波 +10（本版暂未开放消费，用于 v0.3 的急救品）。</li>
+        <li><span class="warm">医疗点</span>：开局 20，每清一波 +10，在右侧「急救品」药柜里即时消费。</li>
         <li><span class="warm">单位上限</span>：25 个细胞；<span class="warm">重新部署</span>：拖拽已有细胞改位置，每个细胞冷却 30 秒。</li>
       </ul>
+      <h3>体温 / 心率双刃（v0.3）</h3>
+      <ul>
+        <li><span class="warm">体温</span>：36.5℃ 起。击杀普通病原 +0.08℃、主病原 +0.5℃、清一波 +0.3℃、器官被啃 +0.05℃；没有病原时自然回落。 <b>37.5–39.5℃：全体免疫细胞攻速 +15%</b>。<b>超过 40℃：每 5 秒所有器官 −1 HP</b>。<b>≥41℃：进入「濒危」倒计时 30 秒</b>，倒计时归零仍 ≥41℃ 即失败（超高热危象），用退热剂把体温降回 41℃ 以下即解除。</li>
+        <li><span class="warm">心率</span>：60 起。目标心率 = 60 + (体温 − 36.5) × 18 + 场上病原数 × 2（最多 +20）。<b>超过 130 触发「心脏骤停」倒计时 15 秒</b>，计时结束器官全灭 → 失败；用强心针立即救回（心率回到 78，并获得 30 秒「心电稳定」不再骤停），降率片可 −20 心率。</li>
+      </ul>
+      <h3>急救品 7 项（医疗点购买，即时生效）</h3>
+      <table>
+        <tr><th>急救品</th><th>价</th><th>效果</th></tr>
+        <tr><td>退热剂</td><td>4</td><td>体温 −0.8℃（体温正常时不可用）</td></tr>
+        <tr><td>强心针</td><td>5</td><td>心脏骤停倒计时中立即救回：解除骤停，心率回到 78，30 秒心电稳定</td></tr>
+        <tr><td>降率片</td><td>3</td><td>心率 −20（心率正常时不可用）</td></tr>
+        <tr><td>抗菌剂</td><td>6</td><td>场上全部细菌 HP −30%</td></tr>
+        <tr><td>抗病毒剂</td><td>6</td><td>场上全部病毒 HP −30%</td></tr>
+        <tr><td>抗肿瘤剂</td><td>7</td><td>场上全部癌变细胞 HP −30%</td></tr>
+        <tr><td>抗原扫描</td><td>3</td><td>显示下一波病原的抗原型（并提示在波次仪表）</td></tr>
+      </table>
       <h3>五类免疫细胞</h3>
       <table>
         <tr><th>细胞</th><th>能量</th><th>能打什么 / 特点</th></tr>
@@ -992,8 +1062,8 @@ function openHelp() {
         <tr><td>癌变细胞</td><td>直接在器官旁出现，缓慢增殖（每 12 秒 +1 只，全场上限 6），血量随时间上涨；只有细胞毒细胞能清除。</td></tr>
       </table>
       <h3>失守条件</h3>
-      <p>心衰竭立即失败；肺、肝、肾、脾 4 个器官全部衰竭也失败。</p>
-      <p style="color:var(--dim);font-size:11px;">v0.2 原型说明：地图固定单屏，左侧器官列表点击后高亮并显示状态；体温 / 心率双刃、急救品、12 关战役、图鉴收集加成、病灶三阶段、记忆细胞在后续版本接入。</p>
+      <p>心衰竭立即失败；肺、肝、肾、脾 4 个器官全部衰竭也失败；体温 ≥41℃ 的「濒危」倒计时结束（超高热危象）失败；心率 >130 的「心脏骤停」倒计时结束失败。左上角（波次仪表下方）会显示当前 1–3 个症状（发热 / 高热 / 心悸 / 乏力…），右侧「症状」抽屉可看详细说明。</p>
+      <p style="color:var(--dim);font-size:11px;">v0.3 原型说明：地图固定单屏，左侧器官列表点击后高亮并显示状态；完整图鉴收集加成、病灶三阶段（发炎 / 病变 / 衰竭）、记忆细胞、自由演练在后续版本接入。</p>
     `,
     actions: [{ label: '知道了', cls: 'btn-primary', id: 'btn-help-close', onClick: closeModal }]
   });
@@ -1016,8 +1086,10 @@ function openScience() {
         <tr><td>细菌定殖 / 分裂</td><td>细菌在组织定植，并二分裂繁殖</td></tr>
         <tr><td>病毒寄生</td><td>病毒进入宿主细胞后复制，持续损伤组织</td></tr>
         <tr><td>癌变细胞</td><td>异常增殖的肿瘤细胞，需要细胞毒性 T 细胞清除</td></tr>
-        <tr><td>体温升高加速（v0.3）</td><td>发热增强免疫反应，过高会损伤脑</td></tr>
-        <tr><td>心脏骤停（v0.3）</td><td>严重感染可导致心功能崩溃</td></tr>
+        <tr><td>体温升高加速（v0.3）</td><td>发热增强免疫反应，过高会损伤器官</td></tr>
+        <tr><td>超高热危象 / 退热剂（v0.3）</td><td>超高热需紧急降温，否则多器官功能受损</td></tr>
+        <tr><td>心率飙升 / 心脏骤停 / 强心针（v0.3）</td><td>严重感染可致心动过速、心功能崩溃，需强心急救</td></tr>
+        <tr><td>抗原扫描（v0.3）</td><td>病原学检测：提前知道病原的抗原特征</td></tr>
         <tr><td>记忆细胞（v0.4）</td><td>免疫记忆（疫苗原理）</td></tr>
         <tr><td>病灶三阶段（v0.4）</td><td>感染 → 炎症 → 组织损伤</td></tr>
         <tr><td>抗原变异（v0.4）</td><td>抗原漂移 / 免疫逃逸</td></tr>

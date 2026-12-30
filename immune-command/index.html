@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#04101e">
-<title>免疫指挥 v0.2-v1</title>
+<title>免疫指挥 v0.3-v1</title>
 <style>
 :root{
   --bg:#04101e; --panel:rgba(8,29,52,.88);
@@ -30,8 +30,8 @@ button:active{transform:scale(.97);}
 .btn-ghost{background:rgba(10,36,62,.55);border-color:rgba(83,178,255,.28);color:#b9ddf5;}
 .btn-danger{background:linear-gradient(180deg,#e04a63,#b22843);border-color:#ff8a9d;color:#fff;}
 .btn-xl{width:100%;max-width:320px;min-height:54px;font-size:16px;letter-spacing:.08em;}
-.btn-drill{min-height:46px;font-size:13px;letter-spacing:.04em;background:linear-gradient(180deg,rgba(88,245,216,.16),rgba(20,80,90,.5));border-color:rgba(88,245,216,.5);color:#c9fff4;}
-.btn-drill::before{content:"演练";font-size:9px;font-weight:800;letter-spacing:.1em;padding:2px 6px;border-radius:6px;background:rgba(88,245,216,.18);border:1px solid rgba(88,245,216,.45);color:#9dfff0;}
+.btn-levels{min-height:46px;font-size:13px;letter-spacing:.04em;background:linear-gradient(180deg,rgba(88,245,216,.16),rgba(20,80,90,.5));border-color:rgba(88,245,216,.5);color:#c9fff4;}
+.btn-levels::before{content:"战役";font-size:9px;font-weight:800;letter-spacing:.1em;padding:2px 6px;border-radius:6px;background:rgba(88,245,216,.18);border:1px solid rgba(88,245,216,.45);color:#9dfff0;}
 
 /* ---------- title ---------- */
 .screen{position:fixed;inset:0;display:none;}
@@ -183,12 +183,46 @@ body.dragging-card #sheet{transform:translateY(calc(100% + 100px));opacity:0;tra
 .sheet-hint{font-size:10.5px;color:var(--dim);text-align:center;padding:0 4px 2px;line-height:1.5;}
 
 .lock-note{font-size:10.5px;color:#ffcf9a;background:rgba(255,180,84,.1);border:1px solid rgba(255,180,84,.28);border-radius:9px;padding:6px 9px;margin-bottom:8px;line-height:1.5;}
-.kit-row{display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px dashed rgba(95,225,255,.12);font-size:12px;}
-.kit-row:last-child{border-bottom:none;}
-.kit-name{font-weight:700;width:64px;flex:0 0 64px;color:#cfe9fb;}
-.kit-price{color:var(--ok);font-size:11px;width:48px;flex:0 0 48px;font-variant-numeric:tabular-nums;}
-.kit-eff{flex:1 1 auto;color:var(--muted);font-size:11px;}
-.kit-tag{font-family:var(--mono);font-size:9px;color:var(--dim);border:1px solid rgba(120,160,190,.3);padding:1px 5px;border-radius:6px;flex:0 0 auto;}
+.kit-row{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed rgba(95,225,255,.12);font-size:12px;}
+.kit-row:last-of-type{border-bottom:none;}
+.kit-main{flex:1;min-width:0;}
+.kit-line{display:flex;align-items:baseline;gap:6px;}
+.kit-name{font-weight:800;color:#e2f3ff;font-size:13px;}
+.kit-price{color:var(--ok);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.kit-eff{color:var(--muted);font-size:11px;margin-top:1px;line-height:1.35;}
+.kit-buy{min-height:44px;min-width:62px;padding:0 10px;border-radius:10px;font-size:12px;font-weight:800;color:#06251d;background:linear-gradient(180deg,#6ff0d2,#2fbfa0);border:1px solid #a9ffee;flex:0 0 auto;letter-spacing:.04em;}
+.kit-buy.dis{background:rgba(40,70,95,.6);color:#87a5bd;border-color:rgba(120,160,190,.35);}
+.kit-row.poor .kit-price{color:#ff9b9b;}
+.kit-row.off .kit-name{color:#9fb6c9;}
+
+/* v0.3: 体温 / 心率 / 症状条 */
+.gauge.hot .g-val{color:#ffb454;text-shadow:0 0 12px rgba(255,180,84,.45);}
+.gauge.crit .g-val{color:#ff5d73;text-shadow:0 0 14px rgba(255,93,115,.6);animation:gPulse .6s ease-in-out infinite;}
+.gauge.hot .g-lab{color:#ffcf9a;}
+.gauge.crit .g-lab{color:#ff9eab;}
+@keyframes gPulse{0%,100%{opacity:1}50%{opacity:.5}}
+#sym-bar{position:absolute;left:50%;top:122px;transform:translateX(-50%);z-index:16;display:flex;gap:5px;width:max-content;max-width:calc(100vw - 128px);pointer-events:none;}
+.sym-item{font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(40,22,4,.88);border:1px solid rgba(255,180,84,.55);color:#ffd28a;letter-spacing:.06em;white-space:nowrap;}
+.sym-item.lv2{background:rgba(64,26,8,.9);border-color:rgba(255,140,84,.65);color:#ffbe8a;}
+.sym-item.lv3{background:rgba(70,12,24,.92);border-color:rgba(255,93,115,.75);color:#ff9eab;animation:critBlink 1s ease-in-out infinite;}
+body.paused #sym-bar{display:none;}
+
+/* v0.3: 关卡选择 */
+.lv-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:4px 0 8px;}
+.lv-card{position:relative;border-radius:11px;border:1px solid rgba(95,225,255,.28);background:rgba(14,48,84,.6);padding:8px 4px 7px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;justify-content:center;}
+.lv-card .lv-no{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--cyan);}
+.lv-card .lv-nm{font-size:11.5px;font-weight:800;color:#e6f6ff;line-height:1.2;}
+.lv-card .lv-st{font-size:9px;color:var(--dim);}
+.lv-card .lv-grade{position:absolute;right:5px;top:4px;font-family:var(--mono);font-size:11px;font-weight:800;color:var(--gold);line-height:1;}
+.lv-card.cleared{border-color:rgba(127,240,184,.5);background:rgba(18,64,54,.5);}
+.lv-card.cleared .lv-st{color:var(--ok);}
+.lv-card.next{border-color:var(--gold);box-shadow:0 0 14px rgba(255,215,94,.22);}
+.lv-card.next .lv-st{color:var(--gold);}
+.lv-card.locked{opacity:.55;border-color:rgba(120,150,180,.25);background:rgba(10,30,52,.5);}
+.lv-card.locked .lv-nm{color:#9fb6c9;}
+.lv-card.drill{grid-column:1 / -1;flex-direction:row;gap:8px;min-height:46px;border-color:rgba(88,245,216,.45);background:rgba(16,60,66,.45);}
+.lv-card.drill .lv-no{color:#9dfff0;}
+.lv-card.drill .lv-st{color:var(--muted);}
 
 .codex-note{font-size:10.5px;color:var(--muted);line-height:1.55;margin-bottom:8px;}
 .ag-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px;}
@@ -258,7 +292,7 @@ body.on-title #toast.show{transform:translate(-50%,0);}
 
 <!-- ================= TITLE ================= -->
 <section id="screen-title" class="screen is-active">
-  <div class="ver-tag" id="title-ver">v0.2-v1</div>
+  <div class="ver-tag" id="title-ver">v0.3-v1</div>
   <main class="t-main">
     <svg class="emblem" viewBox="0 0 120 120" aria-hidden="true">
       <polygon points="60,8 105,34 105,86 60,112 15,86 15,34" fill="rgba(20,70,120,.38)" stroke="#5fe1ff" stroke-width="2"/>
@@ -276,11 +310,11 @@ body.on-title #toast.show{transform:translate(-50%,0);}
     <div class="t-kicker">IMMUNE COMMAND CENTER</div>
     <h1 class="t-title">免疫指挥</h1>
     <p class="t-tag">免疫指挥中心 · 值班终端</p>
-    <p class="t-desc">病原体正从四条血管口涌入：病毒会钻进器官寄生，细菌会在角落定殖分裂，癌变细胞会悄悄增殖。用能量在免疫中枢召唤 5 种免疫细胞，拖到六分区人体蓝图上布防。</p>
+    <p class="t-desc">病原体从四条血管口涌入：病毒钻进器官寄生，细菌在角落定殖分裂，癌变细胞悄悄增殖。召唤 5 种免疫细胞布防，但战斗会让体温和心率飙升——升得高攻速更快，升过头会要命。</p>
     <div class="t-record" id="title-record">尚未通关 · 第 1 关等待你的第一次值守</div>
     <div class="t-actions">
       <button class="btn btn-primary btn-xl" id="btn-start" type="button">进入第 1 关 · 流感来袭</button>
-      <button class="btn btn-drill btn-xl" id="btn-drill" type="button">v0.2 三重来袭 · 3 类病原</button>
+      <button class="btn btn-levels btn-xl" id="btn-levels" type="button">关卡选择 · 12 关战役</button>
       <div class="t-row">
         <button class="btn" id="btn-help" type="button">玩法说明</button>
         <button class="btn" id="btn-science" type="button">科普对照</button>
@@ -288,7 +322,7 @@ body.on-title #toast.show{transform:translate(-50%,0);}
     </div>
     <button class="link-btn" id="btn-reset" type="button">重置存档</button>
   </main>
-  <footer class="t-foot">v0.2 原型 · 2 张地图 / 5 种细胞 / 3 类病原 · 单文件离线 · 适配 360–430px 竖屏</footer>
+  <footer class="t-foot">v0.3 原型 · 12 关战役 + 演练关 · 5 种细胞 · 体温心率双刃 · 7 种急救品 · 单文件离线 · 适配 360–430px 竖屏</footer>
 </section>
 
 <!-- ================= GAME ================= -->
@@ -307,14 +341,14 @@ body.on-title #toast.show{transform:translate(-50%,0);}
       <path class="arc-line" d="M0 54 Q0 116 200 116 Q400 116 400 54"/>
       <path class="arc-inner" d="M40 62 Q60 104 200 104 Q340 104 360 62"/>
     </svg>
-    <div class="ver-tag" id="game-ver">v0.2-v1</div>
+    <div class="ver-tag" id="game-ver">v0.3-v1</div>
     <div id="game-level-title">第 1 关 · 流感来袭</div>
     <div class="gauges">
-      <button class="gauge locked" id="g-temp" type="button" aria-label="体温">
-        <span class="g-lab">体温</span><span class="g-val" id="v-temp">36.5<i>℃</i></span><span class="g-sub">v0.3 接入</span>
+      <button class="gauge" id="g-temp" type="button" aria-label="体温">
+        <span class="g-lab">体温</span><span class="g-val" id="v-temp">36.5<i>℃</i></span><span class="g-sub" id="s-temp">正常</span>
       </button>
-      <button class="gauge locked" id="g-heart" type="button" aria-label="心率">
-        <span class="g-lab">心率</span><span class="g-val" id="v-heart">60<i>次/分</i></span><span class="g-sub">v0.3 接入</span>
+      <button class="gauge" id="g-heart" type="button" aria-label="心率">
+        <span class="g-lab">心率</span><span class="g-val" id="v-heart">60<i>次/分</i></span><span class="g-sub" id="s-heart">正常</span>
       </button>
       <button class="gauge" id="g-energy" type="button" aria-label="能量">
         <span class="g-lab">能量</span><span class="g-val gold" id="v-energy">16</span>
@@ -351,6 +385,7 @@ body.on-title #toast.show{transform:translate(-50%,0);}
   </nav>
 
   <div id="organ-tip" class="pill-tip hidden"></div>
+  <div id="sym-bar" class="hidden" aria-label="当前症状"></div>
   <div id="pause-ribbon" class="hidden">Ⅱ 已暂停 · 仍可部署 / 拖拽细胞</div>
   <div id="wave-banner"></div>
 
@@ -380,12 +415,12 @@ body.on-title #toast.show{transform:translate(-50%,0);}
 'use strict';
 
 /* ============================================================
- * 《免疫指挥》v0.2-v1 —— 单文件原型（5 种细胞 / 侦察登记解锁链 / 3 类病原）
+ * 《免疫指挥》v0.3-v1 —— 单文件原型（12 关战役 + 体温/心率双刃 + 7 种急救品 + 症状）
  * 设计依据：05_免疫指挥_高还原度战略版.md
  * 文档未覆盖的细节按“最简单的做法”处理，并在注释中标注「自定」。
  * ============================================================ */
 
-const VERSION = 'v0.2-v1';
+const VERSION = 'v0.3-v1';
 const SAVE_KEY = 'immune_command_save_v1';
 const WW = 300, WH = 600;            // 逻辑世界（世界坐标）
 const FONT = '"PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif';
@@ -420,7 +455,33 @@ const CFG = {
   interTime: 2.2,         // 波次间隙（自定）
   sampleNeed: 2,          // 侦察细胞登记同型抗原所需样本数（文档第 6 节）
   enemyCap: 60,           // 场上病原体硬上限（自定，防止细菌分裂卡死）
-  cancerCap: 6            // 全场癌变细胞上限（自定）
+  cancerCap: 6,           // 全场癌变细胞上限（自定）
+  /* ---- v0.3 体温 / 心率双刃（文档第 4 节；具体曲线为自定） ---- */
+  tempStart: 36.5,        // 体温基线
+  tempCap: 42.4,          // 体温硬上限（自定）
+  tempBuffLo: 37.5,       // 37.5–39.5℃：全体攻速 +15%
+  tempBuffHi: 39.5,
+  tempBuffMul: 1.15,
+  tempDmgAt: 40,          // >40℃：每 5 秒所有器官 −1 HP
+  tempDmgTick: 5,
+  tempDmgAmt: 1,
+  tempCrisis: 41,         // ≥41℃：进入「濒危」倒计时 30 秒，必须用退热剂降温
+  crisisTime: 30,
+  tempDecayFight: 0.02,   // 战斗中有病原在场：每秒 −0.02℃（自定）
+  tempDecayCalm: 0.10,    // 安全间隙 / 无病原：每秒 −0.10℃（自定）
+  tempKill: 0.08,         // 击杀普通病原 +0.08℃（自定）
+  tempBossKill: 0.5,      // 击杀主病原 +0.5℃（自定）
+  tempWave: 0.3,          // 清一波 +0.3℃（自定）
+  tempHit: 0.05,          // 器官每次被病原打中 +0.05℃（自定）
+  hrStart: 60,            // 心率基线
+  hrTempK: 18,            // 体温每高于 36.5℃ 1℃ → 心率 +18（自定）
+  hrEnemyK: 2,            // 场上每只病原 → 心率 +2（上限 +20，自定）
+  hrEnemyCap: 20,
+  hrRise: 5,              // 心率上升速度 / 秒（自定）
+  hrFall: 7,              // 心率回落速度 / 秒（自定）
+  hrArrest: 130,          // >130 触发「心脏骤停」倒计时 15 秒
+  arrestTime: 15,
+  hrCalmTime: 30          // 强心针救回后 30 秒「心电稳定」不再触发骤停（自定）
 };
 
 /* 免疫细胞（v0.2：5 种基础细胞）。射程按 1 格 = 20 世界单位换算（自定） */
@@ -484,59 +545,150 @@ const CORNERS = [
   { id: 'BL', x: 26, y: 574 }, { id: 'BR', x: 274, y: 574 }
 ];
 
-/* 关卡：v0.2 开放 2 张图 —— 第 1 关（病毒）+ 演练关（病毒 / 细菌 / 癌变细胞）；出怪表为自定 */
-const LEVELS = [
-  {
-    id: 1, idx: 0, tag: '第 1 关', kicker: 'MISSION BRIEF // 主线 第 1 关', name: '流感来袭', title: '第 1 关 · 流感来袭',
-    lvNo: 1, main: '流感病毒', motif: 2,
-    waves: [
-      { name: '试探涌入', events: [
-        { t: 0.0, port: 'A' }, { t: 2.5, port: 'C' }
-      ]},
-      { name: '双侧夹击', events: [
-        { t: 0.0, port: 'A' }, { t: 0.8, port: 'B' }, { t: 1.6, port: 'C' }, { t: 2.4, port: 'A' }, { t: 3.2, port: 'D' }
-      ]},
-      { name: '密集渗透', events: [
-        { t: 0.0, port: 'A' }, { t: 0.7, port: 'B' }, { t: 1.4, port: 'C' }, { t: 2.1, port: 'D' },
-        { t: 2.8, port: 'A' }, { t: 3.5, port: 'B' }, { t: 4.2, port: 'C' }
-      ]},
-      { name: '主病原现身', events: [
-        { t: 0.0, port: 'C' }, { t: 0.8, port: 'B' }, { t: 1.6, port: 'D' },
-        { t: 3.6, port: 'A', type: 'fluBoss' },
-        { t: 4.6, port: 'B' }, { t: 5.4, port: 'C' }, { t: 6.2, port: 'D' }
-      ]}
-    ]
-  },
-  {
-    id: 2, idx: 1, tag: '演练关', kicker: 'DRILL BRIEF // v0.2 演练关', name: '三重来袭', title: '演练关 · 三重来袭',
-    lvNo: 2, main: '肺炎链球菌', motif: 0,
-    waves: [
-      { name: '试探涌入', events: [
-        { t: 0.0, port: 'A' }, { t: 2.5, port: 'C' }
-      ]},
-      { name: '细菌登陆', events: [
-        { t: 0.0, port: 'B', type: 'pneumo' }, { t: 2.0, port: 'C' }, { t: 4.0, port: 'D', type: 'pneumo' }
-      ]},
-      { name: '双侧夹击', events: [
-        { t: 0.0, port: 'A' }, { t: 0.7, port: 'B' }, { t: 1.4, port: 'C' }, { t: 2.1, port: 'D' },
-        { t: 2.8, port: 'A' }, { t: 3.5, port: 'B' }
-      ]},
-      { name: '癌变初现', events: [
-        { t: 0.5, cancer: 'liver' }, { t: 1.2, port: 'B' }, { t: 2.4, port: 'A' },
-        { t: 4.0, cancer: 'kidney' }, { t: 5.0, port: 'C' }
-      ]},
-      { name: '全面渗透', events: [
-        { t: 0.0, port: 'D', type: 'pneumo' }, { t: 0.6, port: 'A' }, { t: 1.2, port: 'B', type: 'pneumo' },
-        { t: 2.0, port: 'C' }, { t: 2.6, port: 'A', type: 'pneumo' }, { t: 3.4, port: 'D' },
-        { t: 4.5, cancer: 'liver' }, { t: 5.2, port: 'B' }
-      ]},
-      { name: '主病原现身', events: [
-        { t: 0.0, port: 'C' }, { t: 0.8, port: 'B' }, { t: 1.6, port: 'D', type: 'pneumo' },
-        { t: 3.0, port: 'B', type: 'pneumoBoss' }, { t: 4.2, port: 'A' }, { t: 5.0, port: 'C' }, { t: 6.0, port: 'A' }
-      ]}
-    ]
-  }
+/* -------------------- 关卡：v0.3 主线 12 关 + 演练关（idx 12） --------------------
+ * 主线 12 关对应 12 种主病原（文档第 7/10 节），每关 4–6 波 + 主病原（第 12 关为 3 阶段 Boss）。
+ * 第 1 关与演练关沿用 v0.2 已调好的手写出怪表；第 2–12 关出怪表由 buildCampaignWaves 按种子确定性生成（自定）。 */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const CAMPAIGN_SPECS = [
+  { name: '流感来袭',   main: '流感病毒',       kind: 'virus',    motif: 2, waves: 4, mix: { virus: 1 }, custom: 'l1' },
+  { name: '链球菌登陆', main: '肺炎链球菌',     kind: 'bacteria', motif: 0, waves: 4, mix: { bacteria: 1 } },
+  { name: '结核潜伏',   main: '结核分枝杆菌',   kind: 'bacteria', motif: 1, waves: 4, mix: { bacteria: 0.65, virus: 0.35 } },
+  { name: '幽门来袭',   main: '幽门螺杆菌',     kind: 'bacteria', motif: 3, waves: 5, mix: { bacteria: 0.65, virus: 0.35 } },
+  { name: '乙肝潜伏',   main: '乙肝病毒',       kind: 'virus',    motif: 4, waves: 5, mix: { virus: 1 } },
+  { name: '宫颈警报',   main: 'HPV',            kind: 'virus',    motif: 5, waves: 5, mix: { virus: 0.8, bacteria: 0.2 }, cancerFrom: 2 },
+  { name: '疟疾高热',   main: '疟原虫',         kind: 'virus',    motif: 2, waves: 5, mix: { virus: 0.85, bacteria: 0.15 }, dense: 1.12 },
+  { name: '霍乱侵袭',   main: '霍乱弧菌',       kind: 'bacteria', motif: 0, waves: 5, mix: { bacteria: 0.85, virus: 0.15 } },
+  { name: '念珠菌感染', main: '白色念珠菌',     kind: 'bacteria', motif: 1, waves: 5, mix: { bacteria: 0.72, virus: 0.28 }, cancerFrom: 2 },
+  { name: '金葡菌感染', main: '金黄色葡萄球菌', kind: 'bacteria', motif: 3, waves: 6, mix: { bacteria: 0.5, virus: 0.5 }, cancerFrom: 2 },
+  { name: 'EB 病毒',    main: 'EB 病毒',        kind: 'virus',    motif: 4, waves: 6, mix: { virus: 0.65, bacteria: 0.35 }, cancerFrom: 2 },
+  { name: '百日咳风暴', main: '百日咳杆菌',     kind: 'bacteria', motif: 5, waves: 6, mix: { bacteria: 0.45, virus: 0.4 }, cancerFrom: 1, bossPhases: 3 }
 ];
+
+const L1_WAVES = [
+  { name: '试探涌入', events: [
+    { t: 0.0, port: 'A' }, { t: 2.5, port: 'C' }
+  ]},
+  { name: '双侧夹击', events: [
+    { t: 0.0, port: 'A' }, { t: 0.8, port: 'B' }, { t: 1.6, port: 'C' }, { t: 2.4, port: 'A' }, { t: 3.2, port: 'D' }
+  ]},
+  { name: '密集渗透', events: [
+    { t: 0.0, port: 'A' }, { t: 0.7, port: 'B' }, { t: 1.4, port: 'C' }, { t: 2.1, port: 'D' },
+    { t: 2.8, port: 'A' }, { t: 3.5, port: 'B' }, { t: 4.2, port: 'C' }
+  ]},
+  { name: '主病原现身', events: [
+    { t: 0.0, port: 'C' }, { t: 0.8, port: 'B' }, { t: 1.6, port: 'D' },
+    { t: 3.6, port: 'A', type: 'boss', phase: 0 },
+    { t: 4.6, port: 'B' }, { t: 5.4, port: 'C' }, { t: 6.2, port: 'D' }
+  ]}
+];
+
+const DRILL_WAVES = [
+  { name: '试探涌入', events: [
+    { t: 0.0, port: 'A' }, { t: 2.5, port: 'C' }
+  ]},
+  { name: '细菌登陆', events: [
+    { t: 0.0, port: 'B', type: 'bacteria' }, { t: 2.0, port: 'C' }, { t: 4.0, port: 'D', type: 'bacteria' }
+  ]},
+  { name: '双侧夹击', events: [
+    { t: 0.0, port: 'A' }, { t: 0.7, port: 'B' }, { t: 1.4, port: 'C' }, { t: 2.1, port: 'D' },
+    { t: 2.8, port: 'A' }, { t: 3.5, port: 'B' }
+  ]},
+  { name: '癌变初现', events: [
+    { t: 0.5, cancer: 'liver' }, { t: 1.2, port: 'B' }, { t: 2.4, port: 'A' },
+    { t: 4.0, cancer: 'kidney' }, { t: 5.0, port: 'C' }
+  ]},
+  { name: '全面渗透', events: [
+    { t: 0.0, port: 'D', type: 'bacteria' }, { t: 0.6, port: 'A' }, { t: 1.2, port: 'B', type: 'bacteria' },
+    { t: 2.0, port: 'C' }, { t: 2.6, port: 'A', type: 'bacteria' }, { t: 3.4, port: 'D' },
+    { t: 4.5, cancer: 'liver' }, { t: 5.2, port: 'B' }
+  ]},
+  { name: '主病原现身', events: [
+    { t: 0.0, port: 'C' }, { t: 0.8, port: 'B' }, { t: 1.6, port: 'D', type: 'bacteria' },
+    { t: 3.0, port: 'B', type: 'boss', phase: 0 }, { t: 4.2, port: 'A' }, { t: 5.0, port: 'C' }, { t: 6.0, port: 'A' }
+  ]}
+];
+
+const WAVE_NAMES = ['试探涌入', '双侧夹击', '密集渗透', '全面渗透', '潮涌压境', '大举压境', 'final'];
+const BOSS_PHASE_NAMES = ['主病原现身', '主病原·变异 Ⅱ', '主病原·变异 Ⅲ'];
+
+function buildCampaignWaves(lv) {
+  const P = lv.lvNo, n = lv.wavesN, rng = mulberry32(0x9E37 + P * 7919);
+  const ports = ['A', 'B', 'C', 'D'];
+  const kinds = Object.keys(lv.mix);
+  const totalW = kinds.reduce((a, k) => a + lv.mix[k], 0);
+  const pickKind = () => {
+    let r = rng() * totalW;
+    for (let i = 0; i < kinds.length; i++) { r -= lv.mix[kinds[i]]; if (r <= 0) return kinds[i]; }
+    return kinds[0];
+  };
+  const phases = lv.bossPhases || 1;
+  const firstBossWave = n - phases;
+  const waves = [];
+  for (let w = 0; w < n; w++) {
+    const isBoss = w >= firstBossWave;
+    const phase = isBoss ? w - firstBossWave : 0;
+    const events = [];
+    let count = 2 + Math.round(w * 1.05 + (P - 1) * 0.28);
+    count = Math.round(count * (lv.dense || 1));
+    if (isBoss) count = Math.max(2, Math.round(count * 0.55));
+    if (w === 0) count = Math.min(count, 3 + (P >= 9 ? 1 : 0));
+    const span = Math.min(8, 1.0 + count * 0.62);
+    const step = count > 1 ? span / (count - 1) : 0;
+    for (let k = 0; k < count; k++) {
+      const t = +(k * step + (k === 0 ? 0 : rng() * 0.3)).toFixed(2);
+      events.push({ t, port: ports[Math.floor(rng() * 4) % 4], type: pickKind() });
+    }
+    // 癌变细胞事件（自定）
+    if (lv.cancerFrom !== undefined && w >= lv.cancerFrom && !isBoss) {
+      const cN = w >= lv.cancerFrom + 2 ? 2 : 1;
+      for (let c = 0; c < cN; c++) {
+        const org = ['liver', 'kidney', 'lung', 'spleen'][Math.floor(rng() * 4)];
+        events.push({ t: +(0.8 + c * 2.6 + rng() * 0.7).toFixed(2), cancer: org });
+      }
+    }
+    if (isBoss) {
+      events.push({ t: 3.2, port: ports[Math.floor(rng() * 4) % 4], type: 'boss', phase });
+      for (let k = 0; k < 3; k++) events.push({ t: +(4.4 + k * 1.2).toFixed(2), port: ports[Math.floor(rng() * 4) % 4], type: pickKind() });
+    }
+    events.sort((a, b) => a.t - b.t);
+    const wn = isBoss ? (phases > 1 ? BOSS_PHASE_NAMES[Math.min(2, phase)] : BOSS_PHASE_NAMES[0]) : WAVE_NAMES[Math.min(WAVE_NAMES.length - 2, w)];
+    waves.push({ name: wn, events });
+  }
+  return waves;
+}
+
+function buildLevels() {
+  const out = [];
+  CAMPAIGN_SPECS.forEach((sp, i) => {
+    const lv = {
+      id: i + 1, idx: i, lvNo: i + 1, tag: `第 ${i + 1} 关`,
+      kicker: `MISSION BRIEF // 主线 第 ${i + 1} 关`,
+      name: sp.name, title: `第 ${i + 1} 关 · ${sp.name}`, main: sp.main, kind: sp.kind, motif: sp.motif,
+      mix: sp.mix, wavesN: sp.waves, dense: sp.dense || 1, cancerFrom: sp.cancerFrom, bossPhases: sp.bossPhases || 1,
+      vNames: { virus: '流感病毒', bacteria: '肺炎链球菌' }
+    };
+    lv.waves = sp.custom === 'l1' ? L1_WAVES : buildCampaignWaves(lv);
+    out.push(lv);
+  });
+  out.push({
+    id: 0, idx: 12, lvNo: 2, drill: true, tag: '演练关', kicker: 'DRILL BRIEF // 演练关',
+    name: '三重来袭', title: '演练关 · 三重来袭', main: '肺炎链球菌', kind: 'bacteria', motif: 0, bossPhases: 1,
+    vNames: { virus: '流感病毒', bacteria: '肺炎链球菌' },
+    waves: DRILL_WAVES
+  });
+  return out;
+}
+const LEVELS = buildLevels();
+const CAMPAIGN_COUNT = 12;
+const DRILL_IDX = 12;
 
 /* 6 个器官分区：心（核心）、肺、肝、肾、脾 + 淋巴中枢（免疫中枢，无 HP、不参与失守判定，自定） */
 const ORGAN_DEFS = [
@@ -562,22 +714,33 @@ const PORT_DEFS = [
   { id: 'D', x: 252, y: 430 }
 ];
 
-/* -------------------- 存档（v2：增加抗原登记档案 / 演练关记录） -------------------- */
+/* -------------------- 存档（v3：12 关战役进度 + 每关最佳记录；兼容 v1/v2 迁移） -------------------- */
 function defaultSave() {
   return {
-    v: 2, clears: 0, attempts: 0, bestTime: null, bestGrade: null, totalKills: 0, updated: null,
+    v: 3, clears: 0, attempts: 0, bestTime: null, bestGrade: null, totalKills: 0, updated: null,
     registered: [false, false, false, false, false, false],   // 6 种抗原型是否已登记（局外永久）
     samples: [0, 0, 0, 0, 0, 0],                              // 已采集样本数（0–2）
-    drillClears: 0, drillBestTime: null, drillBestGrade: null
+    drillClears: 0, drillBestTime: null, drillBestGrade: null,
+    maxLevel: 1,                                              // 战役最高已解锁关卡（1–12）
+    levelClears: new Array(CAMPAIGN_COUNT).fill(0),           // 每关通关次数
+    levelBestTime: new Array(CAMPAIGN_COUNT).fill(null),      // 每关最佳用时（秒）
+    levelBestGrade: new Array(CAMPAIGN_COUNT).fill(null)      // 每关最佳评级
   };
 }
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s && (s.v === 1 || s.v === 2)) {
-      const m = Object.assign(defaultSave(), s, { v: 2 });
+    if (s && (s.v === 1 || s.v === 2 || s.v === 3)) {
+      const m = Object.assign(defaultSave(), s, { v: 3 });
       m.registered = ANTIGEN_NAMES.map((_, i) => !!(s.registered && s.registered[i]));
       m.samples = ANTIGEN_NAMES.map((_, i) => clamp(Math.floor(+(s.samples && s.samples[i]) || 0), 0, CFG.sampleNeed));
+      m.levelClears = Array.from({ length: CAMPAIGN_COUNT }, (_, i) => Math.max(0, Math.floor(+((s.levelClears || [])[i]) || 0)));
+      m.levelBestTime = Array.from({ length: CAMPAIGN_COUNT }, (_, i) => { const v = (s.levelBestTime || [])[i]; return (typeof v === 'number' && isFinite(v)) ? v : null; });
+      m.levelBestGrade = Array.from({ length: CAMPAIGN_COUNT }, (_, i) => { const v = (s.levelBestGrade || [])[i]; return GRADES[v] ? v : null; });
+      // v1/v2 存档没有 maxLevel：按已通关次数估算解锁进度（自定迁移）
+      let ml = Math.floor(+(s.maxLevel) || 0);
+      if (!ml) ml = Math.min(CAMPAIGN_COUNT, Math.max(1, 1 + (m.levelClears.filter(n => n > 0).length || (+s.clears || 0))));
+      m.maxLevel = clamp(ml, 1, CAMPAIGN_COUNT);
       return m;
     }
   } catch (e) { /* 忽略损坏存档 */ }
@@ -593,12 +756,15 @@ function isRegistered(motif) { return !!save.registered[motif]; }
 function anyRegistered() { return save.registered.some(Boolean); }
 function registeredList() { return ANTIGEN_NAMES.map((_, i) => i).filter(i => save.registered[i]); }
 function cellUnlocked(type) { return (type === 'antibody' || type === 'cyto') ? anyRegistered() : true; }
+function eventKind(lv, ev) {
+  if (ev.cancer) return 'cancer';
+  if (ev.type === 'boss') return lv.kind;
+  if (ev.type === 'virus' || ev.type === 'bacteria') return ev.type;
+  const def = ENEMY_DEFS[ev.type || 'flu'];
+  return def ? def.kind : 'virus';
+}
 function levelHasKind(lv, kind) {
-  for (const w of lv.waves) for (const ev of w.events) {
-    if (ev.cancer) { if (kind === 'cancer') return true; continue; }
-    const def = ENEMY_DEFS[ev.type || 'flu'];
-    if (def && def.kind === kind) return true;
-  }
+  for (const w of lv.waves) for (const ev of w.events) if (eventKind(lv, ev) === kind) return true;
   return false;
 }
 function cytoAllowedInLevel(lv) { return levelHasKind(lv, 'virus') || levelHasKind(lv, 'cancer'); }
@@ -628,7 +794,15 @@ const state = {
   sheet: null, selectedType: null, drag: null, dragUnit: null,
   highlightOrgan: { id: null, until: 0 },
   shake: 0, portRoutes: {},
-  hintParasite: false, hintBacteria: false, hintCancer: false
+  hintParasite: false, hintBacteria: false, hintCancer: false,
+  /* v0.3 体温 / 心率双刃 */
+  temp: 36.5, hr: 60, hrCalmT: 0,           // 体温℃ / 心率 / 心电稳定剩余秒数
+  feverT: 5,                                 // 高烧器官掉血计时（>40℃ 时每 5 秒 −1 HP）
+  feverCd: 0,                                // >0 表示处于「濒危」倒计时（≥41℃ 触发 30 秒）
+  arrest: false, arrestT: 0,                 // 心脏骤停倒计时（心率 >130 触发 15 秒）
+  scanNext: null,                            // 抗原扫描结果 { wave, text }
+  kitUsed: {},                               // 本局急救品使用计数
+  unlockedNew: 0                             // 本局胜利后新解锁的关卡号（用于结算提示）
 };
 
 /* -------------------- 画布与坐标 -------------------- */

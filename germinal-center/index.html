@@ -1101,7 +1101,7 @@ function unlockCard(id){
   rec.mem -= c.cost;
   rec.unlocked.push(id);
   saveRec(); refreshPool(); renderTitle(); renderMem();
-  var tip = el.memTip; if(tip) tip.textContent = '已解锁「' + c.name + '」—— 下一局牌池里就能抽到它了';
+  var tip = $('mem-tip'); if(tip) tip.textContent = '已解锁「' + c.name + '」—— 下一局牌池里就能抽到它了';
   sfx('pass');
   return true;
 }

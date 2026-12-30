@@ -2,7 +2,7 @@
   "name": "免疫系统游戏合集",
   "version": "v1.0-v1",
   "updated": "2026-12-30",
-  "generatedAt": "2026-12-30T23:30:49+08:00",
+  "generatedAt": "2026-12-30T23:33:51+08:00",
   "baseUrl": "https://ycmastergit.github.io/immune-games/",
   "repo": "YCMasterGit/immune-games",
   "branch": "main",
@@ -45,13 +45,13 @@
         "7 种免疫细胞 + Treg",
         "四段炎症条 · 无尽模式"
       ],
-      "version": "v0.2-v1",
+      "version": "v0.3-v1",
       "updated": "2026-12-30",
-      "notes": "炎症轴全程带电：Treg 炎值 −8 → −6（[树突+T+Treg]×4 不再零净增，每回合还会 +3），必须用「休息」把炎症稳在 40–69 加速带里；第 9–15 波加压（W10 Boss ×2.75、W15 Boss ×3.5 并加到 6 只小怪）；炎症预测行改显示「下回合数值 · 所在带」；玩法说明新增控温进阶提示",
+      "notes": "自动同步：游戏本体已更新至 v0.3-v1（请在 炎症风暴/version.json 补充本版变更说明）",
       "path": "inflammation/",
       "url": "https://ycmastergit.github.io/immune-games/inflammation/",
-      "bytes": 76952,
-      "sha256": "468a86d3acf915c54a761bbf47870a94fea0544d1bee810e12711dbb5895762c"
+      "bytes": 80093,
+      "sha256": "98e3da5a764bc1b31e26f90ba1140ce995ffad8aa7bc1197597cbe0e238e6447"
     },
     {
       "id": "germinal-center",
@@ -73,8 +73,8 @@
       "notes": "新增「突发事件」系统：10 个免疫主题二选一事件，每局洗牌，第 4 / 7 / 10 回合开始时弹出（同一局不重复），选完立刻生效再发手牌；门槛按新规则重校为 亲和 5 / 15 / 29 / 48、广度 2 / 3 / 5 / 9（2 万局复跑：贪心通关约 55%、乱选 2.6%，各关通过率约 91% / 78% / 65% / 55%）；玩法指南新增突发事件说明与词条",
       "path": "germinal-center/",
       "url": "https://ycmastergit.github.io/immune-games/germinal-center/",
-      "bytes": 58506,
-      "sha256": "f09b31a411d4ca0e7194276e3ee7ee1c39a393d7271c207ab3ea813b152cfa8a"
+      "bytes": 60625,
+      "sha256": "0ed4b90b4fd86d87ccf354eeacd0b367b598710253d58b83554525b363749cdc"
     },
     {
       "id": "organ-frontline",
@@ -85,19 +85,19 @@
       "genre": "回合战棋 · 策略",
       "accent": "#50e3b3",
       "accent2": "#ffd166",
-      "desc": "9×12 六边形棋盘上的回合制战棋：每回合 3 AP，指挥 6 种免疫细胞移动、标记、清创、清寄生，对抗细菌、病毒与不断长大的癌细胞。",
+      "desc": "5 关战役的 9×12 六边形棋盘战棋：每回合 3 AP，指挥 6 种免疫细胞移动、标记、清创、清寄生；5 个器官被动存活才生效，对抗细菌、病毒与不断长大的癌细胞。",
       "highlights": [
-        "六边形战棋 · 3 AP",
+        "5 关战役 · 5 个器官被动",
         "6 种免疫细胞 · 标记集火",
-        "3 类病原 + 敌方预告"
+        "六边形战棋 · 3 AP · 3 类病原"
       ],
-      "version": "v0.2-v1",
+      "version": "v0.3-v1",
       "updated": "2026-12-30",
-      "notes": "第 2 版：6 种免疫细胞（新增自然杀伤、树突、B 细胞、T 细胞，共 6 张召唤卡）、3 种病原（细菌 / 病毒寄生器官 / 癌细胞每回合 +2 HP）、标记—集火系统（树突「呈递」标记 3 回合，B / T 细胞只打被标记的病原，每 5 回合 1 只变异为必须标记才能打的高抗原型）、T 细胞清创 1 AP 与「清寄生」、NK 每回合免费走 2 格、敌方预告覆盖寄生 / 变异 / 癌细胞成长",
+      "notes": "自动同步：游戏本体已更新至 v0.3-v1（请在 器官前线/version.json 补充本版变更说明）",
       "path": "organ-frontline/",
       "url": "https://ycmastergit.github.io/immune-games/organ-frontline/",
-      "bytes": 100935,
-      "sha256": "60f77a973636dcd131564f4aec86ad77e309122e49dc7023e953e12a081c76b9"
+      "bytes": 113605,
+      "sha256": "9f0df27138145864839c5e154b04f1c944ced9417971f09a144bd667b3430b4d"
     },
     {
       "id": "immune-command",
@@ -119,8 +119,8 @@
       "notes": "5 种免疫细胞（吞噬 / 杀伤 / 侦察 / 抗体 / 细胞毒）+ 侦察采样 2 份同型抗原 → 登记解锁链；3 类病原（病毒冲器官寄生、肺炎链球菌到边角定殖分裂、癌变细胞增殖掉血）；新增演练关「三重来袭」（6 波，病毒 + 细菌 + 癌变细胞）；第 1 关「流感来袭」改到新病原模型并保留 4 波主病原；存档 v2（抗原登记档案 6 项 + 演练记录 + 旧 v1 存档自动迁移）；能量节奏调整（开局 16 / 每 2.5 秒 +1 / 清波 +4）；单文件离线、零外链、360–430 竖屏适配",
       "path": "immune-command/",
       "url": "https://ycmastergit.github.io/immune-games/immune-command/",
-      "bytes": 144429,
-      "sha256": "f8232ac97eff8050e2cd4f3eb21c4b1bf610e1f2b8f168a00effef670d3907aa"
+      "bytes": 144422,
+      "sha256": "e28fdfb99eabb027d299942e1e056589045b886984177b0d822736fa719a5bcb"
     }
   ]
 }

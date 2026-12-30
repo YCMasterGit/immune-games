@@ -7,11 +7,13 @@
 <meta name="theme-color" content="#04080a">
 <title>炎症风暴 · 双轴资源策略</title>
 <!--
-  《炎症风暴》v0.2-v1
+  《炎症风暴》v0.3-v1
   单文件 · 离线可跑 · 手机竖屏（360–430px）
   设计依据：../免疫系统游戏立项/02_炎症风暴_双轴资源策略.md
   v0.2-v1：Treg 炎值 −8 → −6（炎症轴全程带电：标准解不再零净增，必须用「休息」把炎症稳在 40–69 加速带）；
            后期波次加压；炎症预测行直接显示下回合数值与所在带。
+  v0.3-v1：控温教练 —— 三条首触教学提示（加速带 / 红线带 / 满场免费刹车，存进存档只弹一次）；
+           点炎症表看「炎症账单」（细胞炎 / 衰减 / 休息逐项拆开）；结算面板加「最高炎症」；玩法说明补对应操作。
   玩法：医疗监护仪风格的双轴资源策略。感染负荷（所有存活病原 HP 之和）vs 炎症值（0–100）。
         每 2 秒结算 1 回合（心跳）；4 条通道（入口→器官：心/肺/肝/肾），每条 3 格可部署，7 种免疫细胞。
         炎症 40–70 攻速 +20%；70–90 伤害 +40% 但所有器官每回合 −1 HP；≥90 细胞因子风暴。
@@ -344,7 +346,7 @@
       </div>
       <div class="t-rec" id="tRec"></div>
     </div>
-    <span class="ver" id="verTitle">v0.2-v1</span>
+    <span class="ver" id="verTitle">v0.3-v1</span>
   </section>
 
   <!-- ============ 游戏页 ============ -->
@@ -353,7 +355,7 @@
       <div class="sb sb-wave">第 <b id="waveNum">1</b><span id="waveMax">/15</span> 波<em id="phaseTag">进行中</em></div>
       <div class="sb sb-load">感染负荷 <b id="loadNum">0</b></div>
       <div class="sb sb-atp">ATP <b id="atpNum">6</b><small id="atpRate">+3</small></div>
-      <span class="ver-inline" id="verGame">v0.2-v1</span>
+      <span class="ver-inline" id="verGame">v0.3-v1</span>
     </header>
 
     <section id="topbar">
@@ -428,7 +430,7 @@
     <h3>操作</h3>
     <ul>
       <li>点底部一张细胞卡 → 再点通道里发亮的空格部署。每条通道 3 格、共 12 格，一格 1 个细胞。</li>
-      <li>点已部署的细胞可查看说明，<b>再点一次即回收</b>（返还一半 ATP，向下取整）；点器官可查看被动说明。底部右侧可暂停、开关音效。</li>
+      <li>点已部署的细胞可查看说明，<b>再点一次即回收</b>（返还一半 ATP，向下取整）；点器官可查看被动说明；<b>点顶部炎症表可看「炎症账单」</b>（细胞炎 / 衰减 / 休息逐项拆开）。底部右侧可暂停、开关音效。</li>
       <li><b>B / T 细胞</b>只打被「树突细胞」标记过的病原（标记 3 回合）；<b>NK 细胞</b>只打还没抵达器官的游离病原；<b>中性粒细胞</b>出手 3 回合后自毁。</li>
       <li>第 5 / 10 / 15 波是 <b>Boss 波</b>：高血量 Boss 会不断产小怪。</li>
       <li>通关后可进入<b>无尽模式</b>；标题页可重置存档。</li>
@@ -643,7 +645,7 @@ var ENG = (function(){
     var s = {
       seed: seed, rngState: seed | 1,
       phase: 'wave', wave: 1, tick: 0,
-      atp: START_ATP, infl: 0,
+      atp: START_ATP, infl: 0, maxInfl: 0,
       organs: ORGAN_DEFS.map(function(o){ return { id:o.id, name:o.name, hp:ORGAN_HP, max:ORGAN_HP, alive:true }; }),
       units: [], pathogens: [], uid: 1,
       antiLeft: ANTI_USES, resting: false, summonedThisTick: false, waveSlow: false,
@@ -759,6 +761,7 @@ var ENG = (function(){
     var delta = -decayOf(s) + ctx.unitInfl + ctx.killInfl;
     if(s.resting){ delta -= REST_RELIEF; ctx.rested = true; s.restCount++; }
     s.infl = clamp(s.infl + delta, 0, 100);
+    if(s.infl > s.maxInfl) s.maxInfl = s.infl;   // v0.3：本局最高炎症（结算面板展示）
     ctx.inflDelta = delta;
     if(s.infl >= STORM_AT){
       doStorm(s, ctx);
@@ -949,7 +952,7 @@ var ENG = (function(){
   var E = ENG;
   var $ = function(sel){ return document.querySelector(sel); };
   var LS_KEY = 'ysbz.save.v1';
-  var DEFAULT_REC = { bestWave: 0, wins: 0, runs: 0, endlessBest: 0, sound: true };
+  var DEFAULT_REC = { bestWave: 0, wins: 0, runs: 0, endlessBest: 0, sound: true, tips: 0 };
 
   // ---------- 本地存档 ----------
   var rec = loadRec();
@@ -963,7 +966,8 @@ var ENG = (function(){
         wins: Math.max(0, o.wins | 0),
         runs: Math.max(0, o.runs | 0),
         endlessBest: Math.max(0, o.endlessBest | 0),
-        sound: o.sound !== false
+        sound: o.sound !== false,
+        tips: Math.max(0, o.tips | 0)    // v0.3：首触教学提示位掩码（1 加速带 / 2 红线带 / 4 满场免费刹车）
       };
     }catch(e){ return Object.assign({}, DEFAULT_REC); }
   }
@@ -1248,6 +1252,8 @@ var ENG = (function(){
     if(ctx.cleared) interAcc = 0;
     render();
     fireEvents(ctx);
+    // v0.3：只有本回合没有更重要的横幅（风暴 / 器官衰竭 / 清波）时才弹教学提示
+    if(!s.over && !ctx.storm && !ctx.cleared && !ctx.organsDead.length) teach();
     if(s.over) endRun();
   }
 
@@ -1271,6 +1277,29 @@ var ENG = (function(){
     if(ctx.organHit && Object.keys(ctx.organHit).length){ Sfx.organ(); }
     if(ctx.kills){ Sfx.kill(); }
     if(ctx.rested){ Sfx.rest(); }
+  }
+
+  // ---------- v0.3 控温教练：三条首触教学提示（每个存档只弹一次，记在 rec.tips 位掩码里）----------
+  //   1 加速带（第一次炎症 ≥ 40）｜2 红线带（第一次炎症 ≥ 70）｜4 满场免费刹车（第一次满场且预测还在涨）
+  function teach(){
+    if(!s || s.over || view !== 'game' || s.phase !== 'wave') return;
+    if(s.infl >= E.HIGH_INFL_AT && s.infl < E.STORM_AT && !(rec.tips & 2)){
+      rec.tips |= 3; saveRec();   // 到了红线带，说明也跨过加速带了：1 | 2 一起记
+      banner('红线带：伤害 +40%，但每回合所有器官 −1 HP —— 点「休息」或抗炎针降温', 'warn', 2600);
+      return;
+    }
+    if(s.infl >= E.FAST_AT && !(rec.tips & 1)){
+      rec.tips |= 1; saveRec();
+      banner('加速带：全体攻速 +20% —— 炎症还会自己涨，满场后点「休息」把它稳在带里', 'info', 2600);
+      return;
+    }
+    if(!(rec.tips & 4) && E.emptyCells(s) === 0){
+      var fc = E.forecast(s);
+      if(fc && fc.add > 0){
+        rec.tips |= 4; saveRec();
+        banner('满场后「休息」= 免费刹车：每 3–4 回合点一次，把炎症按在 40–69 加速带里', 'info', 2800);
+      }
+    }
   }
 
   function nextWave(){
@@ -1313,7 +1342,7 @@ var ENG = (function(){
       var o = s.organs[i];
       og.push(o.name + ' <b>' + (o.alive ? Math.max(0, Math.round(o.hp)) : '失效') + '</b>');
     }
-    $('#resOrgans').innerHTML = '器官状态：' + og.join(' · ') + ' ｜ 击杀病原 ' + s.kills;
+    $('#resOrgans').innerHTML = '器官状态：' + og.join(' · ') + ' ｜ 击杀病原 ' + s.kills + ' ｜ 最高炎症 ' + (s.maxInfl || 0);
     openOv('ovRes');
     if(s.over === 'win') Sfx.win(); else Sfx.lose();
   }
@@ -1408,6 +1437,24 @@ var ENG = (function(){
     else banner(def.name + ' 已衰竭失效 —— ' + def.passive.replace(def.name + '：', '') + ' 不再生效', 'warn', 1900);
   }
 
+  // v0.3：点炎症表 → 炎症账单（把本回合炎症的来龙去脉拆开：细胞炎 / 衰减 / 休息）
+  function onInflInfo(){
+    if(view !== 'game' || !s) return;
+    if(s.phase !== 'wave' || s.over){
+      banner('炎症 ' + s.infl + '：结算窗口里不会变 —— 下一波开打后按「细胞炎 − 衰减」逐回合结算', 'info', 2200);
+      return;
+    }
+    var ui = 0;
+    for(var i = 0; i < s.units.length; i++) ui += E.UNITS[s.units[i].id].infl;
+    var dec = E.decayOf(s);
+    var delta = ui - dec - (s.resting ? E.REST_RELIEF : 0);
+    var fc = E.forecast(s);
+    var txt = '炎症账单：' + s.infl + ' → 下回合 ' + fc.next + '（' + E.bandOf(fc.next).short + '）｜每回合 ' +
+      (delta >= 0 ? '+' : '') + delta + ' = 细胞 ' + (ui >= 0 ? '+' : '') + ui + ' − 衰减 ' + dec +
+      (s.resting ? ' − 休息 10' : '') + '｜巨噬每吞 1 只再 +2';
+    banner(txt, 'info', 2600);
+  }
+
   function togglePause(){
     if(view !== 'game' || !s || s.over) return;
     paused = !paused;
@@ -1493,6 +1540,7 @@ var ENG = (function(){
     if(org) onOrganInfo(+org.getAttribute('data-o'));
   });
   $('#topbar').addEventListener('click', function(e){
+    if(e.target.closest && e.target.closest('#inflBox')){ onInflInfo(); return; }
     var c = e.target.closest ? e.target.closest('.oc') : null;
     if(c) onOrganInfo(+c.getAttribute('data-o'));
   });

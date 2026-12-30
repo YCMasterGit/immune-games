@@ -7,14 +7,15 @@
 <meta name="theme-color" content="#120a24">
 <title>生发中心 · 3 分钟免疫肉鸽</title>
 <!--
-  《生发中心》v0.3-v1
+  《生发中心》v0.3-v2
   单文件、离线可跑、手机竖屏（360–430px）
   设计依据：../03_生发中心_三分钟肉鸽.md
-  结构：背景层 #bg → 主舞台 #app（标题页 / 游戏页）→ 弹层（筛选 / 突发事件 / 结算 / 指南 / 图鉴 / 试玩反馈）
-  规则：12 回合，每回合从 3–5 张突变牌里选 1 张（60 张牌池），选完克隆扩增 +1 亲和力；
+  结构：背景层 #bg → 主舞台 #app（标题页 / 游戏页）→ 弹层（筛选 / 突发事件 / 结算 / 指南 / 图鉴 / 记忆细胞 / 试玩反馈）
+  规则：12 回合，每回合从 3–5 张突变牌里选 1 张（60 张基础牌 + 12 张可解锁记忆牌），选完克隆扩增 +1 亲和力；
         第 3/6/9/12 回合筛选（亲和力 / 广度 双门槛）；未达标消耗「存活」，
         存活为 0 再失败 → 凋亡；带伤过关会留下「炎症」：此后每道筛选亲和门槛 +2（可叠加）；
         第 4/7/10 回合开始各触发一次「突发事件」，二选一立刻生效；
+        每局结束按到达回合给「记忆细胞」（通关 +6），可在标题页解锁 12 张记忆牌（解锁后进牌池）；
         第 12 回合为最终筛选，必须通过才算「中和成功」。
 -->
 <style>
@@ -256,15 +257,16 @@
     <div class="t-kicker">B 细胞 · 肉鸽 · 12 回合</div>
     <h1 class="t-title">生发中心</h1>
     <div class="t-en">G E R M I N A L&nbsp;&nbsp;C E N T E R</div>
-    <p class="t-lead">你是一颗刚进入生发中心的 B 细胞。<br>60 张突变牌里每回合选 1 张，<br>熬过第 3 / 6 / 9 / 12 回合的筛选。</p>
+    <p class="t-lead">你是一颗刚进入生发中心的 B 细胞。<br>每回合选 1 张突变牌，熬过第 3 / 6 / 9 / 12 回合的筛选，<br>把记忆细胞留给下一局。</p>
     <div class="t-actions">
       <button class="btn primary big" id="btn-start">进入生发中心</button>
+      <button class="btn ghost" id="btn-mem-title">记忆细胞 · 解锁新牌（<span id="mem-count">0</span> 点）</button>
       <button class="btn ghost" id="btn-guide-title">玩法 &amp; 科普</button>
-      <button class="btn ghost" id="btn-codex-title">突变图鉴 · <span id="codex-count">60</span> 张</button>
+      <button class="btn ghost" id="btn-codex-title">突变图鉴 · <span id="codex-count">60/72</span> 张</button>
     </div>
     <div class="t-record" id="title-record"></div>
     <button class="fb-link" id="btn-feedback">试玩反馈 · 帮作者改进</button>
-    <div class="ver" id="ver-title">v0.3-v1</div>
+    <div class="ver" id="ver-title">v0.3-v2</div>
   </section>
 
   <!-- ================= 游戏页 ================= -->
@@ -290,7 +292,7 @@
     <div class="hand" id="hand"></div>
 
     <div class="tip" id="tip">第 1 回合 · 选 1 张突变牌</div>
-    <div class="ver ver-game" id="ver-game">v0.3-v1</div>
+    <div class="ver ver-game" id="ver-game">v0.3-v2</div>
   </section>
 </main>
 
@@ -323,6 +325,7 @@
     <h2 class="sheet-title" id="end-title">中和成功</h2>
     <p class="sheet-note" id="end-note"></p>
     <div class="end-stats" id="end-stats"></div>
+    <div class="end-mem" id="end-mem"></div>
     <div class="end-actions">
       <button class="btn primary" id="btn-again">再试一次</button>
       <button class="btn ghost" id="btn-home">回到标题</button>
@@ -347,7 +350,8 @@
         <li>第 12 回合是最终筛选，必须通过才算「中和成功」。</li>
         <li>「存活」＝ 还能承受的失败次数；顶部「下一道筛选」条会实时告诉你差多少。</li>
         <li>第 4 / 7 / 10 回合开始时会有一次<b>突发事件</b>：二选一，选完立刻生效。</li>
-        <li>全部 60 张牌可在标题页的「突变图鉴」里翻看。</li>
+        <li>每局结束按<b>到达的回合数</b>获得<b>记忆细胞</b>（中和成功再 +6）。在标题页「记忆细胞 · 解锁新牌」里花掉它们，解锁 12 张<b>记忆牌</b>——解锁后的牌会加入牌池，下一局就能抽到。</li>
+        <li>全部 72 张牌可在标题页的「突变图鉴」里翻看（未解锁的记忆牌带「未解锁」标记）。</li>
       </ul>
       <h3>这些词什么意思</h3>
       <dl>
@@ -367,6 +371,9 @@
         <dt>调节性 T 细胞（Treg）</dt><dd>免疫系统的“刹车”。它给你一大笔即时提升，但从那以后每回合的克隆扩增会变少。</dd>
         <dt>记忆 B 细胞</dt><dd>通关后你成为的东西：下次同一个病原再来，反应会快得多——疫苗的原理。</dd>
         <dt>突发事件</dt><dd>生发中心里总会出意外：炎症风暴、发烧、抗原漂移……每局会在第 4 / 7 / 10 回合各碰上一次，二选一，怎么选自己权衡（比如炎症风暴：顶着上可以多突变，但可能伤身）。</dd>
+        <dt>记忆细胞（局外成长）</dt><dd>你上一次打完留下的小本本：撑到的回合越久记得越多，中和成功再多给 6 点。它们能在标题页解锁新的记忆牌——相当于“上一局学到的经验带进下一局”，越玩牌池越丰富。清空本地记录会把记忆细胞和解锁一起清掉。</dd>
+        <dt>记忆牌</dt><dd>12 张需要记忆细胞解锁的牌，每阶 4 张。多数带「条件加成」：满足条件（比如当前广度 ≥ 4、或带着炎症）时额外给数值——解锁后在牌池里正常抽到，同阶内等概率。</dd>
+        <dt>炎症</dt><dd>免疫系统被激活后留下的“火气”。在生发中心里，带伤过关的 B 细胞会留下炎症印记，让后面的筛选越来越严——每带伤一次，此后所有筛选的亲和力门槛 +2，可叠加；只有「凋亡豁免」能干净过关，不留炎症。记忆牌「训练免疫」会利用炎症：带炎症时额外给亲和力。</dd>
       </dl>
       <p class="guide-ver">《生发中心》 <span id="guide-ver">v0.3-v1</span> · 单文件离线可玩</p>
       <button class="btn ghost small guide-reset" id="btn-reset">清空本地记录</button>
@@ -382,6 +389,17 @@
       <button class="icon-btn" id="btn-codex-close" aria-label="关闭">✕</button>
     </div>
     <div class="guide-body" id="codex-body"></div>
+  </div>
+</div>
+
+<!-- ================= 记忆细胞（局外解锁）弹层 ================= -->
+<div class="overlay" id="ov-mem" role="dialog" aria-modal="true">
+  <div class="sheet guide">
+    <div class="guide-head">
+      <h2 class="sheet-title">记忆细胞</h2>
+      <button class="icon-btn" id="btn-mem-close" aria-label="关闭">✕</button>
+    </div>
+    <div class="guide-body" id="mem-body"></div>
   </div>
 </div>
 

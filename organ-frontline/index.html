@@ -329,7 +329,7 @@ button{font-family:inherit}
     </div>
     <div id="title-record" class="t-record">已通关 0 次 · 最佳 — 回合</div>
     <div class="t-foot">单文件离线 · 5 关战役 · 6 细胞 / 3 病原 / 5 器官被动</div>
-    <div id="ver-title" class="ver">v0.2-v1</div>
+    <div id="ver-title" class="ver">v0.3-v1</div>
   </section>
 
   <!-- ============ 战斗页 ============ -->
@@ -397,7 +397,7 @@ button{font-family:inherit}
         <tr><td><b>呈递</b></td><td>1 AP</td><td>选中树突细胞 →「呈递」→ 点 3 格内紫框里的病原，打上 3 回合标记</td></tr>
         <tr><td><b>清寄生</b></td><td>1 AP</td><td>选中 T 细胞（在被寄生器官格上或相邻）→「清寄」→ 点绿框里的被寄生格</td></tr>
         <tr><td><b>召唤</b></td><td>1 AP + ATP</td><td>点左下「召唤细胞」→ 选一种细胞 → 点器官旁高亮空格部署</td></tr>
-        <tr><td><b>结束回合</b></td><td>不花 AP</td><td>敌方行动，然后 AP 回满、ATP +2、NK 免费移动重置</td></tr>
+        <tr><td><b>结束回合</b></td><td>不花 AP</td><td>敌方行动，然后 AP 回满、ATP +2（心存活 +3）、NK 免费移动重置、肝的召唤折扣重置</td></tr>
       </table>
 
       <h3>你的细胞（6 种，场上最多 5 个）</h3>
@@ -410,7 +410,7 @@ button{font-family:inherit}
         <tr><td><b>B 细胞</b></td><td>3</td><td>HP 14 · 攻 14 · 射 3</td><td>只打被标记的病原（远程）</td></tr>
         <tr><td><b>T 细胞</b></td><td>3</td><td>HP 14 · 攻 22 · 射 1</td><td>只打被标记的病原；清创只花 1 AP；可「清寄生」</td></tr>
       </table>
-      <p>ATP 开局 4，每回合 +2。部署点＝与任一器官格相邻的空格；免疫细胞可以走到器官格上驻守。</p>
+      <p>ATP 开局 4，每回合 +2（心存活时 +3，见上方器官被动）。部署点＝与任一器官格相邻的空格；免疫细胞可以走到器官格上驻守。</p>
 
       <h3>标记系统 → 特异性杀伤</h3>
       <ul>
@@ -422,17 +422,17 @@ button{font-family:inherit}
       <h3>3 种病原</h3>
       <ul>
         <li><b>细菌</b>（HP 10）：每回合朝最近器官走 1 格；与免疫细胞相邻就打细胞 −4，与器官相邻就打器官 −4；器官衰竭后不再吸引细菌。</li>
-        <li><b>病毒</b>（HP 8）：不分裂，每回合朝最近的活器官格走 1 格，钻进去就<b>寄生</b>（紫色虚线环）：普通攻击打不到，被寄生的器官每回合 −3 HP，必须由 T 细胞在器官格上或相邻处「清寄生」（1 AP）；免疫细胞站在器官格上时病毒钻不进去；器官衰竭时里面的病毒随之崩解。</li>
+        <li><b>病毒</b>（HP 8）：不分裂，每回合朝最近的活器官格走 1 格，钻进去就<b>寄生</b>（紫色虚线环）：普通攻击打不到，被寄生的器官每回合 −3 HP（肾存活时 −2），必须由 T 细胞在器官格上或相邻处「清寄生」（1 AP）；免疫细胞站在器官格上时病毒钻不进去；器官衰竭时里面的病毒随之崩解。</li>
         <li><b>癌细胞</b>（HP 30）：行动同细菌，但每回合 HP +2，越拖越硬。</li>
       </ul>
 
       <h3>感染格</h3>
       <ul>
         <li>每个<b>感染格</b>每回合产出 1 只细菌（本关病原总量 11 只＝开局 4 只＋感染格细菌配额 7 只，配额产完为止）；每个<b>偶数回合</b>，按顺序有 1 个感染格向相邻空格扩散 1 格，全场最多 6 个感染格。</li>
-        <li>被感染的<b>器官格</b>每回合让该器官 −2 HP；<b>清创</b>能同时消掉感染和它的产怪、扩散。</li>
+        <li>被感染的<b>器官格</b>每回合让该器官 −2 HP（肾存活时 −1）；<b>清创</b>能同时消掉感染和它的产怪、扩散。</li>
         <li>免疫细胞可以踩上感染格（方便贴脸清创），但不能停在病原身上；<b>部署</b>只能放在与器官相邻的空格。</li>
-        <li>棋盘上的<b>半透明箭头</b>就是敌方下一步：去哪一格、打谁、谁会被标记到期、哪只会变异，结束回合前全部看得到。</li>
-        <li>器官：心 30 HP；左肺 / 右肺 / 肝 / 肾各 20 HP。</li>
+        <li>棋盘上的<b>半透明箭头</b>就是敌方下一步：去哪一格、打谁、钻哪个器官、哪格会被「纤毛净化」、谁会被标记到期、哪只会变异，结束回合前全部看得到。</li>
+        <li>器官：心 30 HP；左肺 / 右肺 / 肝 / 肾各 20 HP。连同 5 个被动，守住器官本身就是战力。</li>
       </ul>
 
       <h3>科普对照</h3>
@@ -451,9 +451,18 @@ button{font-family:inherit}
         <tr><td>清创</td><td>清除感染灶与坏死组织，切断病原繁殖的温床</td></tr>
         <tr><td>感染格扩散</td><td>局部感染不控制会向周围组织蔓延</td></tr>
         <tr><td>全公开的敌方预告</td><td>免疫应答“按图索骥”：靠化学信号判断敌情，而不是碰运气</td></tr>
+        <tr><td>心泵血 / 左肺氧合 / 右肺纤毛 / 肝代谢 / 肾滤过</td><td>器官功能是免疫系统运转的基础：循环供能、供氧、黏膜清除、代谢合成、肾脏清除代谢废物</td></tr>
       </table>
 
       <div class="sheet-actions"><button class="btn-ghost" id="btn-reset">重置存档（清空战绩与进度）</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-levels">
+    <div class="sheet" id="levels-sheet">
+      <div class="sheet-head"><h2>选择关卡</h2><button class="x-btn" id="btn-levels-close" aria-label="关闭">✕</button></div>
+      <p class="sum-tip">共 <b>5 关</b>，通过一关解锁下一关。器官存活时自带<b>被动</b>，战斗中点上方的器官小条可以随时查看。</p>
+      <div class="lv-list" id="level-list"></div>
     </div>
   </div>
 
@@ -461,6 +470,7 @@ button{font-family:inherit}
     <div class="sheet" id="summon-sheet">
       <div class="sheet-head"><h2>召唤免疫细胞</h2><button class="x-btn" id="btn-summon-close" aria-label="关闭">✕</button></div>
       <p class="sum-tip">每次召唤花 <b>1 AP</b> + 对应 ATP，部署在与器官相邻的空白格。场上 <b id="sum-count">2/5</b> · ATP <b id="sum-atp">4</b></p>
+      <p class="sum-tip" id="sum-disc"></p>
       <div class="unit-grid" id="unit-grid"></div>
     </div>
   </div>
@@ -474,7 +484,8 @@ button{font-family:inherit}
         <button class="menu-btn" id="btn-sound">音效：开</button>
         <button class="menu-btn" id="btn-home">返回标题</button>
       </div>
-      <div class="menu-ver">器官前线 · <b id="menu-ver">v0.2-v1</b></div>
+      <div class="menu-ver" id="menu-level">第 1 关 · 局部感染</div>
+      <div class="menu-ver">器官前线 · <b id="menu-ver">v0.3-v1</b></div>
     </div>
   </div>
 
@@ -496,7 +507,7 @@ button{font-family:inherit}
 
 <script>
 // =====================================================================
-// 器官前线 · v0.2-v1
+// 器官前线 · v0.3-v1
 // 规则内核（纯数据、不碰 DOM，可被 sim_balance.mjs 直接抽取复算）
 // =====================================================================
 // ===== CORE_BEGIN =====
@@ -512,7 +523,8 @@ const OP_CORE = (() => {
     SPREAD_EVERY: 2,         // 自定：偶数回合扩散
     ENEMY_ATK: 4,            // 自定：细菌 / 癌细胞攻击伤害
     INF_ORGAN_DRAIN: 2,      // 自定：被感染器官格每回合掉血
-    TOTAL_PATHOGENS: 11,     // 本关病原总量：8 + 关数 3（含开局 4 只与感染格后续产出的细菌）
+    CILIA_MIN: 3,            // 自定（v0.3）：右肺纤毛被动——感染格 ≥3 时每回合自动净化 1 个非器官感染格
+    TOTAL_PATHOGENS: 11,     // 默认第 1 关病原总量（8 + 关数 3）；各关以 LEVELS[].total 为准
     LEVEL: 1,
     MARK_TURNS: 3,           // 标记持续 3 回合
     MARK_RANGE: 3,           // 呈递射程 3 格
@@ -539,19 +551,50 @@ const OP_CORE = (() => {
   };
   const BACT = ENEMY_TYPES.bact; // 兼容旧字段名
   // 固定器官位置：心 2 格、左肺/右肺各 3 格、肝 2 格、肾 2 格（共 12 格）
+  // 自定（v0.3）：每个器官带一个被动，器官 HP>0 时生效，衰竭即失效（见各函数内 organAlive 判断）
   const ORGAN_DEFS = [
-    { id:'heart',  name:'心',   hp:30, cells:[[4,3],[4,4]] },
-    { id:'llung',  name:'左肺', hp:20, cells:[[6,2],[7,2],[6,3]] },
-    { id:'rlung',  name:'右肺', hp:20, cells:[[1,2],[2,2],[2,3]] },
-    { id:'liver',  name:'肝',   hp:20, cells:[[2,6],[3,6]] },
-    { id:'kidney', name:'肾',   hp:20, cells:[[5,8],[6,8]] },
+    { id:'heart',  name:'心',   hp:30, cells:[[4,3],[4,4]],
+      passive:{ key:'pump',   name:'泵血',     desc:'存活时：每回合开始 ATP 额外 +1（+2 变 +3）' } },
+    { id:'llung',  name:'左肺', hp:20, cells:[[6,2],[7,2],[6,3]],
+      passive:{ key:'oxygen', name:'氧合',     desc:'存活时：每回合开始己方所有细胞回复 2 HP（不超上限）' } },
+    { id:'rlung',  name:'右肺', hp:20, cells:[[1,2],[2,2],[2,3]],
+      passive:{ key:'cilia',  name:'纤毛清除', desc:'存活时：每回合结束若感染格 ≥3，自动净化 1 个非器官感染格' } },
+    { id:'liver',  name:'肝',   hp:20, cells:[[2,6],[3,6]],
+      passive:{ key:'metab',  name:'代谢合成', desc:'存活时：每回合第一次召唤少花 1 ATP（最低 1）' } },
+    { id:'kidney', name:'肾',   hp:20, cells:[[5,8],[6,8]],
+      passive:{ key:'filter', name:'滤过',     desc:'存活时：感染格 −2→−1、寄生病毒 −3→−2（器官持续伤害各 −1）' } },
   ];
-  // 第 1 关初始布局（自定）：2 个感染格、2 只细菌、1 只病毒（贴右肺）、1 只癌细胞（左下）；2 个起始单位
-  const LEVEL1 = {
-    infected: [[0,5],[8,5]],
-    enemies:  [[1,4,'bact'],[8,4,'bact'],[0,3,'virus'],[2,9,'cancer']],
-    units:    [[4,5,'mac'],[3,5,'neut']],
-  };
+  // 5 关战役（自定，v0.3）：病原总量 = 8 + 关数×3（11 / 14 / 17 / 20 / 23）；每关感染格 2~4 个
+  // 初始病原占用量从 total 里扣，剩余配额由感染格每回合产细菌消耗（budget = total - 初始病原数）
+  const LEVELS = [
+    { id:1, name:'局部感染', total:11,
+      brief:'左右各一个感染灶，1 只病毒贴右肺、1 只癌细胞在左下——先熟悉 6 种细胞、标记集火与器官被动。',
+      infected: [[0,5],[8,5]],
+      enemies:  [[1,4,'bact'],[8,4,'bact'],[0,3,'virus'],[2,9,'cancer']],
+      units:    [[4,5,'mac'],[3,5,'neut']] },
+    { id:2, name:'病毒来袭', total:14,
+      brief:'两只病毒分别盯上右肺和左肺：召 NK 半路截杀，或留 T 细胞「清寄生」。新增第 3 个感染灶。',
+      infected: [[0,5],[8,5],[4,9]],
+      enemies:  [[1,4,'bact'],[0,3,'virus'],[8,2,'virus'],[2,9,'cancer']],
+      units:    [[4,5,'mac'],[3,5,'neut']] },
+    { id:3, name:'癌变', total:17,
+      brief:'两只癌细胞每回合 +2 HP，越拖越硬——树突呈递 + B/T 集火速杀，别让它们滚起来。',
+      infected: [[0,5],[8,5],[4,9]],
+      enemies:  [[1,4,'bact'],[0,3,'virus'],[2,9,'cancer'],[6,10,'cancer']],
+      units:    [[4,5,'mac'],[3,5,'neut']] },
+    { id:4, name:'多处感染', total:20,
+      brief:'四个感染灶 + 双病毒双细菌，右肺和左肺同时告急：清创、拦截、保器官三头并进。',
+      infected: [[0,5],[8,5],[4,9],[0,0]],
+      enemies:  [[1,4,'bact'],[8,4,'bact'],[0,3,'virus'],[8,2,'virus'],[2,9,'cancer']],
+      units:    [[4,5,'mac'],[3,5,'neut']] },
+    { id:5, name:'全面应答', total:23,
+      brief:'双病毒、双癌细胞加细菌与四个感染灶——守住 5 个器官，拿下最终关。',
+      infected: [[0,5],[8,5],[4,9],[0,0]],
+      enemies:  [[1,4,'bact'],[0,3,'virus'],[8,2,'virus'],[2,9,'cancer'],[6,10,'cancer']],
+      units:    [[4,5,'mac'],[3,5,'neut']] },
+  ];
+  const LEVEL1 = LEVELS[0];
+  const levelById = id => LEVELS.find(l => l.id === Number(id)) || null;
 
   const key = (c, r) => c + ',' + r;
   const parseKey = k => { const i = k.indexOf(','); return [Number(k.slice(0, i)), Number(k.slice(i + 1))]; };
@@ -589,24 +632,36 @@ const OP_CORE = (() => {
     s.units.push(u);
     return u;
   }
-  function newGame(seed) {
+  // newGame(levelId, seed)：levelId 取 1~5；兼容旧式 newGame(seed)（首个参数 >100 视为种子，关卡 1）
+  function newGame(levelId, seed) {
+    if (typeof levelId === 'number' && levelId > 100) { seed = levelId; levelId = 1; }
+    const LV = levelById(levelId) || LEVELS[0];
     const s = {
-      v: 2, turn: 1, phase: 'player', ap: CFG.AP_PER_TURN, atp: CFG.INIT_ATP,
-      units: [], enemies: [], infected: {}, organs: {}, budget: CFG.TOTAL_PATHOGENS,
+      v: 3, level: LV.id, turn: 1, phase: 'player', ap: CFG.AP_PER_TURN, atp: CFG.INIT_ATP,
+      units: [], enemies: [], infected: {}, organs: {}, budget: LV.total, summonDiscountUsed: false,
       result: null, reason: '', nextId: 1,
       seed: (seed == null ? 20261230 : seed) >>> 0,
-      stats: { kills: 0, cleanses: 0, spawned: 0, lostUnits: 0, summoned: 0, moves: 0, damageToOrgans: 0, marks: 0, purged: 0, mutated: 0 },
+      stats: { kills: 0, cleanses: 0, spawned: 0, lostUnits: 0, summoned: 0, moves: 0, damageToOrgans: 0, marks: 0, purged: 0, mutated: 0, cilia: 0, healed: 0 },
       lastEvents: [],
     };
     ORGAN_DEFS.forEach(o => { s.organs[o.id] = { hp: o.hp, max: o.hp }; });
-    for (const [c, r, t] of LEVEL1.units) addUnit(s, t, c, r);
-    for (const [c, r, type] of LEVEL1.enemies) {
+    for (const [c, r, t] of LV.units) addUnit(s, t, c, r);
+    for (const [c, r, type] of LV.enemies) {
       const E = ENEMY_TYPES[type];
       s.enemies.push({ id: s.nextId++, type, c, r, hp: E.hp, max: E.hp, mark: 0, high: false, parasitic: null });
       s.budget--;
     }
-    for (const [c, r] of LEVEL1.infected) s.infected[key(c, r)] = true;
+    for (const [c, r] of LV.infected) s.infected[key(c, r)] = true;
     return s;
+  }
+  // 器官被动是否生效：只要该器官 HP > 0 就生效，衰竭即失效
+  const organAlive = (s, oid) => !!(s.organs[oid] && s.organs[oid].hp > 0);
+  // 召唤实际花费：肝存活且本回合尚未用过折扣 → 少花 1 ATP（最低 1）
+  function summonCost(s, type) {
+    const T = UNIT_TYPES[type]; if (!T) return 0;
+    const base = T.atp;
+    const disc = !s.summonDiscountUsed && organAlive(s, 'liver');
+    return disc ? Math.max(1, base - 1) : base;
   }
 
   const unitAt = (s, c, r) => s.units.find(u => u.c === c && u.r === r) || null;
@@ -784,17 +839,18 @@ const OP_CORE = (() => {
     const T = UNIT_TYPES[type]; if (!T) return { ok: false, why: '未知单位' };
     if (s.result) return { ok: false, why: '战斗已结束' };
     if (s.ap < 1) return { ok: false, why: 'AP 不足（召唤需要 1 AP）' };
-    if (s.atp < T.atp) return { ok: false, why: 'ATP 不足（需要 ' + T.atp + '）' };
+    const cost = summonCost(s, type);
+    if (s.atp < cost) return { ok: false, why: 'ATP 不足（需要 ' + cost + '）' };
     if (s.units.length >= CFG.MAX_UNITS) return { ok: false, why: '场上单位已达上限 5' };
-    return { ok: true };
+    return { ok: true, cost, discount: cost < T.atp };
   }
   function summon(s, type, c, r) {
     const chk = canSummon(s, type); if (!chk.ok) return chk;
     if (!deployable(s)[key(c, r)]) return { ok: false, why: '只能部署在与器官相邻的空白格' };
-    const T = UNIT_TYPES[type];
     const u = addUnit(s, type, c, r);
-    s.ap -= 1; s.atp -= T.atp; s.stats.summoned++;
-    return finishAction(s, { ok: true, unitId: u.id, at: [c, r], type });
+    s.ap -= 1; s.atp -= chk.cost; s.stats.summoned++;
+    if (chk.discount) s.summonDiscountUsed = true;   // 肝·代谢：每回合仅第一次召唤享受折扣
+    return finishAction(s, { ok: true, unitId: u.id, at: [c, r], type, cost: chk.cost, discount: chk.discount });
   }
 
   // ---------- 敌方回合 ----------
@@ -835,6 +891,13 @@ const OP_CORE = (() => {
 
   function enemyPhase(s) {
     const ev = [];
+    // ⓪ 左肺·氧合（被动）：存活时己方所有细胞回复 2 HP（不超上限）
+    if (organAlive(s, 'llung')) {
+      for (const u of [...s.units]) {
+        const amt = Math.min(2, u.max - u.hp);
+        if (amt > 0) { u.hp += amt; s.stats.healed = (s.stats.healed || 0) + amt; ev.push({ type: 'heal', uid: u.id, at: [u.c, u.r], amt, organ: 'llung' }); }
+      }
+    }
     // ① 中性粒细胞到期自毁（召唤当回合算起，第 3 回合结束）
     for (const u of [...s.units]) {
       if (u.expireTurn != null && u.expireTurn <= s.turn) {
@@ -904,23 +967,26 @@ const OP_CORE = (() => {
         ev.push({ type: 'grow', eid: e.id, to: [e.c, e.r], amt: CFG.CANCER_GROW });
       }
     }
-    // ③ 寄生病毒持续损伤器官
+    // ③ 寄生病毒持续损伤器官（肾·滤过存活时 −3 变 −2）
+    const kidneyFilter = organAlive(s, 'kidney') ? 1 : 0;
+    const virusDrain = Math.max(0, CFG.VIRUS_DRAIN - kidneyFilter);
     for (const e of [...s.enemies]) {
       if (!e.parasitic) continue;
       const st = s.organs[e.parasitic]; if (!st || st.hp <= 0) continue;
       const before = st.hp;
-      st.hp = Math.max(0, st.hp - CFG.VIRUS_DRAIN); const real = before - st.hp;
+      st.hp = Math.max(0, st.hp - virusDrain); const real = before - st.hp;
       s.stats.damageToOrgans += real;
-      ev.push({ type: 'virusDrain', eid: e.id, organ: e.parasitic, at: [e.c, e.r], dmg: CFG.VIRUS_DRAIN, real, killed: st.hp <= 0 });
+      ev.push({ type: 'virusDrain', eid: e.id, organ: e.parasitic, at: [e.c, e.r], dmg: virusDrain, real, killed: st.hp <= 0 });
       if (st.hp <= 0) collapseParasites(s, e.parasitic, ev);
     }
-    // ④ 被感染的器官格掉血
+    // ④ 被感染的器官格掉血（肾·滤过存活时 −2 变 −1）
+    const infDrain = Math.max(0, CFG.INF_ORGAN_DRAIN - kidneyFilter);
     for (const k of Object.keys(s.infected).sort(byRank)) {
       const [c, r] = parseKey(k); const o = organAt(c, r); if (!o) continue;
       const st = s.organs[o.id]; if (st.hp <= 0) continue;
       const before = st.hp;
-      st.hp = Math.max(0, st.hp - CFG.INF_ORGAN_DRAIN); s.stats.damageToOrgans += (before - st.hp);
-      ev.push({ type: 'drain', organ: o.id, at: [c, r], dmg: CFG.INF_ORGAN_DRAIN, real: before - st.hp, killed: st.hp <= 0 });
+      st.hp = Math.max(0, st.hp - infDrain); s.stats.damageToOrgans += (before - st.hp);
+      ev.push({ type: 'drain', organ: o.id, at: [c, r], dmg: infDrain, real: before - st.hp, killed: st.hp <= 0 });
       if (st.hp <= 0) collapseParasites(s, o.id, ev);
     }
     // ⑤ 感染格产出 1 只细菌（受本关细菌配额约束；格子被占则产在相邻空格）
@@ -956,6 +1022,16 @@ const OP_CORE = (() => {
         break;
       }
     }
+    // ⑥b 右肺·纤毛清除（被动）：存活时，若此时感染格 ≥3，自动净化排序最前的 1 个「非器官」感染格
+    if (organAlive(s, 'rlung') && infCount(s) >= CFG.CILIA_MIN) {
+      const nonOrgan = Object.keys(s.infected).sort(byRank).filter(k => { const [c, r] = parseKey(k); return !organAt(c, r); });
+      if (nonOrgan.length) {
+        const [c, r] = parseKey(nonOrgan[0]);
+        delete s.infected[key(c, r)];
+        s.stats.cilia = (s.stats.cilia || 0) + 1;
+        ev.push({ type: 'ciliated', organ: 'rlung', at: [c, r] });
+      }
+    }
     // ⑦ 标记倒计时（持续 3 个玩家回合：施加当回合 + 之后 2 回合）
     for (const e of s.enemies) {
       if (e.mark > 0) {
@@ -983,7 +1059,12 @@ const OP_CORE = (() => {
     s.lastEvents = ev;
     const r = checkEnd(s);
     if (r) { s.phase = 'over'; return ev; }
-    s.phase = 'player'; s.turn += 1; s.ap = CFG.AP_PER_TURN; s.atp += CFG.ATP_PER_TURN;
+    s.phase = 'player'; s.turn += 1; s.ap = CFG.AP_PER_TURN;
+    // 心·泵血（被动）：存活时每回合开始 ATP 额外 +1
+    const atpGain = CFG.ATP_PER_TURN + (organAlive(s, 'heart') ? 1 : 0);
+    s.atp += atpGain;
+    ev.push({ type: 'atp', amt: atpGain, organ: organAlive(s, 'heart') ? 'heart' : null });
+    s.summonDiscountUsed = false;                 // 肝·代谢：新回合重置首次召唤折扣
     for (const u of s.units) { const T = UNIT_TYPES[u.type]; if (T.freeMove != null) u.freeLeft = T.freeMove; }
     return ev;
   }
@@ -993,7 +1074,8 @@ const OP_CORE = (() => {
     return enemyPhase(clone(s));
   }
 
-  return { COLS, ROWS, CFG, UNIT_TYPES, UNIT_ORDER, ENEMY_TYPES, BACT, ORGAN_DEFS, LEVEL1, key, parseKey, inBounds, neighbors, hdist, rank,
+  return { COLS, ROWS, CFG, UNIT_TYPES, UNIT_ORDER, ENEMY_TYPES, BACT, ORGAN_DEFS, LEVELS, LEVEL1, levelById, organAlive, summonCost,
+    key, parseKey, inBounds, neighbors, hdist, rank,
     organAt, organDef, newGame, unitAt, enemyAt, unitById, enemyById, infCount, threatsLeft, clone, checkEnd,
     reachable, moveUnit, canAttack, attackTargets, attack, markTargets, canMark, mark, cleanseCost, cleanseTargets, cleanse,
     purgeTargets, canPurge, purge, deployable, canSummon, summon,
@@ -1005,12 +1087,13 @@ const OP_CORE = (() => {
 // 界面层
 // =====================================================================
 const C = OP_CORE;
-const VERSION = 'v0.2-v1';
+const VERSION = 'v0.3-v1';
 const SAVE_KEY = 'organ-frontline-save-v1';
 const $ = id => document.getElementById(id);
 
 /* ---------- 存档 ---------- */
-function defaultSave() { return { wins: 0, runs: 0, bestTurns: null, sound: true, battle: null }; }
+// levels: { 关卡id: { cleared:true, bestTurns:N } }；通过第 N 关解锁第 N+1 关
+function defaultSave() { return { wins: 0, runs: 0, bestTurns: null, sound: true, battle: null, levels: {} }; }
 function loadSave() {
   const d = defaultSave();
   try {
@@ -1018,7 +1101,9 @@ function loadSave() {
     if (!raw) return d;
     const o = JSON.parse(raw);
     const s = Object.assign(d, (o && typeof o === 'object') ? o : {});
-    if (s.battle && (s.battle.v !== 2 || s.battle.result || !Array.isArray(s.battle.units) || !s.battle.organs || !s.battle.infected || !Array.isArray(s.battle.enemies))) s.battle = null;
+    if (!s.levels || typeof s.levels !== 'object' || Array.isArray(s.levels)) s.levels = {};
+    // 旧版（v2）战斗存档字段已变（新增关卡 / 召唤折扣），直接丢弃；战绩与关卡进度保留
+    if (s.battle && (s.battle.v !== 3 || s.battle.result || !Array.isArray(s.battle.units) || !s.battle.organs || !s.battle.infected || !Array.isArray(s.battle.enemies))) s.battle = null;
     return s;
   } catch (e) { return d; }
 }
@@ -1029,7 +1114,7 @@ function persist() {
 }
 
 let state = null;
-let ui = { screen: 'title', mode: 'idle', selId: null, selType: null, endShown: false };
+let ui = { screen: 'title', mode: 'idle', selId: null, selType: null, endShown: false, endLevel: null, nextLevel: null };
 
 /* ---------- 音效（Web Audio 合成，无外链） ---------- */
 const SFX = {
@@ -1134,6 +1219,8 @@ function renderHud() {
   let oh = '';
   for (const o of C.ORGAN_DEFS) oh += organChipHtml(o, state.organs[o.id]);
   $('organ-chips').innerHTML = oh;
+  const LV = C.levelById(state.level);
+  $('lv-tag').textContent = '第 ' + state.level + ' 关 · ' + (LV ? LV.name : '') + (state.summonDiscountUsed || !C.organAlive(state, 'liver') ? '' : '　肝折扣可用');
 }
 
 /* ---------- 渲染：棋盘 ---------- */
@@ -1257,6 +1344,12 @@ function renderBoard() {
     } else if (ev.type === 'expire') {
       const [cx, cy] = hexCenter(ev.at[0], ev.at[1]);
       intentTop += badge(cx, cy, '到期', 'warn', 0, -5.2);
+    } else if (ev.type === 'ciliated') {
+      const [cx, cy] = hexCenter(ev.at[0], ev.at[1]);
+      intentTop += badge(cx, cy, '净化', 'good', 0, -5.0);
+    } else if (ev.type === 'heal') {
+      const [cx, cy] = hexCenter(ev.at[0], ev.at[1]);
+      intentTop += badge(cx, cy, '+ ' + ev.amt, 'good', -5.2, 4.8);
     }
   }
 
@@ -1343,7 +1436,8 @@ function renderBottom() {
     html += '<button class="act cancel" data-act="cancel" aria-label="取消选择">✕</button>';
   } else if (playerTurn && ui.mode === 'summon' && ui.selType) {
     const T = C.UNIT_TYPES[ui.selType];
-    html = '<div class="tipcard"><span class="tip-dot"></span>部署 ' + T.name + '：点高亮空格（1 AP + ' + T.atp + ' ATP）</div>';
+    const cost = C.summonCost(state, ui.selType);
+    html = '<div class="tipcard"><span class="tip-dot"></span>部署 ' + T.name + '：点高亮空格（1 AP + ' + cost + ' ATP' + (cost < T.atp ? '，肝−1' : '') + '）</div>';
     html += '<button class="act cancel" data-act="cancel" aria-label="取消召唤">✕</button>';
   } else {
     html = '<div class="tipcard"><span class="tip-dot"></span>' + (state.result ? '结算完成 · 点「再战一次」重新开始' : '点选己方细胞行动；点左下「召唤细胞」选新单位（场上 ' + state.units.length + '/' + C.CFG.MAX_UNITS + '）') + '</div>';
@@ -1365,9 +1459,11 @@ function renderSummonSheet() {
   for (const type of C.UNIT_ORDER) {
     const T = C.UNIT_TYPES[type];
     const chk = C.canSummon(state, type);
+    const cost = C.summonCost(state, type);
+    const disc = cost < T.atp;
     h += '<button class="ucard' + (chk.ok ? '' : ' disabled') + '" data-sum-type="' + type + '">'
       + '<span class="ico ' + type + '">' + T.short + '</span>'
-      + '<span class="uc-body"><span class="uc-top"><b>' + T.name + '</b><em class="uc-cost">' + T.atp + ' ATP</em></span>'
+      + '<span class="uc-body"><span class="uc-top"><b>' + T.name + '</b><em class="uc-cost' + (disc ? ' disc' : '') + '">' + cost + ' ATP' + (disc ? '<i>肝−1</i>' : '') + '</em></span>'
       + '<span class="uc-stats">HP ' + T.hp + ' · 攻 ' + T.atk + ' · 射程 ' + T.range + '</span>'
       + '<span class="uc-tr">' + T.trait + '</span>'
       + (chk.ok ? '' : '<span class="uc-note">' + chk.why + '</span>')
@@ -1376,6 +1472,12 @@ function renderSummonSheet() {
   $('unit-grid').innerHTML = h;
   $('sum-count').textContent = state.units.length + '/' + C.CFG.MAX_UNITS;
   $('sum-atp').textContent = state.atp;
+  const discEl = $('sum-disc');
+  if (discEl) {
+    const alive = C.organAlive(state, 'liver');
+    discEl.textContent = !alive ? '肝已衰竭：代谢被动失效（首次召唤不再 −1 ATP）'
+      : state.summonDiscountUsed ? '肝·代谢：本回合首次召唤 −1 ATP 已用掉' : '肝·代谢：本回合首次召唤 −1 ATP（本次生效）';
+  }
 }
 function openSummonSheet() {
   if (!state || state.result || state.phase !== 'player') return;
@@ -1394,8 +1496,10 @@ function pickSummonType(type) {
 function renderAll() { if (!state) return; renderHud(); renderBoard(); renderBottom(); }
 
 /* ---------- 标题页 ---------- */
+function clearedCount() { return C.LEVELS.filter(l => save.levels[l.id] && save.levels[l.id].cleared).length; }
+function levelUnlocked(id) { return id === 1 || !!(save.levels[id - 1] && save.levels[id - 1].cleared); }
 function renderTitle() {
-  $('title-record').textContent = '已通关 ' + save.wins + ' 次 · 最佳 ' + (save.bestTurns ? save.bestTurns + ' 回合' : '—') + ' · 共战斗 ' + save.runs + ' 场';
+  $('title-record').textContent = '已通关 ' + save.wins + ' 次 · 最佳 ' + (save.bestTurns ? save.bestTurns + ' 回合' : '—') + ' · 关卡 ' + clearedCount() + '/5 · 共战斗 ' + save.runs + ' 场';
   $('btn-continue').hidden = !save.battle;
   $('ver-title').textContent = VERSION;
   $('menu-ver').textContent = VERSION;
@@ -1408,13 +1512,51 @@ function showScreen(name) {
   if (name === 'title') renderTitle();
 }
 
+/* ---------- 关卡选择 ---------- */
+function levelEnemySummary(LV) {
+  const cnt = { bact: 0, virus: 0, cancer: 0 };
+  for (const e of LV.enemies) cnt[e[2]]++;
+  const parts = [];
+  if (cnt.bact) parts.push(cnt.bact + ' 细菌');
+  if (cnt.virus) parts.push(cnt.virus + ' 病毒');
+  if (cnt.cancer) parts.push(cnt.cancer + ' 癌细胞');
+  return parts.join(' · ');
+}
+function renderLevelSheet() {
+  let h = '';
+  for (const LV of C.LEVELS) {
+    const unlocked = levelUnlocked(LV.id);
+    const rec = save.levels[LV.id];
+    const cleared = !!(rec && rec.cleared);
+    const stateTxt = cleared ? ('已通关' + (rec.bestTurns ? ' · 最佳 ' + rec.bestTurns + ' 回合' : '')) : (unlocked ? '未通关' : '未解锁');
+    h += '<button class="lv-card' + (cleared ? ' cleared' : '') + (unlocked ? '' : ' locked') + '" data-level="' + LV.id + '"' + (unlocked ? '' : ' disabled') + '>'
+      + '<span class="lv-no">' + LV.id + '</span>'
+      + '<span class="lv-body">'
+      + '<span class="lv-top"><b>第 ' + LV.id + ' 关 · ' + LV.name + '</b><em class="lv-state">' + stateTxt + '</em></span>'
+      + '<span class="lv-meta">病原总量 ' + LV.total + ' · 感染格 ' + LV.infected.length + ' · ' + levelEnemySummary(LV) + '</span>'
+      + '<span class="lv-brief">' + LV.brief + '</span>'
+      + (unlocked ? '' : '<span class="lv-lock">先通过第 ' + (LV.id - 1) + ' 关解锁</span>')
+      + '</span></button>';
+  }
+  $('level-list').innerHTML = h;
+}
+function openLevelSheet() { renderLevelSheet(); $('ov-levels').classList.add('show'); sfx('tap'); }
+function closeLevelSheet() { $('ov-levels').classList.remove('show'); }
+
 /* ---------- 流程 ---------- */
 function resetUi() { ui.mode = 'idle'; ui.selId = null; ui.selType = null; ui.endShown = false; }
-function startNew() {
-  state = C.newGame(); resetUi();
+function startLevel(id) {
+  const LV = C.levelById(id) || C.LEVELS[0];
+  state = C.newGame(LV.id); resetUi();
   closeAllOverlays(); showScreen('game'); persist(); renderAll();
-  toast('守住防线：清空病原，并把感染格清到 0', 2400);
+  toast('第 ' + LV.id + ' 关 · ' + LV.name + '：' + LV.brief, 3200);
   sfx('tap');
+}
+function startNew(levelId) { startLevel(levelId || 1); }
+function pickLevel(id) {
+  const LV = C.levelById(id); if (!LV) return;
+  if (!levelUnlocked(LV.id)) { toast('先通过第 ' + (LV.id - 1) + ' 关解锁第 ' + LV.id + ' 关'); sfx('error'); return; }
+  startLevel(LV.id);
 }
 function continueGame() {
   if (!save.battle) { toast('没有可继续的战斗'); return; }
@@ -1467,7 +1609,10 @@ function explainNoAttack(sel, e) {
 function showEnemyInfo(e) {
   const ET = C.ENEMY_TYPES[e.type];
   let extra = '';
-  if (e.parasitic) extra += ' · 寄生中（每回合让器官 −' + C.CFG.VIRUS_DRAIN + '，需 T 细胞清寄生）';
+  if (e.parasitic) {
+    const dmg = Math.max(0, C.CFG.VIRUS_DRAIN - (C.organAlive(state, 'kidney') ? 1 : 0));
+    extra += ' · 寄生中（每回合让器官 −' + dmg + '，需 T 细胞清寄生）';
+  }
   if (e.high) extra += ' · 高抗原型（未标记时无法被攻击）';
   if (e.mark > 0) extra += ' · 已标记，剩 ' + e.mark + ' 回合';
   toast(ET.name + ' HP ' + e.hp + '/' + e.max + extra + ' · ' + ET.desc, 2600);
@@ -1530,8 +1675,12 @@ function handleCellTap(c, r) {
 
 function summarizeEvents(ev) {
   const parts = []; let mv = 0, enter = 0, para = 0, spawn = 0, spread = 0, exp = 0, orgDmg = 0, unitDmg = 0, grow = 0, mut = 0, die = 0;
+  let heal = 0, cilia = 0, atpGain = 0, heart = false;
   for (const e of ev) {
-    if (e.type === 'move') mv++;
+    if (e.type === 'heal') heal += e.amt;
+    else if (e.type === 'ciliated') cilia++;
+    else if (e.type === 'atp') { atpGain = e.amt; heart = !!e.organ; }
+    else if (e.type === 'move') mv++;
     else if (e.type === 'enter') enter++;
     else if (e.type === 'parasite') para++;
     else if (e.type === 'spawn') spawn++;
@@ -1545,6 +1694,7 @@ function summarizeEvents(ev) {
     else if (e.type === 'mutate') mut++;
     else if (e.type === 'virusDie') die++;
   }
+  if (heal) parts.push('肺氧合 +' + heal);
   if (mv) parts.push('移动 ' + mv);
   if (enter) parts.push('钻器官 ' + enter);
   if (para) parts.push('寄生 ' + para);
@@ -1552,10 +1702,12 @@ function summarizeEvents(ev) {
   if (orgDmg) parts.push('器官 −' + orgDmg);
   if (spawn) parts.push('新增 ' + spawn + ' 只');
   if (spread) parts.push('扩散 ' + spread + ' 格');
+  if (cilia) parts.push('纤毛净化 ' + cilia + ' 格');
   if (grow) parts.push('癌 +' + (grow * C.CFG.CANCER_GROW));
   if (mut) parts.push('高抗原化 ' + mut);
   if (die) parts.push('病毒崩解 ' + die);
   if (exp) parts.push('自毁 ' + exp);
+  if (atpGain) parts.push((heart ? '心泵血 ' : '') + 'ATP +' + atpGain);
   return parts.length ? '敌方回合：' + parts.join(' · ') : '敌方回合：按兵不动';
 }
 function doEndTurn() {
@@ -1565,7 +1717,7 @@ function doEndTurn() {
   sfx('end');
   const summary = summarizeEvents(ev);
   if (state.result) { handleGameOver(); renderAll(); toast(summary, 2200); return; }
-  persist(); renderAll(); toast(summary, 2400);
+  persist(); renderAll(); toast(summary, 2600);
   // 逐条飘字
   for (const e of ev) {
     if (e.type === 'hitOrgan') { const o = C.organDef(e.organ); floatAt(e.to[0], e.to[1], '−' + e.dmg + ' ' + (o ? o.name : ''), 'bad'); }
@@ -1580,6 +1732,8 @@ function doEndTurn() {
     else if (e.type === 'spawn') floatAt(e.to[0], e.to[1], '+1 细菌', 'warn');
     else if (e.type === 'spread') floatAt(e.to[0], e.to[1], '感染扩散', 'warn');
     else if (e.type === 'expire') floatAt(e.at[0], e.at[1], '自毁', 'bad');
+    else if (e.type === 'heal') floatAt(e.at[0], e.at[1], '+' + e.amt + ' 氧合', 'good');
+    else if (e.type === 'ciliated') floatAt(e.at[0], e.at[1], '纤毛净化', 'good');
   }
 }
 
@@ -1588,16 +1742,28 @@ function handleGameOver() {
   if (ui.endShown) return;
   ui.endShown = true;
   const win = state.result === 'win';
+  const LV = C.levelById(state.level) || C.LEVELS[0];
   save.runs++;
-  if (win) { save.wins++; if (!save.bestTurns || state.turn < save.bestTurns) save.bestTurns = state.turn; }
+  if (win) {
+    save.wins++; if (!save.bestTurns || state.turn < save.bestTurns) save.bestTurns = state.turn;
+    const rec = (save.levels[state.level] && typeof save.levels[state.level] === 'object') ? save.levels[state.level] : { cleared: false, bestTurns: null };
+    rec.cleared = true;
+    if (!rec.bestTurns || state.turn < rec.bestTurns) rec.bestTurns = state.turn;
+    save.levels[state.level] = rec;
+  }
   save.battle = null; persist();
+  ui.endLevel = state.level;
+  const next = win ? C.LEVELS.find(l => l.id === state.level + 1) : null;
+  ui.nextLevel = next ? next.id : null;
   sfx(win ? 'win' : 'lose');
-  toast(win ? '防线守住了！' : '防线失守：' + state.reason, 2600);
+  toast(win ? (next ? '第 ' + LV.id + ' 关通关！解锁第 ' + next.id + ' 关' : '五关全部通关！') : '防线失守：' + state.reason, 2600);
   const ov = $('ov-end');
   ov.classList.toggle('win', win); ov.classList.toggle('lose', !win);
-  $('end-kicker').textContent = win ? '胜 利' : '失 败';
-  $('end-title').textContent = win ? '防线守住了' : '防线失守';
-  $('end-note').textContent = '第 ' + state.turn + ' 回合 · ' + state.reason;
+  $('end-kicker').textContent = win ? (state.level === 5 ? '全 部 通 关' : '胜 利') : '失 败';
+  $('end-title').textContent = win ? (state.level === 5 ? '五关全守住了' : '防线守住了') : '防线失守';
+  $('end-note').textContent = '第 ' + LV.id + ' 关 · ' + LV.name + ' — 第 ' + state.turn + ' 回合 · ' + state.reason
+    + (win && !next ? ' · 五关战役全部通过！' : '');
+  $('btn-again').textContent = next ? ('下一关：第 ' + next.id + ' 关 · ' + next.name) : (win ? '再战本关' : '重试本关');
   let statsHtml = '<div class="es-grid">'
     + '<div class="es-cell"><b>' + state.turn + '</b><span>用时回合</span></div>'
     + '<div class="es-cell"><b>' + state.stats.kills + '</b><span>击杀病原</span></div>'
@@ -1611,12 +1777,22 @@ function handleGameOver() {
 
 /* ---------- 弹层控制 ---------- */
 function closeAllOverlays() {
-  for (const id of ['ov-guide', 'ov-summon', 'ov-menu', 'ov-end']) $(id).classList.remove('show');
+  for (const id of ['ov-guide', 'ov-summon', 'ov-menu', 'ov-end', 'ov-levels']) $(id).classList.remove('show');
 }
 function openGuide() { $('ov-guide').classList.add('show'); }
 function closeGuide() { $('ov-guide').classList.remove('show'); }
-function openMenu() { $('btn-sound').textContent = '音效：' + (save.sound ? '开' : '关'); $('ov-menu').classList.add('show'); }
+function openMenu() {
+  $('btn-sound').textContent = '音效：' + (save.sound ? '开' : '关');
+  const LV = state ? C.levelById(state.level) : null;
+  $('menu-level').textContent = LV ? ('第 ' + LV.id + ' 关 · ' + LV.name) : '';
+  $('ov-menu').classList.add('show');
+}
 function closeMenu() { $('ov-menu').classList.remove('show'); }
+function showOrganPassive(oid) {
+  const o = C.organDef(oid); if (!o) return;
+  const alive = state && C.organAlive(state, oid);
+  toast(o.name + ' · ' + o.passive.name + '：' + o.passive.desc + '（当前：' + (alive ? '生效中' : '器官已衰竭，被动失效') + '）', 3400);
+}
 
 /* ---------- 事件绑定 ---------- */
 $('board').addEventListener('click', ev => {
@@ -1671,9 +1847,20 @@ $('btn-sound').addEventListener('click', () => {
 $('btn-home').addEventListener('click', () => {
   closeMenu(); resetUi(); state = null; showScreen('title');
 });
-$('btn-start').addEventListener('click', startNew);
+$('btn-start').addEventListener('click', openLevelSheet);
 $('btn-continue').addEventListener('click', continueGame);
-$('btn-again').addEventListener('click', startNew);
+$('btn-levels-close').addEventListener('click', closeLevelSheet);
+$('level-list').addEventListener('click', ev => {
+  const card = ev.target.closest ? ev.target.closest('[data-level]') : null;
+  if (!card) return;
+  pickLevel(Number(card.getAttribute('data-level')));
+});
+$('organ-chips').addEventListener('click', ev => {
+  const chip = ev.target.closest ? ev.target.closest('[data-organ]') : null;
+  if (!chip) return;
+  showOrganPassive(chip.getAttribute('data-organ'));
+});
+$('btn-again').addEventListener('click', () => startLevel(ui.nextLevel || ui.endLevel || 1));
 $('btn-end-home').addEventListener('click', () => { closeAllOverlays(); resetUi(); state = null; showScreen('title'); });
 $('btn-reset').addEventListener('click', () => {
   save = defaultSave();
@@ -1688,12 +1875,13 @@ window.__op = {
   get state() { return state; },
   get ui() { return ui; },
   get save() { return save; },
-  newGame: (seed) => C.newGame(seed),
+  newGame: (levelId, seed) => C.newGame(levelId, seed),
   load(s) { state = s; resetUi(); closeAllOverlays(); showScreen('game'); renderAll(); },
   rerender() { renderAll(); },
   previewEnemy() { return state ? C.previewEnemy(state) : []; },
   openSummonSheet, pickSummonType,
-  startNew, continueGame, doEndTurn,
+  startNew, startLevel, pickLevel, continueGame, doEndTurn,
+  openLevelSheet, closeLevelSheet, renderLevelSheet, levelUnlocked, showOrganPassive,
 };
 
 /* ---------- 启动 ---------- */

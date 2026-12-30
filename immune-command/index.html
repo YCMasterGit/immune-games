@@ -731,7 +731,7 @@ function updateTitleRecord() {
   const n = save.registered.filter(Boolean).length;
   if (save.clears > 0) {
     const g = save.bestGrade ? (GRADES[save.bestGrade] || GRADES.C) : null;
-    el.innerHTML = `最佳记录：<b style="color:${g ? g.color : '#7ff0b8'}">${g ? g.name : '—'}</b> · 用时 <b>${fmtTime(save.bestTime || 0)}</b> · 已通关 <b>${save.clears}</b> 次${save.drillClears > 0 ? ` · 演练 <b>${save.drillClears}</b> 次` : ''} · 抗原登记 <b>${n}/6</b>`;
+    el.innerHTML = `最佳记录：<b style="color:${g ? g.color : '#7ff0b8'}">${g ? g.name : '—'}</b> · <b>${fmtTime(save.bestTime || 0)}</b> · 已通关 <b>${save.clears}</b> 次${save.drillClears > 0 ? ` · 演练 <b>${save.drillClears}</b> 次` : ''} · 抗原登记 <b>${n}/6</b>`;
   } else if (save.drillClears > 0) {
     el.innerHTML = `尚未通关主线 · 演练通关 <b>${save.drillClears}</b> 次 · 抗原登记 <b>${n}/6</b>`;
   } else {
